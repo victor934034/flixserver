@@ -1,0 +1,112 @@
+import { useCallback, useRef, useState } from 'react';
+import { AppState, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import api from '../lib/api';
+
+const SEEN_KEY = 'seenIptvNoticePublication';
+
+export default function IptvNotice() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [publication, setPublication] = useState('');
+  const dismissed = useRef('');
+
+  useFocusEffect(useCallback(() => {
+    let request;
+    async function check() {
+      request?.abort();
+      request = new AbortController();
+      const { signal } = request;
+      try {
+        const [{ data }, seen] = await Promise.all([
+          api.get('/settings', { signal }),
+          AsyncStorage.getItem(SEEN_KEY).catch(() => null),
+        ]);
+        if (signal.aborted) return;
+
+        const id = data?.iptv_notice_publication;
+        const show = typeof id === 'string' && id !== seen && id !== dismissed.current;
+        setPublication(show ? id : '');
+      } catch {}
+    }
+
+    check();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') check();
+    });
+    return () => {
+      subscription.remove();
+      request?.abort();
+      setPublication('');
+    };
+  }, []));
+
+  function dismiss() {
+    if (!publication || dismissed.current === publication) return false;
+    dismissed.current = publication;
+    setPublication('');
+    AsyncStorage.setItem(SEEN_KEY, publication).catch(() => {});
+    return true;
+  }
+
+  return (
+    <Modal
+      visible={Boolean(publication)}
+      transparent
+      animationType="fade"
+      onRequestClose={dismiss}
+      statusBarTranslucent
+    >
+      <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
+        <View style={styles.card} accessibilityViewIsModal>
+          <ScrollView contentContainerStyle={styles.content} bounces={false}>
+            <View style={styles.icon}>
+              <Ionicons name="tv-outline" size={26} color="#ff6670" />
+            </View>
+            <Text style={styles.title} accessibilityRole="header">IPTV no FlixHome</Text>
+            <Text style={styles.price}>A partir de R$ 11,90 por mês</Text>
+            <Text style={styles.message}>
+              O IPTV é a única opção paga do app. Os filmes continuam gratuitos.
+            </Text>
+            <TouchableOpacity
+              style={styles.primary}
+              accessibilityRole="button"
+              onPress={() => { if (dismiss()) router.push('/iptv-plans'); }}
+            >
+              <Text style={styles.primaryText}>Ver planos de IPTV</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.secondary} accessibilityRole="button" onPress={dismiss}>
+              <Text style={styles.secondaryText}>Fechar</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1, alignItems: 'center', justifyContent: 'center',
+    paddingHorizontal: 20, backgroundColor: 'rgba(0,0,0,0.76)',
+  },
+  card: {
+    width: '100%', maxWidth: 400, maxHeight: '100%', overflow: 'hidden',
+    borderWidth: 1, borderColor: '#383033', borderRadius: 22, backgroundColor: '#181517',
+  },
+  content: { padding: 24, alignItems: 'center' },
+  icon: {
+    width: 52, height: 52, borderRadius: 16, marginBottom: 16,
+    backgroundColor: '#381e23', alignItems: 'center', justifyContent: 'center',
+  },
+  title: { color: '#fff', fontSize: 23, fontWeight: '800', textAlign: 'center' },
+  price: { color: '#ff7880', fontSize: 18, fontWeight: '700', marginTop: 8, textAlign: 'center' },
+  message: { color: '#ded6d8', fontSize: 15, marginTop: 12, textAlign: 'center' },
+  primary: { alignSelf: 'stretch', marginTop: 24, padding: 14, borderRadius: 12, backgroundColor: '#bb1024' },
+  primaryText: { color: '#fff', fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  secondary: { alignSelf: 'stretch', marginTop: 4, padding: 14 },
+  secondaryText: { color: '#ded6d8', fontSize: 15, fontWeight: '600', textAlign: 'center' },
+});

@@ -13,6 +13,7 @@ import CachedImage from '../../components/CachedImage';
 import SurpriseSheet from '../../components/SurpriseSheet';
 import Top10Row from '../../components/Top10Row';
 import ArrivedNotice from '../../components/ArrivedNotice';
+import IptvNotice from '../../components/IptvNotice';
 import api from '../../lib/api';
 import { onePerTitle } from '../../lib/skipRules';
 import { useProfile } from '../../contexts/ProfileContext';
@@ -285,6 +286,7 @@ export default function HomeScreen() {
       {hero && <HeroBanner items={featured.length ? featured : movies} />}
 
       <View style={styles.rows}>
+        <IptvNotice />
         <ArrivedNotice />
         <SurpriseSheet />
 
