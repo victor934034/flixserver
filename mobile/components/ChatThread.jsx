@@ -1,10 +1,10 @@
 // Conversa do chat de suporte no app (usuário e admin).
 // Tempo real por long polling: o servidor segura a requisição até chegar
 // mensagem nova (ou ~20s) — chega na hora, sem ficar consultando sem parar.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, Image,
-  KeyboardAvoidingView, Platform, Alert, Linking, Modal, ActivityIndicator, AppState,
+  KeyboardAvoidingView, Platform, Alert, Linking, Modal, ActivityIndicator, Keyboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import api from '../lib/api';
+import useChatMessages from '../lib/useChatMessages';
 
 const MAX_MB = 100;
 
@@ -83,80 +84,58 @@ function Attachment({ m, onOpenImage, onOpenVideo }) {
  */
 export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
   const insets = useSafeAreaInsets();
-  const [messages, setMessages] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [text, setText] = useState('');
-  const [pending, setPending] = useState(null); // { uri, name, mimeType, size, kind }
+  const { messages, setMessages, merge, loading, before, loadingOlder, loadOlder, historyError } = useChatMessages(listUrl);
+  const newestFirst = useMemo(() => [...messages].reverse(), [messages]);
+  const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
+  const [pending, setPending] = useState(null);
   const [viewImage, setViewImage] = useState(null);
   const [viewVideo, setViewVideo] = useState(null);
   const listRef = useRef(null);
-  const lastAtRef = useRef(null);
-  const wakeRef = useRef(0);
+  const inputRef = useRef(null);
+  const text = editing ? editing.body : draft;
+  const sendDisabled = saving || (!text.trim() && (!!editing || !pending));
 
-  const merge = useCallback((incoming) => {
-    if (!incoming?.length) return;
-    setMessages(prev => {
-      const ids = new Set(prev.filter(m => m.id).map(m => m.id));
-      const fresh = incoming.filter(m => !ids.has(m.id));
-      if (!fresh.length) return prev;
-      const drop = new Set();
-      for (const f of fresh) {
-        const t = prev.find(m => m.tempId && !drop.has(m.tempId) && m.status !== 'error'
-          && m.sender === f.sender && (m.body || '') === (f.body || '') && !!m.attachment_type === !!f.attachment_type);
-        if (t) drop.add(t.tempId);
-      }
-      return [...prev.filter(m => !drop.has(m.tempId)), ...fresh];
-    });
-    const last = incoming[incoming.length - 1];
-    if (!lastAtRef.current || last.created_at > lastAtRef.current) lastAtRef.current = last.created_at;
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { show.remove(); hide.remove(); };
   }, []);
 
-  // Carga inicial + long polling (pausa com o app em segundo plano)
-  useEffect(() => {
-    let alive = true;
-    let ctrl = null;
-    let active = AppState.currentState === 'active';
-    const sub = AppState.addEventListener('change', s => {
-      const nowActive = s === 'active';
-      if (nowActive && !active) wakeRef.current++;
-      active = nowActive;
-      if (!nowActive) ctrl?.abort();
-    });
+  function startEdit(message) {
+    setEditing({ id: message.id, body: message.body || '' });
+    inputRef.current?.focus();
+  }
 
-    (async () => {
-      try {
-        const { data } = await api.get(listUrl);
-        if (!alive) return;
-        merge(Array.isArray(data) ? data : data.messages || []);
-      } catch {}
-      if (alive) setLoading(false);
+  async function saveEdit() {
+    setSaving(true);
+    try {
+      const { data } = await api.patch(`${sendUrl}/${editing.id}`, { body: text.trim() });
+      merge([data]);
+      setEditing(null);
+    } catch (err) {
+      Alert.alert('Chat', err.response?.data?.error || 'Não foi possível editar a mensagem.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
-      let failures = 0;
-      while (alive) {
-        if (!active) { await new Promise(r => setTimeout(r, 1000)); continue; }
-        ctrl = new AbortController();
+  function confirmDelete(message) {
+    Alert.alert('Apagar mensagem', 'Apagar esta mensagem da conversa?', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Apagar', style: 'destructive', onPress: async () => {
         try {
-          const { data } = await api.get(listUrl, {
-            params: { after: lastAtRef.current || new Date(0).toISOString(), wait: 1 },
-            signal: ctrl.signal,
-            timeout: 35000,
-          });
-          if (!alive) break;
-          merge(Array.isArray(data) ? data : data.messages || []);
-          failures = 0;
-        } catch {
-          if (!alive) break;
-          if (!active) continue;
-          failures++;
-          await new Promise(r => setTimeout(r, Math.min(10000, 1000 * failures)));
+          const { data } = await api.delete(`${sendUrl}/${message.id}`);
+          merge([data]);
+          setEditing(current => current?.id === message.id ? null : current);
+        } catch (err) {
+          Alert.alert('Chat', err.response?.data?.error || 'Não foi possível apagar a mensagem.');
         }
-      }
-    })();
-
-    return () => { alive = false; ctrl?.abort(); sub.remove(); };
-  }, [listUrl, merge]);
-
-  const scrollToEnd = () => setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
+      } },
+    ]);
+  }
 
   const choose = () => {
     Alert.alert('Anexar', 'O que você quer enviar?', [
@@ -203,8 +182,9 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
   }
 
   async function send() {
+    if (sendDisabled) return;
+    if (editing) return saveEdit();
     const body = text.trim();
-    if (!body && !pending) return;
     const att = pending;
     const tempId = `tmp_${Date.now()}`;
     setMessages(prev => [...prev, {
@@ -212,9 +192,9 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
       attachment_type: att?.kind, attachment_name: att?.name, attachment_size: att?.size,
       localUri: att && att.kind === 'image' ? att.uri : null,
     }]);
-    setText('');
+    setDraft('');
     setPending(null);
-    scrollToEnd();
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
 
     const form = new FormData();
     form.append('body', body);
@@ -231,11 +211,7 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
           setMessages(prev => prev.map(m => m.tempId === tempId ? { ...m, progress: pct, status: pct >= 100 && att ? 'scanning' : 'sending' } : m));
         },
       });
-      setMessages(prev => {
-        if (prev.some(m => m.id === data.id)) return prev.filter(m => m.tempId !== tempId);
-        return prev.map(m => m.tempId === tempId ? data : m);
-      });
-      if (!lastAtRef.current || data.created_at > lastAtRef.current) lastAtRef.current = data.created_at;
+      merge([data], tempId);
     } catch (err) {
       const msg = err.response?.data?.error || 'Não foi possível enviar';
       setMessages(prev => prev.map(m => m.tempId === tempId ? { ...m, status: 'error', errorMsg: msg } : m));
@@ -248,9 +224,11 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
       <View style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
         <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
           <Attachment m={m} onOpenImage={setViewImage} onOpenVideo={setViewVideo} />
-          {!!m.body && <Text style={styles.text}>{m.body}</Text>}
+          {m.deleted_at
+            ? <Text style={[styles.text, styles.deleted]}>Mensagem apagada</Text>
+            : !!m.body && <Text style={styles.text}>{m.body}</Text>}
           {m.status === 'error' ? (
-            <TouchableOpacity onPress={() => { setMessages(prev => prev.filter(x => x.tempId !== m.tempId)); setText(m.body || ''); }}>
+            <TouchableOpacity onPress={() => { setMessages(prev => prev.filter(x => x.tempId !== m.tempId)); setDraft(m.body || ''); }}>
               <Text style={styles.errorMeta}>⚠ {m.errorMsg} · tocar para editar</Text>
             </TouchableOpacity>
           ) : (
@@ -258,8 +236,19 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
               {m.status === 'sending' && (m.attachment_type ? `Enviando ${m.progress || 0}%` : 'Enviando...')}
               {m.status === 'scanning' && 'Verificando vírus...'}
               {!m.status && fmtTime(m.created_at)}
-              {!m.status && mine && (m.is_read ? '  ✓✓' : '  ✓')}
+              {!m.status && m.edited_at && !m.deleted_at && ' · editada'}
+              {!m.status && mine && !m.deleted_at && (m.is_read ? '  ✓✓' : '  ✓')}
             </Text>
+          )}
+          {mine && m.id && !m.deleted_at && (
+            <View style={styles.actions}>
+              <TouchableOpacity disabled={saving} onPress={() => startEdit(m)}>
+                <Text style={styles.action}>Editar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity disabled={saving} onPress={() => confirmDelete(m)}>
+                <Text style={styles.action}>Apagar</Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
       </View>
@@ -274,27 +263,43 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
     >
       {loading ? (
         <View style={styles.center}><ActivityIndicator color="#E50914" /></View>
+      ) : messages.length === 0 ? (
+        <View style={styles.center}>
+          <Ionicons name="chatbubbles-outline" size={44} color="#333" />
+          <Text style={styles.empty}>{emptyText || 'Nenhuma mensagem ainda.'}</Text>
+        </View>
       ) : (
         <FlatList
           ref={listRef}
-          data={messages}
+          data={newestFirst}
+          inverted
           keyExtractor={m => m.id || m.tempId}
           renderItem={renderItem}
-          contentContainerStyle={[styles.list, messages.length === 0 && { flex: 1 }]}
-          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-          ListEmptyComponent={
-            <View style={styles.center}>
-              <Ionicons name="chatbubbles-outline" size={44} color="#333" />
-              <Text style={styles.empty}>{emptyText || 'Nenhuma mensagem ainda.'}</Text>
-            </View>
-          }
+          contentContainerStyle={styles.list}
+          maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 64 }}
+          onEndReached={() => { if (!historyError) loadOlder(); }}
+          onEndReachedThreshold={0.25}
+          ListFooterComponent={before ? (
+            <TouchableOpacity style={styles.older} onPress={loadOlder} disabled={loadingOlder}>
+              <Text style={styles.action}>{loadingOlder ? 'Carregando histórico…' : 'Carregar mensagens anteriores'}</Text>
+            </TouchableOpacity>
+          ) : null}
           keyboardShouldPersistTaps="handled"
-          removeClippedSubviews
+          removeClippedSubviews={false}
           windowSize={11}
         />
       )}
 
-      {pending && (
+      {!!historyError && <Text style={styles.historyError} accessibilityLiveRegion="polite">{historyError}</Text>}
+      {editing && (
+        <View style={styles.pending}>
+          <Text style={styles.pendingName}>Editando mensagem</Text>
+          <TouchableOpacity onPress={() => setEditing(null)} disabled={saving}>
+            <Text style={styles.action}>Cancelar</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+      {!editing && pending && (
         <View style={styles.pending}>
           {pending.kind === 'image'
             ? <Image source={{ uri: pending.uri }} style={styles.pendingThumb} />
@@ -306,26 +311,31 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
         </View>
       )}
 
-      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-        <TouchableOpacity style={styles.attachBtn} onPress={choose}>
-          <Ionicons name="attach" size={22} color="#fff" />
-        </TouchableOpacity>
+      <View style={[styles.composer, { paddingBottom: keyboardVisible ? 8 : Math.max(insets.bottom, 8) }]}>
+        {!editing && (
+          <TouchableOpacity style={styles.attachBtn} onPress={choose} accessibilityLabel="Anexar arquivo">
+            <Ionicons name="attach" size={22} color="#fff" />
+          </TouchableOpacity>
+        )}
         <TextInput
+          ref={inputRef}
           style={styles.input}
+          accessibilityLabel="Mensagem"
+          editable={!saving}
           value={text}
-          onChangeText={setText}
+          onChangeText={value => editing ? setEditing({ ...editing, body: value }) : setDraft(value)}
           placeholder="Mensagem"
           placeholderTextColor="#666"
           multiline
           maxLength={4000}
-          onFocus={scrollToEnd}
         />
         <TouchableOpacity
-          style={[styles.sendBtn, !text.trim() && !pending && { opacity: 0.4 }]}
+          style={[styles.sendBtn, sendDisabled && { opacity: 0.4 }]}
           onPress={send}
-          disabled={!text.trim() && !pending}
+          disabled={sendDisabled}
+          accessibilityLabel={editing ? "Salvar mensagem" : "Enviar mensagem"}
         >
-          <Ionicons name="send" size={18} color="#fff" />
+          <Ionicons name={editing ? "checkmark" : "send"} size={18} color="#fff" />
         </TouchableOpacity>
       </View>
 
@@ -348,6 +358,11 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   empty: { color: '#666', textAlign: 'center', marginTop: 12, lineHeight: 20 },
   list: { padding: 12, paddingBottom: 6 },
+  older: { alignSelf: 'center', backgroundColor: '#222', borderRadius: 8, paddingHorizontal: 12, marginVertical: 8 },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
+  action: { color: '#fff', fontSize: 13, paddingHorizontal: 4, paddingVertical: 8 },
+  deleted: { opacity: 0.8, fontStyle: 'italic' },
+  historyError: { color: '#ff8a8a', fontSize: 13, paddingHorizontal: 12, paddingVertical: 4 },
   row: { flexDirection: 'row', marginVertical: 3 },
   rowMine: { justifyContent: 'flex-end' },
   rowTheirs: { justifyContent: 'flex-start' },

@@ -2,8 +2,9 @@
 // Conversa do chat de suporte (usada pelo usuário em /suporte e pelo admin em
 // /admin/chat). Tempo real por long polling: pergunta "tem mensagem nova depois
 // da última?" e o servidor só responde quando chega algo (ou após ~20s).
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import api from '../lib/api';
+import useChatMessages from '../lib/useChatMessages';
 import styles from './ChatThread.module.css';
 
 const ACCEPT = 'image/*,video/*,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.srt,.vtt,.csv';
@@ -54,85 +55,115 @@ function Attachment({ m }) {
  *  - emptyText
  */
 export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
-  const [messages, setMessages] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [text, setText] = useState('');
+  const { messages, setMessages, merge, loading, before, loadingOlder, loadOlder, historyError } = useChatMessages(listUrl);
+  const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState(false);
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
+  const [keyboardViewport, setKeyboardViewport] = useState(null);
+  const text = editing ? editing.body : draft;
+  const inputRef = useRef(null);
   const listRef = useRef(null);
+  const contentRef = useRef(null);
   const fileRef = useRef(null);
-  const lastAtRef = useRef(null);
+  const anchorRef = useRef(null);
   const atBottomRef = useRef(true);
 
-  const merge = useCallback((incoming) => {
-    if (!incoming?.length) return;
-    setMessages(prev => {
-      const ids = new Set(prev.filter(m => m.id).map(m => m.id));
-      const fresh = incoming.filter(m => !ids.has(m.id));
-      if (!fresh.length) return prev;
-      // Minha mensagem chegou pelo polling antes da resposta do envio: tira a
-      // bolha "enviando" equivalente pra não aparecer duplicada
-      const drop = new Set();
-      for (const f of fresh) {
-        const t = prev.find(m => m.tempId && !drop.has(m.tempId) && m.status !== 'error'
-          && m.sender === f.sender && (m.body || '') === (f.body || '') && !!m.attachment_type === !!f.attachment_type);
-        if (t) drop.add(t.tempId);
-      }
-      return [...prev.filter(m => !drop.has(m.tempId)), ...fresh];
-    });
-    const last = incoming[incoming.length - 1];
-    if (!lastAtRef.current || last.created_at > lastAtRef.current) lastAtRef.current = last.created_at;
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || !window.matchMedia('(pointer: coarse)').matches) return;
+    let restingHeight = viewport.height;
+    let keyboardOpen = false;
+    function update() {
+      const focused = document.activeElement === inputRef.current;
+      keyboardOpen = (focused || keyboardOpen) && viewport.scale === 1
+        && Math.max(window.innerHeight, restingHeight) - viewport.height > 100;
+      if (!focused && !keyboardOpen) restingHeight = viewport.height;
+      setKeyboardViewport(keyboardOpen ? { top: viewport.offsetTop, height: viewport.height } : null);
+    }
+    const input = inputRef.current;
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    input.addEventListener('focus', update);
+    input.addEventListener('blur', update);
+    return () => {
+      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
+      input.removeEventListener('focus', update);
+      input.removeEventListener('blur', update);
+    };
   }, []);
 
-  // Carga inicial + loop de long polling
-  useEffect(() => {
-    let alive = true;
-    let ctrl = null;
-    setMessages([]);
-    setLoading(true);
-    lastAtRef.current = null;
-
-    (async () => {
-      try {
-        const { data } = await api.get(listUrl);
-        if (!alive) return;
-        merge(Array.isArray(data) ? data : data.messages || []);
-      } catch {}
-      if (alive) setLoading(false);
-
-      let failures = 0;
-      while (alive) {
-        ctrl = new AbortController();
-        try {
-          const { data } = await api.get(listUrl, {
-            params: { after: lastAtRef.current || new Date(0).toISOString(), wait: 1 },
-            signal: ctrl.signal,
-            timeout: 35000,
-          });
-          if (!alive) break;
-          merge(Array.isArray(data) ? data : data.messages || []);
-          failures = 0;
-        } catch (e) {
-          if (!alive) break;
-          failures++;
-          await new Promise(r => setTimeout(r, Math.min(10000, 1000 * failures)));
-        }
-      }
-    })();
-
-    return () => { alive = false; ctrl?.abort(); };
-  }, [listUrl, merge]);
-
-  // Rola pro fim quando chega mensagem (se já estava no fim)
   useLayoutEffect(() => {
-    const el = listRef.current;
-    if (el && atBottomRef.current) el.scrollTop = el.scrollHeight;
-  }, [messages]);
+    const list = listRef.current;
+    const anchor = anchorRef.current;
+    if (anchor) {
+      anchorRef.current = null;
+      if (anchor.row.isConnected) list.scrollTop += anchor.row.getBoundingClientRect().top - anchor.top;
+    } else if (atBottomRef.current) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [messages, keyboardViewport]);
+
+  useEffect(() => {
+    const list = listRef.current;
+    const observer = new ResizeObserver(() => {
+      if (atBottomRef.current) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    observer.observe(contentRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  function loadHistory() {
+    return loadOlder(() => {
+      if (atBottomRef.current) return;
+      const top = listRef.current.getBoundingClientRect().top;
+      const row = Array.from(contentRef.current.children).find(element =>
+        element.hasAttribute('data-message') && element.getBoundingClientRect().bottom > top
+      );
+      if (row) anchorRef.current = { row, top: row.getBoundingClientRect().top };
+    });
+  }
 
   function onScroll() {
-    const el = listRef.current;
-    if (!el) return;
-    atBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    const list = listRef.current;
+    atBottomRef.current = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+    if (!atBottomRef.current && list.scrollTop < 64 && !historyError) loadHistory();
+  }
+
+  function startEdit(message) {
+    setError('');
+    setEditing({ id: message.id, body: message.body || '' });
+    inputRef.current.focus({ preventScroll: true });
+  }
+
+  async function saveEdit() {
+    if (saving || !text.trim()) return;
+    setSaving(true);
+    setError('');
+    try {
+      const { data } = await api.patch(`${sendUrl}/${editing.id}`, { body: text.trim() });
+      merge([data]);
+      setEditing(null);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Não foi possível editar a mensagem.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteMessage(message) {
+    if (!window.confirm('Apagar esta mensagem da conversa?')) return;
+    setError('');
+    try {
+      const { data } = await api.delete(`${sendUrl}/${message.id}`);
+      merge([data]);
+      setEditing(current => current?.id === message.id ? null : current);
+    } catch (err) {
+      setError(err.response?.data?.error || 'Não foi possível apagar a mensagem.');
+    }
   }
 
   function pickFile(e) {
@@ -146,6 +177,7 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
 
   async function send(e) {
     e?.preventDefault();
+    if (editing) return saveEdit();
     const body = text.trim();
     if (!body && !file) return;
     setError('');
@@ -159,7 +191,7 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
     };
     atBottomRef.current = true;
     setMessages(prev => [...prev, optimistic]);
-    setText('');
+    setDraft('');
     const sending = file;
     setFile(null);
 
@@ -176,11 +208,7 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
           setMessages(prev => prev.map(m => m.tempId === tempId ? { ...m, progress: pct, status: pct >= 100 && sending ? 'scanning' : 'sending' } : m));
         },
       });
-      setMessages(prev => {
-        if (prev.some(m => m.id === data.id)) return prev.filter(m => m.tempId !== tempId);
-        return prev.map(m => m.tempId === tempId ? data : m);
-      });
-      if (!lastAtRef.current || data.created_at > lastAtRef.current) lastAtRef.current = data.created_at;
+      merge([data], tempId);
     } catch (err) {
       const msg = err.response?.data?.error || 'Não foi possível enviar';
       setMessages(prev => prev.map(m => m.tempId === tempId ? { ...m, status: 'error', errorMsg: msg } : m));
@@ -189,55 +217,85 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
 
   function retry(m) {
     setMessages(prev => prev.filter(x => x.tempId !== m.tempId));
-    setText(m.body || '');
+    setDraft(m.body || '');
   }
 
   return (
-    <div className={styles.wrap}>
+    <div className={`${styles.wrap} ${keyboardViewport ? styles.keyboardOpen : ''}`} style={keyboardViewport || undefined}>
       <div className={styles.list} ref={listRef} onScroll={onScroll}>
-        {loading && <p className={styles.hint}>Carregando conversa...</p>}
-        {!loading && messages.length === 0 && <p className={styles.hint}>{emptyText || 'Nenhuma mensagem ainda.'}</p>}
-        {messages.map(m => {
-          const mine = m.sender === me;
-          return (
-            <div key={m.id || m.tempId} className={`${styles.row} ${mine ? styles.mine : styles.theirs}`}>
-              <div className={`${styles.bubble} ${mine ? styles.bubbleMine : styles.bubbleTheirs}`}>
-                <Attachment m={m} />
-                {m.body && <p className={styles.text}>{m.body}</p>}
-                <span className={styles.meta}>
-                  {m.status === 'sending' && (m.attachment_type ? `Enviando ${m.progress || 0}%` : 'Enviando...')}
-                  {m.status === 'scanning' && 'Verificando vírus...'}
-                  {m.status === 'error' && <button className={styles.retry} onClick={() => retry(m)}>⚠ {m.errorMsg} · tentar de novo</button>}
-                  {!m.status && fmtTime(m.created_at)}
-                  {!m.status && mine && <span className={styles.check}>{m.is_read ? ' ✓✓' : ' ✓'}</span>}
-                </span>
+        <div className={styles.messages} ref={contentRef}>
+          {before && (
+            <button type="button" className={styles.older} onClick={loadHistory} disabled={loadingOlder}>
+              {loadingOlder ? 'Carregando histórico…' : 'Carregar mensagens anteriores'}
+            </button>
+          )}
+          {loading && <p className={styles.hint}>Carregando conversa...</p>}
+          {!loading && messages.length === 0 && <p className={styles.hint}>{emptyText || 'Nenhuma mensagem ainda.'}</p>}
+          {messages.map(m => {
+            const mine = m.sender === me;
+            return (
+              <div key={m.id || m.tempId} data-message className={`${styles.row} ${mine ? styles.mine : styles.theirs}`}>
+                <div className={`${styles.bubble} ${mine ? styles.bubbleMine : styles.bubbleTheirs}`}>
+                  <Attachment m={m} />
+                  {m.deleted_at ? <p className={styles.deleted}>Mensagem apagada</p> : m.body && <p className={styles.text}>{m.body}</p>}
+                  <span className={styles.meta}>
+                    {m.status === 'sending' && (m.attachment_type ? `Enviando ${m.progress || 0}%` : 'Enviando...')}
+                    {m.status === 'scanning' && 'Verificando vírus...'}
+                    {m.status === 'error' && <button className={styles.retry} onClick={() => retry(m)}>⚠ {m.errorMsg} · tentar de novo</button>}
+                    {!m.status && fmtTime(m.created_at)}
+                    {!m.status && m.edited_at && !m.deleted_at && ' · editada'}
+                    {!m.status && mine && !m.deleted_at && <span className={styles.check}>{m.is_read ? ' ✓✓' : ' ✓'}</span>}
+                  </span>
+                  {mine && m.id && !m.deleted_at && (
+                    <div className={styles.actions}>
+                      <button type="button" onClick={() => startEdit(m)} disabled={saving}>Editar</button>
+                      <button type="button" onClick={() => deleteMessage(m)} disabled={saving}>Apagar</button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
-      {file && (
+      {editing && (
+        <div className={styles.pending}>
+          <span>Editando mensagem</span>
+          <button type="button" onClick={() => { setEditing(null); setError(''); }} disabled={saving}>Cancelar</button>
+        </div>
+      )}
+      {!editing && file && (
         <div className={styles.pending}>
           <span>📎 {file.name} · {fmtSize(file.size)}</span>
           <button onClick={() => setFile(null)} aria-label="Remover anexo">✕</button>
         </div>
       )}
-      {error && <p className={styles.error}>{error}</p>}
+      {(error || historyError) && <p className={styles.error} role="status">{error || historyError}</p>}
 
       <form className={styles.composer} onSubmit={send}>
         <input ref={fileRef} type="file" accept={ACCEPT} hidden onChange={pickFile} />
-        <button type="button" className={styles.attachBtn} onClick={() => fileRef.current?.click()} title="Anexar foto, vídeo ou arquivo">📎</button>
+        {!editing && <button type="button" className={styles.attachBtn} onClick={() => fileRef.current?.click()} title="Anexar foto, vídeo ou arquivo">📎</button>}
         <textarea
+          ref={inputRef}
           className={styles.input}
+          aria-label="Mensagem"
+          readOnly={saving}
           value={text}
           rows={1}
           maxLength={4000}
           placeholder="Escreva uma mensagem..."
-          onChange={e => setText(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+          onChange={e => editing ? setEditing({ ...editing, body: e.target.value }) : setDraft(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) { e.preventDefault(); send(); } }}
         />
-        <button type="submit" className={styles.sendBtn} disabled={!text.trim() && !file}>Enviar</button>
+        <button
+          type="submit"
+          className={styles.sendBtn}
+          onPointerDown={e => { if (document.activeElement === inputRef.current) e.preventDefault(); }}
+          disabled={saving || (!text.trim() && (!!editing || !file))}
+        >
+          {editing ? 'Salvar' : 'Enviar'}
+        </button>
       </form>
     </div>
   );

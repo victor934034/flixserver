@@ -17,10 +17,16 @@ const { uploadFile } = require('../services/backblaze');
 
 const MAX_LEN = 4000;
 const WAIT_MS = 20_000; // abaixo do timeout de 30s do proxy do Next
-const FIELDS = 'id, user_id, sender, body, attachment_url, attachment_type, attachment_name, attachment_size, is_read, created_at';
+const BASIC_FIELDS = 'id, user_id, sender, body, attachment_url, attachment_type, attachment_name, attachment_size, is_read, created_at';
+const FIELDS = BASIC_FIELDS + ', updated_at, edited_at, deleted_at';
+const PAGE_SIZE = 50;
+const EPOCH = '1970-01-01T00:00:00+00:00';
+const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const ZERO_ID = '00000000-0000-0000-0000-000000000000';
 
 const bus = new EventEmitter();
 bus.setMaxListeners(0);
+let changeVersion = 0;
 
 const MAX_SIZE = { image: 15, video: 100, file: 25 }; // MB
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_SIZE.video * 1024 * 1024 } });
@@ -37,8 +43,8 @@ function kindOf(mime, name) {
 
 // Espera mensagens novas da conversa (long polling)
 async function fetchSince(userId, after) {
-  let q = supabase.from('support_messages').select(FIELDS)
-    .eq('user_id', userId).order('created_at', { ascending: true }).limit(500);
+  let q = supabase.from('support_messages').select(BASIC_FIELDS)
+    .eq('user_id', userId).is('deleted_at', null).order('created_at', { ascending: true }).limit(500);
   if (after) q = q.gt('created_at', after);
   const { data, error } = await q;
   if (error) throw error;
@@ -58,11 +64,13 @@ function waitFor(event, req) {
       finished = true;
       clearTimeout(timer);
       bus.off(event, finish);
+      req.res.off('close', finish);
       resolve();
     };
     const timer = setTimeout(finish, WAIT_MS);
     bus.on(event, finish);
     req.res.on('close', finish);
+    if (gone(req)) finish();
   });
 }
 
@@ -75,11 +83,94 @@ async function longPoll(req, userId, after, event) {
   return msgs;
 }
 
+function cursorFor(message, field) {
+  return `${message[field]}|${message.id}`;
+}
+
+function withCursor(query, value, field, operator) {
+  const [time, id, extra] = String(value).split('|');
+  if (extra !== undefined || !UUID.test(id) ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/.test(time) ||
+      !Number.isFinite(Date.parse(time))) {
+    throw Object.assign(new Error('Cursor inválido'), { status: 400 });
+  }
+  return query.or(`${field}.${operator}.${time},and(${field}.eq.${time},id.${operator}.${id})`);
+}
+
+async function queryRows(query) {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+}
+
+async function getThread(req, userId) {
+  const rows = () => supabase.from('support_messages').select(FIELDS).eq('user_id', userId);
+  const event = `user:${userId}`;
+  if (req.query.changes) {
+    const version = changeVersion;
+    const changes = () => queryRows(withCursor(rows(), req.query.changes, 'updated_at', 'gt')
+      .order('updated_at').order('id').limit(500));
+    let messages = await changes();
+    if (!messages.length && req.query.wait === '1') {
+      if (version === changeVersion) await waitFor(event, req);
+      if (!gone(req)) messages = await changes();
+    }
+    return { messages, cursor: messages.length ? cursorFor(messages.at(-1), 'updated_at') : req.query.changes };
+  }
+  if (req.query.history === '1') {
+    const { before } = req.query;
+    let cursor;
+    let query = rows().order('created_at', { ascending: false }).order('id', { ascending: false });
+    if (before) {
+      query = withCursor(query, before, 'created_at', 'lt');
+    } else {
+      const [latestChange] = await queryRows(rows().order('updated_at', { ascending: false }).order('id', { ascending: false }).limit(1));
+      cursor = latestChange ? cursorFor(latestChange, 'updated_at') : `${EPOCH}|${ZERO_ID}`;
+    }
+    const page = await queryRows(query.limit(PAGE_SIZE + 1));
+    const messages = page.slice(0, PAGE_SIZE);
+    const nextBefore = page.length > PAGE_SIZE ? cursorFor(messages.at(-1), 'created_at') : null;
+    return { messages: messages.reverse(), cursor, before: nextBefore };
+  }
+  return { messages: await longPoll(req, userId, req.query.after, event) };
+}
+
+function emitChange(userId) {
+  changeVersion++;
+  bus.emit(`user:${userId}`);
+  bus.emit('admin');
+}
+
+function changeMessage(sender, deleting) {
+  return async (req, res) => {
+    const userId = sender === 'admin' ? req.params.userId : req.user.id;
+    const { messageId } = req.params;
+    if (!UUID.test(userId) || !UUID.test(messageId)) return res.status(400).json({ error: 'Mensagem inválida' });
+    const body = cleanBody(req.body?.body);
+    if (!deleting && !body) return res.status(400).json({ error: 'Mensagem vazia' });
+
+    const changes = deleting ? {
+      deleted_at: new Date().toISOString(), body: '', attachment_url: null,
+      attachment_type: null, attachment_name: null, attachment_size: null,
+    } : { body };
+    try {
+      const { data, error } = await supabase.from('support_messages').update(changes)
+        .eq('id', messageId).eq('user_id', userId).eq('sender', sender).is('deleted_at', null)
+        .select(FIELDS).maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ error: 'Mensagem não encontrada' });
+      emitChange(userId);
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  };
+}
+
 async function insertMessage(row) {
   const { data, error } = await supabase.from('support_messages').insert(row).select(FIELDS).single();
   if (error) throw error;
-  bus.emit(`user:${row.user_id}`);
-  bus.emit('admin');
+  emitChange(row.user_id);
   return data;
 }
 
@@ -151,13 +242,14 @@ router.get('/admin/conversations', adminMiddleware, async (req, res) => {
     if (req.query.wait === '1' && req.query.since) {
       // Segura até ter qualquer mensagem nova (ou 25s)
       const { count } = await supabase.from('support_messages')
-        .select('id', { count: 'exact', head: true }).gt('created_at', req.query.since);
+        .select('id', { count: 'exact', head: true }).gt('updated_at', req.query.since);
       if (!count) await waitFor('admin', req);
       if (gone(req)) return;
     }
     const { data: msgs, error } = await supabase
       .from('support_messages')
       .select('user_id, sender, body, attachment_type, is_read, created_at')
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .limit(5000);
     if (error) throw error;
@@ -190,7 +282,7 @@ router.get('/admin/unread', adminMiddleware, async (req, res) => {
   const { count } = await supabase
     .from('support_messages')
     .select('id', { count: 'exact', head: true })
-    .eq('sender', 'user').eq('is_read', false);
+    .eq('sender', 'user').eq('is_read', false).is('deleted_at', null);
   res.json({ unread: count || 0 });
 });
 
@@ -206,21 +298,25 @@ router.get('/admin/users', adminMiddleware, async (req, res) => {
 router.get('/admin/conversations/:userId/messages', adminMiddleware, async (req, res) => {
   try {
     const { userId } = req.params;
-    const msgs = await longPoll(req, userId, req.query.after, `user:${userId}`);
+    const thread = await getThread(req, userId);
+    const msgs = thread.messages;
     if (gone(req)) return;
-    if (msgs.some(m => m.sender === 'user' && !m.is_read)) {
+    if (!req.query.before && msgs.some(m => m.sender === 'user' && !m.is_read && !m.deleted_at)) {
       await supabase.from('support_messages').update({ is_read: true })
         .eq('user_id', userId).eq('sender', 'user').eq('is_read', false);
     }
     let user = null;
-    if (!req.query.after) {
+    if (!req.query.after && !req.query.changes && !req.query.before) {
       ({ data: user } = await supabase.from('users').select('id, name, email').eq('id', userId).single());
     }
-    res.json({ user, messages: msgs });
+    res.json({ user, ...thread });
   } catch (err) {
-    if (!res.headersSent) res.status(500).json({ error: err.message });
+    if (!res.headersSent) res.status(err.status || 500).json({ error: err.message });
   }
 });
+
+router.patch('/admin/conversations/:userId/messages/:messageId', adminMiddleware, changeMessage('admin', false));
+router.delete('/admin/conversations/:userId/messages/:messageId', adminMiddleware, changeMessage('admin', true));
 
 router.post('/admin/conversations/:userId/messages', adminMiddleware, multerSingle, async (req, res) => {
   try {
@@ -240,15 +336,16 @@ router.post('/admin/conversations/:userId/messages', adminMiddleware, multerSing
 
 router.get('/messages', authMiddleware, async (req, res) => {
   try {
-    const msgs = await longPoll(req, req.user.id, req.query.after, `user:${req.user.id}`);
+    const thread = await getThread(req, req.user.id);
+    const msgs = thread.messages;
     if (gone(req)) return;
-    if (msgs.some(m => m.sender === 'admin' && !m.is_read)) {
+    if (!req.query.before && msgs.some(m => m.sender === 'admin' && !m.is_read && !m.deleted_at)) {
       await supabase.from('support_messages').update({ is_read: true })
         .eq('user_id', req.user.id).eq('sender', 'admin').eq('is_read', false);
     }
-    res.json(msgs);
+    res.json(req.query.history === '1' || req.query.changes ? thread : msgs);
   } catch (err) {
-    if (!res.headersSent) res.status(500).json({ error: err.message });
+    if (!res.headersSent) res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -256,7 +353,7 @@ router.get('/unread', authMiddleware, async (req, res) => {
   const { count } = await supabase
     .from('support_messages')
     .select('id', { count: 'exact', head: true })
-    .eq('user_id', req.user.id).eq('sender', 'admin').eq('is_read', false);
+    .eq('user_id', req.user.id).eq('sender', 'admin').eq('is_read', false).is('deleted_at', null);
   res.json({ unread: count || 0 });
 });
 
@@ -272,5 +369,8 @@ router.post('/messages', authMiddleware, multerSingle, async (req, res) => {
     res.status(err.status || 500).json({ error: err.message });
   }
 });
+
+router.patch('/messages/:messageId', authMiddleware, changeMessage('user', false));
+router.delete('/messages/:messageId', authMiddleware, changeMessage('user', true));
 
 module.exports = router;

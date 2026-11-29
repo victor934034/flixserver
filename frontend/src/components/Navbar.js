@@ -12,10 +12,7 @@ import styles from './Navbar.module.css';
 const isUrl = (s) => typeof s === 'string' && s.startsWith('http');
 
 export default function Navbar() {
-  const [user, setUser] = useState(() => {
-    if (typeof window === 'undefined') return null;
-    return localStorage.getItem('flixhome_token') ? { _pending: true } : null;
-  });
+  const [user, setUser] = useState(null);
   const [search, setSearch] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [showSug, setShowSug] = useState(false);
@@ -39,6 +36,7 @@ export default function Navbar() {
   }, [menuOpen]);
 
   useEffect(() => {
+    if (localStorage.getItem('flixhome_token')) setUser({ _pending: true });
     getMe().then(setUser).catch(() => setUser(null));
     const onScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', onScroll);

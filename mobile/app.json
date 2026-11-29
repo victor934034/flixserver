@@ -11,6 +11,7 @@
     ],
     "android": {
       "package": "com.flixhome.app",
+      "softwareKeyboardLayoutMode": "resize",
       "googleServicesFile": "./google-services.json",
       "versionCode": 18,
       "adaptiveIcon": {
