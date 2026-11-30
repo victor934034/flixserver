@@ -141,7 +141,8 @@ em uma temporada. Para filmes, o item é o filme inteiro. A fila tenta de novo
 após 30 segundos, 2 minutos e 10 minutos. Depois, o painel oferece **Tentar agora**.
 Um erro de upload pode ser tentado de novo usando o arquivo já validado no volume.
 
-A integração usa o provedor StartFlix do GoAnime com MP4 HTTPS direto, de
-tamanho verificável e no áudio selecionado. Use títulos próprios, de domínio
-público ou com autorização para download e publicação. A disponibilidade de um
-título no TMDB não garante que a fonte ofereça um MP4 para ele.
+A fila consulta StartFlix, TopCine, PobreFlix e Pluto TV até obter o vídeo
+completo no idioma solicitado. Se a fonte servir um HLS compatível e completo,
+a VPS converte o arquivo para MP4 antes da publicação. O Pluto TV entra como
+alternativa quando identifica a versão em português. Use títulos próprios, de
+domínio público ou com autorização para download e publicação.

@@ -1,0 +1,257 @@
+diff --git a/internal/downloader/hls/hls.go b/internal/downloader/hls/hls.go
+index 020f305..af4f49e 100644
+--- a/internal/downloader/hls/hls.go
++++ b/internal/downloader/hls/hls.go
+@@ -101,7 +101,8 @@ type M3U8Playlist struct {
+ 
+ // Downloader handles HLS downloads
+ type Downloader struct {
+-	client *http.Client
++	maxBytes int64
++	client   *http.Client
+ }
+ 
+ // NewDownloader creates a new HLS downloader with a plain Go HTTP client.
+@@ -141,6 +142,11 @@ func NewDownloaderWithClient(client *http.Client) *Downloader {
+ 	return &Downloader{client: client}
+ }
+ 
++// NewCompleteDownloader requires a finished playlist, every segment and a byte limit.
++func NewCompleteDownloader(client *http.Client, maxBytes int64) *Downloader {
++	return &Downloader{client: client, maxBytes: maxBytes}
++}
++
+ // sanitizeOutputPath validates and cleans the output path to prevent directory traversal
+ func sanitizeOutputPath(path string) (string, error) {
+ 	if strings.Contains(path, "..") {
+@@ -470,6 +476,10 @@ func (d *Downloader) parseMediaPlaylistLines(lines []string, url string) (*M3U8P
+ 				return nil, err
+ 			}
+ 			key = k
++		} else if d.maxBytes > 0 && (strings.HasPrefix(line, "#EXT-X-BYTERANGE") ||
++			strings.HasPrefix(line, "#EXT-X-GAP") ||
++			(strings.HasPrefix(line, "#EXT-X-MAP:") && strings.Contains(line, "BYTERANGE="))) {
++			return nil, errors.New("HLS playlist uses unsupported segment ranges or gaps")
+ 		} else if after, ok := strings.CutPrefix(line, "#EXT-X-MAP:"); ok {
+ 			if uri := extXMapURI(after); uri != "" {
+ 				playlist.InitSegmentURL = resolveReference(url, uri)
+@@ -489,6 +499,11 @@ func (d *Downloader) parseMediaPlaylistLines(lines []string, url string) (*M3U8P
+ 				title = strings.TrimSpace(parts[1])
+ 			}
+ 
++			if d.maxBytes > 0 && (i+1 >= len(lines) || strings.TrimSpace(lines[i+1]) == "" ||
++				strings.HasPrefix(strings.TrimSpace(lines[i+1]), "#")) {
++				return nil, errors.New("HLS playlist is missing a segment URL")
++			}
++
+ 			// Next line should be the URL
+ 			if i+1 < len(lines) {
+ 				segmentURL := strings.TrimSpace(lines[i+1])
+@@ -563,7 +578,8 @@ func (d *Downloader) downloadSegment(ctx context.Context, url string, headers ma
+ 			return nil, err
+ 		}
+ 
+-		body, err := io.ReadAll(io.LimitReader(resp.Body, 30*1024*1024))
++		const segmentLimit = 30 * 1024 * 1024
++		body, err := io.ReadAll(io.LimitReader(resp.Body, segmentLimit+1))
+ 		_ = resp.Body.Close()
+ 
+ 		if err != nil {
+@@ -586,6 +602,13 @@ func (d *Downloader) downloadSegment(ctx context.Context, url string, headers ma
+ 			return nil, fmt.Errorf("HTTP %d: %s", resp.StatusCode, resp.Status)
+ 		}
+ 
++		if len(body) > segmentLimit {
++			if d.maxBytes > 0 {
++				return nil, errors.New("HLS segment exceeds the size limit")
++			}
++			body = body[:segmentLimit]
++		}
++
+ 		return body, nil
+ 	}
+ 
+@@ -642,6 +665,10 @@ func (d *Downloader) DownloadWithProgress(ctx context.Context, url, output strin
+ 		return fmt.Errorf("failed to parse playlist: %w", err)
+ 	}
+ 
++	if d.maxBytes > 0 && !playlist.EndList {
++		return errors.New("HLS playlist is not complete")
++	}
++
+ 	if len(playlist.Segments) == 0 {
+ 		return fmt.Errorf("playlist has no segments to download")
+ 	}
+@@ -693,6 +720,9 @@ func (d *Downloader) DownloadWithProgress(ctx context.Context, url, output strin
+ 		if initErr != nil {
+ 			return fmt.Errorf("failed to download HLS init segment: %w", initErr)
+ 		}
++		if d.maxBytes > 0 && int64(len(initData)) > d.maxBytes {
++			return errors.New("HLS output exceeds the size limit")
++		}
+ 		n, werr := bufferedWriter.Write(initData)
+ 		if werr != nil {
+ 			return fmt.Errorf("failed to write HLS init segment: %w", werr)
+@@ -709,23 +739,30 @@ func (d *Downloader) DownloadWithProgress(ctx context.Context, url, output strin
+ 	// Concurrent download configuration
+ 	// 16 workers provides high parallelism for fast downloads
+ 	const maxWorkers = 24
++	workerCount := maxWorkers
++	window := totalSegments
++	if d.maxBytes > 0 {
++		// Keep a bounded number of segments in memory while waiting for an earlier one.
++		workerCount = 8
++		window = min(totalSegments, workerCount)
++	}
+ 
+ 	type job struct {
+ 		index   int
+ 		segment Segment
+ 	}
+-	jobs := make(chan job, totalSegments)
++	jobs := make(chan job, window)
+ 
+ 	type result struct {
+ 		index int
+ 		data  []byte
+ 		err   error
+ 	}
+-	results := make(chan result, totalSegments)
++	results := make(chan result, window)
+ 
+ 	// Start workers
+ 	var wg sync.WaitGroup
+-	for range maxWorkers {
++	for range workerCount {
+ 		wg.Go(func() {
+ 			for j := range jobs {
+ 				select {
+@@ -746,11 +783,22 @@ func (d *Downloader) DownloadWithProgress(ctx context.Context, url, output strin
+ 		})
+ 	}
+ 
+-	// Fill job queue
+-	for i, segment := range playlist.Segments {
+-		jobs <- job{index: i, segment: segment}
++	scheduled := 0
++	defer func() {
++		if scheduled < totalSegments {
++			close(jobs)
++		}
++	}()
++	enqueue := func() {
++		jobs <- job{index: scheduled, segment: playlist.Segments[scheduled]}
++		scheduled++
++		if scheduled == totalSegments {
++			close(jobs)
++		}
++	}
++	for range window {
++		enqueue()
+ 	}
+-	close(jobs)
+ 
+ 	// Collect results and write in order
+ 	segmentBuffer := make(map[int][]byte)
+@@ -763,6 +811,9 @@ func (d *Downloader) DownloadWithProgress(ctx context.Context, url, output strin
+ 		case <-ctx.Done():
+ 			return ctx.Err()
+ 		case res := <-results:
++			if d.maxBytes > 0 && res.err != nil {
++				return res.err
++			}
+ 			if res.err != nil {
+ 				failedSegments++
+ 				if firstErr == nil {
+@@ -786,7 +837,13 @@ func (d *Downloader) DownloadWithProgress(ctx context.Context, url, output strin
+ 				}
+ 
+ 				if data != nil {
++					if d.maxBytes > 0 && int64(len(data)) > d.maxBytes-bytesWritten {
++						return errors.New("HLS output exceeds the size limit")
++					}
+ 					n, werr := bufferedWriter.Write(data)
++					if d.maxBytes > 0 && werr != nil {
++						return werr
++					}
+ 					if werr != nil {
+ 						if firstErr == nil {
+ 							firstErr = fmt.Errorf("failed to write segment %d: %w", nextIndex, werr)
+@@ -798,6 +855,9 @@ func (d *Downloader) DownloadWithProgress(ctx context.Context, url, output strin
+ 
+ 				delete(segmentBuffer, nextIndex)
+ 				nextIndex++
++				if scheduled < totalSegments {
++					enqueue()
++				}
+ 			}
+ 
+ 			// Report progress based on segments WRITTEN to disk (not just downloaded)
+@@ -809,6 +869,13 @@ func (d *Downloader) DownloadWithProgress(ctx context.Context, url, output strin
+ 
+ 	wg.Wait()
+ 
++	if d.maxBytes > 0 {
++		if firstErr != nil {
++			return firstErr
++		}
++		return bufferedWriter.Flush()
++	}
++
+ 	// Fail if too many segments were lost (>5%).
+ 	// A handful of missing segments (<5%) in a long stream is tolerable —
+ 	// the video will have brief glitches but is otherwise watchable.
+diff --git a/internal/scraper/providers/plutotv/client.go b/internal/scraper/providers/plutotv/client.go
+index b27cec0..e049a6d 100644
+--- a/internal/scraper/providers/plutotv/client.go
++++ b/internal/scraper/providers/plutotv/client.go
+@@ -197,6 +197,13 @@ func NewClient() *Client {
+ 	}
+ }
+ 
++// NewClientWithHTTP routes catalog requests through a caller-supplied client.
++func NewClientWithHTTP(hc *http.Client) *Client {
++	c := NewClient()
++	c.http = hc
++	return c
++}
++
+ // NewClientForTest uses an injected HTTP client and boot origin, and trusts
+ // that origin's host in addition to Pluto TV's own. Only for tests.
+ func NewClientForTest(hc *http.Client, bootURL string) *Client {
+diff --git a/internal/scraper/providers/pobreflix/client.go b/internal/scraper/providers/pobreflix/client.go
+index 76286b7..0237dcb 100644
+--- a/internal/scraper/providers/pobreflix/client.go
++++ b/internal/scraper/providers/pobreflix/client.go
+@@ -88,6 +88,13 @@ func NewClient() *Client {
+ 	return c
+ }
+ 
++// NewClientWithHTTP routes catalog requests through a caller-supplied client.
++func NewClientWithHTTP(hc *http.Client) *Client {
++	c := NewClient()
++	c.http = hc
++	return c
++}
++
+ // NewClientForTest points a client at a test server; the corpus cache lives
+ // in cachePath (tests pass a t.TempDir() file) so suite runs never fight over
+ // the user's cache.
+diff --git a/internal/scraper/providers/topcine/client.go b/internal/scraper/providers/topcine/client.go
+index 55423ce..bbc888a 100644
+--- a/internal/scraper/providers/topcine/client.go
++++ b/internal/scraper/providers/topcine/client.go
+@@ -59,6 +59,13 @@ func NewClient() *Client {
+ 	}
+ }
+ 
++// NewClientWithHTTP routes catalog requests through a caller-supplied client.
++func NewClientWithHTTP(hc *http.Client) *Client {
++	c := NewClient()
++	c.http = hc
++	return c
++}
++
+ // NewClientForTest points a client at a test server.
+ func NewClientForTest(hc *http.Client, baseURL string) *Client {
+ 	return &Client{

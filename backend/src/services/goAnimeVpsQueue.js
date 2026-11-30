@@ -22,12 +22,15 @@ async function verifyVideo(file, ffprobe = 'ffprobe') {
   }
 }
 
-function download(binary, item, file, maxBytes) {
+function download(binary, item, file, maxBytes, workBytes) {
   return new Promise((resolve, reject) => {
     const child = spawn(binary, [], {
       stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true,
       env: { PATH: process.env.PATH, HOME: process.env.HOME, SSL_CERT_FILE: process.env.SSL_CERT_FILE,
-        GOANIME_STARTFLIX_URL: process.env.GOANIME_STARTFLIX_URL },
+        GOANIME_STARTFLIX_URL: process.env.GOANIME_STARTFLIX_URL,
+        GOANIME_STARTFLIX_PANEL_URL: process.env.GOANIME_STARTFLIX_PANEL_URL,
+        GOANIME_TOPCINE_URL: process.env.GOANIME_TOPCINE_URL,
+        GOANIME_POBREFLIX_URL: process.env.GOANIME_POBREFLIX_URL },
     });
     const timer = setTimeout(() => child.kill('SIGKILL'), 2 * 60 * 60_000 + 30_000);
     let errorText = '';
@@ -40,14 +43,14 @@ function download(binary, item, file, maxBytes) {
       if (code === 0) resolve();
       else {
         const provided = errorText.trim().split(/\r?\n/).at(-1);
-        const safe = /^(Título não confirmado|Temporada, episódio|A fonte do GoAnime|Nenhum MP4 direto)/.test(provided || '');
+        const safe = /^(Título não confirmado|Temporada, episódio|A fonte do GoAnime|Nenhum MP4 direto|O GoAnime não entregou um vídeo completo)/.test(provided || '');
         reject(new QueueError(safe ? provided : 'A fonte interrompeu o download ou não entregou um arquivo completo.'));
       }
     });
     child.stdin.end(JSON.stringify({
       Titles: item.titles, Type: item.media_type, TMDB: item.tmdbId, IMDb: item.imdb,
       Season: item.season, Episode: item.sourceEpisode, CatalogEpisode: item.episode,
-      Version: item.version, File: file, MaxBytes: maxBytes,
+      Version: item.version, File: file, MaxBytes: maxBytes, WorkBytes: workBytes, Year: item.year,
     }));
   });
 }
@@ -102,7 +105,7 @@ function createQueue({ root, binary, publish, getDetails, getSeason, clock = Dat
     const base = {
       media_type: type, tmdbId, catalog_id: 'tmdb-' + tmdbType + '-' + tmdbId, imdb: details.imdb_id || '',
       title, titles, cover: details.poster_path ? 'https://image.tmdb.org/t/p/w185' + details.poster_path : '',
-      version, createdAt: clock(),
+      version, year: (details.release_date || details.first_air_date || '').slice(0, 4), createdAt: clock(),
     };
     const selection = [];
     if (type === 'movie') selection.push({ season: 0, episode: 1, sourceEpisode: 1 });
@@ -146,6 +149,7 @@ function createQueue({ root, binary, publish, getDetails, getSeason, clock = Dat
     fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
     const file = path.join(folder, item.id + '.mp4');
     const part = file + '.part';
+    const hlsPart = file + '.hls.part';
     if (fs.existsSync(file)) {
       try { await verify(file); }
       catch {
@@ -153,10 +157,12 @@ function createQueue({ root, binary, publish, getDetails, getSeason, clock = Dat
       }
     } else {
       fs.rmSync(part, { force: true });
-      const available = Math.min(maxBytes, freeSpace(folder) - 1024 * MiB);
+      fs.rmSync(hlsPart, { force: true });
+      const workBytes = freeSpace(folder) - 1024 * MiB;
+      const available = Math.min(maxBytes, workBytes);
       if (available < MiB) throw new QueueError('Espaço insuficiente no volume de downloads da VPS.');
       save({ ...item, status: 'downloading', message: 'Baixando pelo GoAnime na VPS.' });
-      await fetchVideo(binary, item, part, available);
+      await fetchVideo(binary, item, part, available, workBytes);
       save({ ...item, status: 'validating', message: 'Verificando se o vídeo está completo.' });
       try { await verify(part); }
       catch { throw new QueueError('O arquivo baixado está incompleto, inválido ou protegido.'); }

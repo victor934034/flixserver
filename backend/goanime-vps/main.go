@@ -10,13 +10,13 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
-	"net/url"
 	"os"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/alvarorichard/Goanime/v2/internal/scraper/providers/startflix"
+	"github.com/alvarorichard/Goanime/v2/internal/util"
 )
 
 type request struct {
@@ -30,6 +30,8 @@ type request struct {
 	Version        string
 	File           string
 	MaxBytes       int64
+	WorkBytes      int64
+	Year           string
 }
 
 var imdbID = regexp.MustCompile("^tt[0-9]+$")
@@ -55,7 +57,12 @@ func publicIP(ip netip.Addr) bool {
 
 type publicTransport struct{ transport *http.Transport }
 
+var localTransport = &http.Transport{ResponseHeaderTimeout: 30 * time.Second}
+
 func (t publicTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.URL.User == nil && util.IsLocalProxyURL(req.URL.String()) {
+		return localTransport.RoundTrip(req)
+	}
 	if req.URL.Scheme != "https" || req.URL.User != nil || (req.URL.Port() != "" && req.URL.Port() != "443") {
 		return nil, errors.New("origem HTTPS pública necessária")
 	}
@@ -98,7 +105,7 @@ func publicClient() *http.Client {
 	return &http.Client{
 		Transport: publicTransport{transport},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 4 {
+			if len(via) >= 4 || util.IsLocalProxyURL(req.URL.String()) {
 				return errors.New("redirecionamentos em excesso")
 			}
 			return nil
@@ -117,10 +124,10 @@ func findPanel(ctx context.Context, client *startflix.Client, item request) (sta
 			if string(candidate.Kind) != item.Type || seen[candidate.URL] {
 				continue
 			}
-			seen[candidate.URL] = true
-			if len(seen) > 20 {
+			if len(seen) >= 20 {
 				break
 			}
+			seen[candidate.URL] = true
 			panel, err := client.Panel(ctx, candidate.URL)
 			if err != nil || string(panel.Kind) != item.Type {
 				continue
@@ -144,10 +151,7 @@ func episodePage(ctx context.Context, client *startflix.Client, panel startflix.
 				continue
 			}
 			episodes := season.Episodes(audio)
-			target := item.Episode
-			if len(episodes) > 0 && episodes[0].Number > 1 && item.CatalogEpisode != item.Episode {
-				target = item.CatalogEpisode
-			}
+			target := episodeNumber(item, episodes, func(ep startflix.Episode) int { return ep.Number })
 			for _, ep := range episodes {
 				if ep.Number == target {
 					return panel.EpisodeURL(ep.ID), nil
@@ -164,12 +168,18 @@ func transfer(ctx context.Context, client *http.Client, link, referer, file stri
 		return err
 	}
 	req.Header.Set("Referer", referer)
+	req.Header.Set("User-Agent", mediaUserAgent)
 	res, err := client.Do(req)
 	if err != nil {
 		return err
 	}
 	defer res.Body.Close()
 	contentType, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type"))
+	if res.StatusCode == http.StatusOK && (contentType == "application/vnd.apple.mpegurl" ||
+		contentType == "application/x-mpegurl" || contentType == "audio/mpegurl" ||
+		contentType == "audio/x-mpegurl") {
+		return errPlaylist
+	}
 	length := res.ContentLength
 	if res.StatusCode != http.StatusOK || length <= 0 || length > max ||
 		(contentType != "video/mp4" && contentType != "application/octet-stream") {
@@ -196,42 +206,12 @@ func run(ctx context.Context, item request) error {
 		!strings.HasSuffix(item.File, ".mp4.part") {
 		return errors.New("pedido de download inválido")
 	}
-	httpClient := publicClient()
-	defer httpClient.CloseIdleConnections()
-	client := startflix.NewClientWithHTTP(httpClient)
-	panel, err := findPanel(ctx, client, item)
-	if err != nil {
-		return err
-	}
-	audio := startflix.AudioDubbed
-	if item.Version == "subtitled" {
-		audio = startflix.AudioSubtitled
-	}
-	page, err := episodePage(ctx, client, panel, item, audio)
-	if err != nil {
-		return err
-	}
-	players, err := client.Players(ctx, page)
-	if err != nil {
-		return errors.New("A fonte do GoAnime não disponibilizou o vídeo.")
-	}
-	for _, player := range players {
-		link, parseErr := url.Parse(player.URL)
-		if parseErr != nil || link.Scheme != "https" || !strings.HasSuffix(strings.ToLower(link.Path), ".mp4") {
-			continue
-		}
-		listAudio := player.Audio()
-		if listAudio == "" && panel.Kind == startflix.KindSeries {
-			listAudio = audio
-		}
-		if listAudio != audio {
-			continue
-		}
-		if err := transfer(ctx, httpClient, link.String(), panel.Origin()+"/", item.File, item.MaxBytes); err == nil {
-			return nil
-		}
-	}
-	return errors.New("Nenhum MP4 direto e completo foi entregue pela fonte no áudio escolhido.")
+	client := publicClient()
+	defer client.CloseIdleConnections()
+	sources := newSources(client, item)
+	return trySources(ctx, item, sources, func(ctx context.Context, media mediaLink) error {
+		return downloadMedia(ctx, client, media, item)
+	})
 }
 
 func main() {

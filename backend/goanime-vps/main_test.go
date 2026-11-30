@@ -7,8 +7,13 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
+
+	"github.com/alvarorichard/Goanime/v2/internal/scraper/providers/startflix"
 )
 
 func TestRejectNonPublicAddresses(t *testing.T) {
@@ -19,6 +24,105 @@ func TestRejectNonPublicAddresses(t *testing.T) {
 	}
 	if !publicIP(netip.MustParseAddr("8.8.8.8")) {
 		t.Fatal("public IPv4 was rejected")
+	}
+}
+
+func TestSourceFallbackContinuesAfterAnInvalidVideo(t *testing.T) {
+	var attempted []string
+	sources := []videoSource{
+		{"StartFlix", func(ctx context.Context, download tryMedia) error {
+			return download(ctx, mediaLink{url: "invalid-mp4"})
+		}},
+		{"TopCine", func(ctx context.Context, download tryMedia) error {
+			return errUnavailable
+		}},
+		{"PobreFlix", func(ctx context.Context, download tryMedia) error {
+			return download(ctx, mediaLink{url: "complete-hls", hls: true})
+		}},
+		{"Pluto TV", func(ctx context.Context, download tryMedia) error {
+			t.Fatal("continued searching after finding a complete video")
+			return nil
+		}},
+	}
+	err := trySources(context.Background(), request{File: filepath.Join(t.TempDir(), "video.mp4.part")}, sources,
+		func(_ context.Context, media mediaLink) error {
+			attempted = append(attempted, media.url)
+			if media.hls {
+				return nil
+			}
+			return errUnavailable
+		})
+	if err != nil || !reflect.DeepEqual(attempted, []string{"invalid-mp4", "complete-hls"}) {
+		t.Fatalf("fallback returned %v after trying %v", err, attempted)
+	}
+}
+
+func TestPanelTriesEmbeddedPlayersInTheRequestedAudio(t *testing.T) {
+	players := []startflix.Player{
+		{URL: "https://example.com/wrong.mp4", Type: "videojs", Label: "Legendado"},
+		{URL: "https://example.com/embed", Type: "iframe", Label: "Player #1"},
+		{URL: "https://example.com/alternate", Type: "iframe", Label: "Dublado"},
+	}
+	got := panelPlayers(players, startflix.KindSeries, startflix.AudioDubbed)
+	if !reflect.DeepEqual(got, players[1:]) {
+		t.Fatalf("expected both dubbed episode players, got %v", got)
+	}
+	got = panelPlayers(players, startflix.KindMovie, startflix.AudioDubbed)
+	if !reflect.DeepEqual(got, players[2:]) {
+		t.Fatalf("expected only the explicitly dubbed movie player, got %v", got)
+	}
+}
+
+func TestDownloadHLSProducesMP4OnlyForCompletePlaylists(t *testing.T) {
+	for _, binary := range []string{"ffmpeg", "ffprobe"} {
+		if _, err := exec.LookPath(binary); err != nil {
+			t.Skipf("%s is not installed", binary)
+		}
+	}
+
+	dir := t.TempDir()
+	segment := filepath.Join(dir, "segment.ts")
+	cmd := exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=size=64x64:rate=25",
+		"-f", "lavfi", "-i", "sine=frequency=440", "-t", "0.5", "-c:v", "mpeg2video", "-c:a", "aac", "-f", "mpegts", segment)
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("generate test segment: %v: %s", err, output)
+	}
+
+	for _, tc := range []struct {
+		name, playlist string
+		ok             bool
+	}{
+		{"complete with a signed URL", "#EXTINF:0.5,\nsegment.ts\n#EXT-X-ENDLIST\n", true},
+		{"open playlist", "#EXTINF:0.5,\nsegment.ts\n", false},
+		{"one bad segment among 21", strings.Repeat("#EXTINF:0.5,\nsegment.ts\n", 20) + "#EXTINF:0.5,\nbad.ts\n#EXT-X-ENDLIST\n", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/watch":
+					w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+					fmt.Fprint(w, "#EXTM3U\n#EXT-X-TARGETDURATION:1\n"+tc.playlist)
+				case "/segment.ts":
+					http.ServeFile(w, r, segment)
+				case "/bad.ts":
+					w.Write([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'})
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer server.Close()
+			item := request{File: filepath.Join(t.TempDir(), "video.mp4.part"), MaxBytes: 2 << 20, WorkBytes: 4 << 20}
+			err := downloadMedia(context.Background(), server.Client(), mediaLink{url: server.URL + "/watch?token=sample"}, item)
+			if (err == nil) != tc.ok {
+				t.Fatalf("download returned %v, success expected %t", err, tc.ok)
+			}
+			if _, err := os.Stat(strings.TrimSuffix(item.File, ".part") + ".hls.part"); !os.IsNotExist(err) {
+				t.Fatalf("temporary HLS file remained: %v", err)
+			}
+			if _, err := os.Stat(item.File); !tc.ok && !os.IsNotExist(err) {
+				t.Fatalf("failed download left an output file: %v", err)
+			}
+		})
 	}
 }
 
