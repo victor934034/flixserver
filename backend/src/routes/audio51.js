@@ -8,9 +8,9 @@ const crypto = require('crypto');
 const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
 const ffprobePath = require('ffprobe-static').path;
 const { supabase, fetchAll } = require('../services/supabase');
-const { probe, convert } = require('../services/aacRepair');
+const { convert } = require('../services/aacRepair');
 const { inspect } = require('../services/mediaInspect');
-const { takeTurn, busyWith, downloadFile, cleanLeftovers } = require('../services/mediaWork');
+const { takeTurn, downloadFile, cleanLeftovers, httpStatus, isTemporaryHttpError, retryMediaRequest } = require('../services/mediaWork');
 const { replaceMediaUrl } = require('../services/mediaLinks');
 
 // "private" no nome: a rota pública /settings não expõe esta chave
@@ -18,7 +18,6 @@ const KEY = 'private_audio_repair';
 // A Backblaze bloqueia a conta inteira com muitos pedidos: um arquivo de cada vez
 // (o intervalo entre os pedidos fica no mediaInspect)
 const PAUSE_MS = 300;
-const RATE_WAIT_MS = 90_000;
 const FIELDS = {
   movies: ['file_dubbing', 'file_subtitled', 'file_cinema', 'file_4k', 'file_color', 'file_bw'],
   episodes: ['file_dubbing', 'file_subtitled', 'file_cinema', 'file_color', 'file_bw'],
@@ -30,23 +29,31 @@ let report = null; // { cursor, total, finished, unreadable, found: [], seen: []
 let activity = null; // null | 'scan' | 'fix'
 let message = '';
 let current = '';
-let stopRequested = false;
+let stop;
 const queue = [];
+let loadingReport;
 
 async function loadReport() {
   if (report) return report;
-  const { data } = await supabase.from('system_settings').select('value').eq('key', KEY).maybeSingle();
-  try { report = data?.value ? JSON.parse(data.value) : null; } catch { report = null; }
-  report = report || { cursor: 0, total: 0, finished: false, unreadable: 0, found: [] };
-  report.seen = report.seen || [];
-  cleanLeftovers();
-  return report;
+  loadingReport ||= (async () => {
+    const { data, error } = await supabase.from('system_settings').select('value').eq('key', KEY).maybeSingle();
+    if (error) throw new Error('Não foi possível carregar o relatório: ' + error.message);
+    const saved = data?.value ? JSON.parse(data.value) : {};
+    const loaded = { cursor: 0, total: 0, finished: false, unreadable: 0, found: [], seen: [], ...saved };
+    if (!loaded.unreadableIds) loaded.cursor = Math.max(0, loaded.cursor - loaded.unreadable);
+    loaded.found.forEach(f => {
+      if (f.status === 'converting' || f.status === 'queued') f.status = 'broken';
+    });
+    report = loaded;
+    return report;
+  })().finally(() => { loadingReport = null; });
+  return loadingReport;
 }
 
 async function saveReport() {
   const { error } = await supabase.from('system_settings')
     .upsert({ key: KEY, value: JSON.stringify(report), updated_at: new Date().toISOString() }, { onConflict: 'key' });
-  if (error) console.error('[audio-51] não salvou:', error.message);
+  if (error) throw new Error('Não foi possível salvar o relatório: ' + error.message);
 }
 
 // Filmes primeiro, depois episódios; cada arquivo uma vez só
@@ -70,78 +77,122 @@ async function listFiles() {
 }
 
 const idOf = url => crypto.createHash('sha1').update(url).digest('hex').slice(0, 12);
+const tracksOf = info => info.audio.map(({ language, channels, broken }) => ({ language, channels, broken }));
+const errorText = e => httpStatus(e) ? `Serviço retornou HTTP ${httpStatus(e)}` : e.message;
 
 async function scan() {
-  const files = await listFiles();
-  const seen = new Set(report.seen);
-  const pending = files.filter(f => !seen.has(idOf(f.url)));
+  const files = (await listFiles()).map(f => ({ ...f, id: idOf(f.url) }));
+  const ids = new Set(files.map(f => f.id));
+  const seen = new Set(report.seen.filter(id => ids.has(id)));
+  const unreadable = new Set((report.unreadableIds || []).filter(id => ids.has(id) && !seen.has(id)));
+  const pending = files.filter(f => !seen.has(f.id));
+  pending.sort((a, b) => Number(unreadable.has(a.id)) - Number(unreadable.has(b.id)));
   report.total = files.length;
   report.cursor = files.length - pending.length;
   report.finished = false;
-  report.unreadable = 0;
-  let limited = 0;
+  report.seen = [...seen];
+  report.unreadableIds = [...unreadable];
+  report.unreadable = unreadable.size;
+  let temporaryFailures = 0;
   let sinceSave = 0;
-  for (let n = 0; n < pending.length && !stopRequested; n++) {
-    const file = pending[n];
+  for (const file of pending) {
+    if (stop.signal.aborted) break;
     current = file.title;
+    message = '';
     try {
-      const info = await inspect(file.url, ffprobePath);
-      limited = 0;
+      const info = await retryMediaRequest(() => inspect(file.url, ffprobePath), {
+        signal: stop.signal,
+        onRetry: e => { message = `${errorText(e)}. Aguardando para tentar este arquivo novamente.`; },
+      });
+      temporaryFailures = 0;
       message = '';
       if (info.audio.some(t => t.broken) && !report.found.some(f => f.url === file.url)) {
-        report.found.push({
-          url: file.url, title: file.title, status: 'broken',
-          tracks: info.audio.map(t => ({ language: t.language, channels: t.channels, broken: t.broken })),
-        });
+        report.found.push({ url: file.url, title: file.title, status: 'broken', tracks: tracksOf(info) });
       }
-      report.seen.push(idOf(file.url));
+      report.seen.push(file.id);
+      report.cursor += 1;
+      unreadable.delete(file.id);
     } catch (e) {
-      if (e.status === 429 || /429|too many requests/i.test(e.message)) {
-        limited += 1;
-        if (limited > 5) { message = 'A Backblaze limitou os pedidos. A busca parou; continue mais tarde.'; break; }
-        message = 'A Backblaze pediu para esperar. Continuando em instantes...';
-        await sleep(RATE_WAIT_MS * limited);
-        n -= 1; // tenta o mesmo arquivo de novo
-        continue;
+      if (stop.signal.aborted && e.name === 'AbortError') { message = ''; break; }
+      temporaryFailures = isTemporaryHttpError(e) ? temporaryFailures + 1 : 0;
+      unreadable.add(file.id);
+      report.unreadableIds = [...unreadable];
+      report.unreadable = unreadable.size;
+      if (httpStatus(e) === 429 || temporaryFailures >= 3) {
+        message = `${errorText(e)}. A busca pausou para preservar o progresso. Continue quando o serviço estiver disponível.`;
+        return;
       }
-      // não entra em "seen": a próxima busca tenta de novo
-      report.unreadable += 1;
-      console.warn('[audio-51] não leu', file.title, e.message.slice(0, 150));
+      message = '';
+      console.warn('[audio-51] não leu', file.title, errorText(e).slice(0, 150));
     }
-    report.cursor += 1;
+    report.unreadableIds = [...unreadable];
+    report.unreadable = unreadable.size;
     if (++sinceSave >= 25) { sinceSave = 0; await saveReport(); }
     await sleep(PAUSE_MS);
   }
-  report.finished = !stopRequested && report.cursor >= files.length;
+  report.finished = !stop.signal.aborted;
 }
 
 // O arquivo novo ganha outro nome (o cache do CDN guardaria o antigo) e o antigo NÃO é apagado
 async function fixOne(item) {
   const { uploadFileFromPath } = require('../services/backblaze');
-  const cdn = process.env.CDN_BASE_URL || '';
-  if (!cdn || !item.url.startsWith(cdn + '/')) throw new Error('Endereço fora do CDN configurado');
-  const name = decodeURIComponent(new URL(item.url).pathname.replace(/^\//, ''));
-  const newName = name.replace(/\.(mp4|m4v)$/i, '') + '.aac-ok.mp4';
-  const stamp = Date.now();
+  const stamp = crypto.randomUUID();
   const input = path.join(os.tmpdir(), `aac_in_${stamp}.mp4`);
   const output = path.join(os.tmpdir(), `aac_out_${stamp}.mp4`);
+  const retry = async (step, request) => {
+    item.step = step;
+    return retryMediaRequest(async () => {
+      item.step = step;
+      return request();
+    }, { onRetry: e => { item.step = `${step} · aguardando nova tentativa (${errorText(e)})`; } });
+  };
   try {
-    item.step = 'baixando';
-    await downloadFile(item.url, input);
-    item.step = 'convertendo o áudio';
-    const result = await convert({ ffmpegPath, ffprobePath }, input, output);
-    if (!result.changed) { item.status = 'ok'; return; }
-    fs.unlinkSync(input); // libera espaço antes de enviar
-    item.step = 'enviando';
-    const { cdnUrl } = await uploadFileFromPath(output, newName, 'video/mp4');
-    item.step = 'conferindo o arquivo enviado';
-    const online = await inspect(cdnUrl, ffprobePath);
-    if (online.audio.some(t => t.broken) || online.audio.length !== result.after.audio.length) {
-      throw new Error('O arquivo enviado não passou na conferência');
+    if (!item.uploaded) {
+      item.step = 'Preparando o arquivo';
+      const cdn = (process.env.CDN_BASE_URL || '').replace(/\/+$/, '');
+      if (!cdn || !item.url.startsWith(cdn + '/')) throw new Error('Endereço fora do CDN configurado');
+      const name = decodeURIComponent(item.url.slice(cdn.length + 1).split(/[?#]/)[0]);
+      const newName = name.replace(/\.(mp4|m4v)$/i, '') + `.${stamp}.aac-ok.mp4`;
+      await retry('Baixando o original', () => downloadFile(item.url, input));
+      item.step = 'Convertendo o áudio';
+      const result = await convert({ ffmpegPath, ffprobePath }, input, output);
+      if (!result.changed) {
+        if (!result.before.audio.length || result.before.audio.some(t => t.codec === 'aac' && t.config === null)) {
+          throw new Error('Não foi possível confirmar a configuração de todas as faixas');
+        }
+        item.tracks = tracksOf(result.before);
+        item.status = 'ok';
+        return;
+      }
+      fs.unlinkSync(input); // libera espaço antes de enviar
+      item.step = 'Enviando à Backblaze';
+      const { cdnUrl } = await uploadFileFromPath(output, newName, 'video/mp4', {
+        onRetry: e => { item.step = `Enviando à Backblaze · tentando novamente (${errorText(e)})`; },
+      });
+      item.uploaded = { url: cdnUrl, audioCount: result.after.audio.length, videos: result.after.videos };
+      await saveReport();
     }
-    await replaceMediaUrl(supabase, item.url, cdnUrl);
+
+    const { url, audioCount, videos } = item.uploaded;
+    if (!item.uploaded.tracks) {
+      const online = await retry('Conferindo o arquivo enviado', () => inspect(url, ffprobePath));
+      if (online.audio.some(t => t.broken || (t.codec === 'aac' && t.config === null))
+        || online.audio.length !== audioCount || online.videos !== videos) {
+        delete item.uploaded;
+        throw new Error('O arquivo enviado não passou na conferência');
+      }
+      item.uploaded.tracks = tracksOf(online);
+    }
+    await saveReport(); // permite repetir a atualização do catálogo após uma interrupção
+    item.step = 'Atualizando o catálogo';
+    await replaceMediaUrl(supabase, item.url, url);
+    item.newUrl = url;
+    item.tracks = item.uploaded.tracks;
     item.status = 'fixed';
-    item.newUrl = cdnUrl;
+    delete item.uploaded;
+  } catch (error) {
+    item.error = `${item.step}: ${errorText(error)}`.slice(0, 240);
+    throw error;
   } finally {
     for (const f of [input, output]) { try { fs.unlinkSync(f); } catch {} }
     delete item.step;
@@ -149,7 +200,7 @@ async function fixOne(item) {
 }
 
 async function work() {
-  while (queue.length && !stopRequested) {
+  while (queue.length && !stop.signal.aborted) {
     const url = queue.shift();
     const item = report.found.find(f => f.url === url);
     if (!item || item.status === 'fixed') continue;
@@ -161,67 +212,81 @@ async function work() {
       console.log('[audio-51] consertado:', item.title, item.newUrl || '(já estava bom)');
     } catch (e) {
       item.status = 'error';
-      item.error = e.message.slice(0, 200);
-      console.error('[audio-51]', item.title, e.message);
+      console.error('[audio-51]', item.title, item.error);
     }
     await saveReport();
     await sleep(PAUSE_MS);
   }
-  // o que ficou na fila volta a aparecer como pendente
-  queue.length = 0;
-  report.found.forEach(f => { if (f.status === 'queued') f.status = 'broken'; });
 }
 
 function start(kind, task, done) {
   activity = kind;
-  stopRequested = false;
+  stop = new AbortController();
   message = '';
   task()
     .catch(e => { message = 'Erro: ' + e.message; console.error('[audio-51]', e.message); })
-    .finally(async () => { activity = null; current = ''; done(); await saveReport(); });
+    .finally(async () => {
+      queue.length = 0;
+      report.found.forEach(f => { if (f.status === 'queued') f.status = f.error ? 'error' : 'broken'; });
+      current = '';
+      try { await saveReport(); }
+      catch (e) { message = e.message; console.error('[audio-51]', e.message); }
+      finally { activity = null; stop = null; done(); }
+    });
 }
 const BUSY = 'Outro conserto de vídeo está rodando no servidor. Espere ele terminar.';
+const safeRoute = handler => (req, res, next) => Promise.resolve(handler(req, res)).catch(next);
 
 router.get('/status', async (req, res) => {
   try {
     await loadReport();
-    // um conserto interrompido por reinício do servidor volta a pendente
-    if (!activity) report.found.forEach(f => { if (f.status === 'converting' || f.status === 'queued') f.status = 'broken'; });
-    const { seen, ...visible } = report; // a lista interna não precisa ir para a tela
-    res.json({ activity, current, message, ...visible });
+    const { seen, unreadableIds, found, ...visible } = report;
+    res.json({
+      activity, current, message, stopping: !!stop?.signal.aborted, ...visible,
+      found: found.map(({ uploaded, ...item }) => ({ ...item, canResume: !!uploaded })),
+    });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/scan', async (req, res) => {
-  if (activity) return res.status(409).json({ error: 'Já há uma tarefa em andamento.' });
+router.post('/scan', safeRoute(async (req, res) => {
   await loadReport();
+  if (activity) return res.status(409).json({ error: 'Já há uma tarefa em andamento.' });
   const done = takeTurn('audio-51');
   if (!done) return res.status(409).json({ error: BUSY });
   if (req.body?.restart) {
     // "conferir tudo de novo": mantém o histórico dos que já foram consertados
-    report = { cursor: 0, total: 0, finished: false, unreadable: 0, seen: [], found: report.found.filter(f => f.status === 'fixed') };
+    report = {
+      cursor: 0, total: 0, finished: false, unreadable: 0, seen: [], unreadableIds: [],
+      found: report.found.filter(f => f.status === 'fixed' || f.uploaded),
+    };
   }
   start('scan', scan, done);
   res.json({ ok: true });
-});
+}));
 
-router.post('/fix', async (req, res) => {
-  const urls = Array.isArray(req.body?.urls) ? req.body.urls : [];
+router.post('/fix', safeRoute(async (req, res) => {
+  const urls = new Set(Array.isArray(req.body?.urls) ? req.body.urls : []);
   await loadReport();
   if (activity === 'scan') return res.status(409).json({ error: 'Pare a busca antes de converter.' });
-  const items = report.found.filter(f => urls.includes(f.url) && (f.status === 'broken' || f.status === 'error'));
+  if (stop?.signal.aborted || (activity === 'fix' && !current)) {
+    return res.status(409).json({ error: 'A conversão está encerrando. Aguarde alguns instantes.' });
+  }
+  const items = report.found.filter(f => urls.has(f.url) && (f.status === 'broken' || f.status === 'error'));
   if (!items.length) return res.status(400).json({ error: 'Nada para converter.' });
   // já convertendo: só entra na fila
   const done = activity ? null : takeTurn('audio-51');
   if (!activity && !done) return res.status(409).json({ error: BUSY });
   items.forEach(f => { f.status = 'queued'; queue.push(f.url); });
-  if (done) start('fix', work, done);
+  if (done) {
+    cleanLeftovers(os.tmpdir(), /^aac_(in|out)_/);
+    start('fix', work, done);
+  }
   res.json({ ok: true, queued: items.length });
-});
+}));
 
 // Termina o arquivo atual e para
 router.post('/stop', (req, res) => {
-  stopRequested = true;
+  stop?.abort();
   res.json({ ok: true });
 });
 

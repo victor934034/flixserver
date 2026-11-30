@@ -3,6 +3,7 @@
 // filme de vários GB, sem abrir ffmpeg no servidor.
 const axios = require('axios');
 const { channelConfigOf, probe } = require('./aacRepair');
+const { httpStatus, isTemporaryHttpError } = require('./mediaWork');
 
 const BLOCK = 64 * 1024;
 const MAX_REQUESTS = 40;
@@ -31,7 +32,7 @@ function remoteReader(url) {
     try {
       return await fetchBlock(n);
     } catch (e) {
-      if (e.status === 429 || e.status === 404) throw e;
+      if (isTemporaryHttpError(e) || e.status === 404) throw e;
       return fetchBlock(n); // o CDN às vezes falha ou ignora o pedido parcial uma vez
     }
   }
@@ -43,18 +44,25 @@ function remoteReader(url) {
     let res;
     try {
       res = await axios.get(url, {
-        headers: { Range: `bytes=${n * BLOCK}-${(n + 1) * BLOCK - 1}` },
+        headers: { Range: `bytes=${n * BLOCK}-${(n + 1) * BLOCK - 1}`, 'Accept-Encoding': 'identity' },
         responseType: 'arraybuffer', timeout: 30_000,
         // se o servidor ignorar o Range, aborta em vez de baixar o filme todo pra memória
         maxContentLength: BLOCK * 2,
       });
     } catch (e) {
-      throw httpError(`Não leu o arquivo (${e.response?.status || e.message})`, e.response?.status || 0);
+      const error = httpError(`Não leu o arquivo (${httpStatus(e) || e.code || 'falha de rede'})`, httpStatus(e));
+      error.code = e.code;
+      error.retryAfter = e.response?.headers?.['retry-after'];
+      throw error;
     }
     if (res.status !== 206) throw httpError('O servidor não aceitou leitura parcial', res.status);
-    const total = Number(String(res.headers['content-range'] || '').split('/')[1]);
-    if (total) stats.size = total;
+    const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(res.headers['content-range'] || '');
     const data = Buffer.from(res.data);
+    if (!range || Number(range[1]) !== n * BLOCK || Number(range[2]) !== n * BLOCK + data.length - 1
+      || Number(range[3]) <= Number(range[2]) || (stats.size && stats.size !== Number(range[3]))) {
+      throw new Error('O servidor retornou um trecho inválido do arquivo');
+    }
+    stats.size = Number(range[3]);
     stats.bytes += data.length;
     blocks.set(n, data);
     return data;
@@ -199,7 +207,7 @@ async function inspectMp4(url) {
 async function inspect(url, ffprobePath) {
   if (/\.(mp4|m4v|mov)$/i.test(url.split('?')[0])) {
     try { return await inspectMp4(url); }
-    catch (e) { if (e.status === 429 || e.status === 404) throw e; }
+    catch (e) { if (isTemporaryHttpError(e) || e.status === 404) throw e; }
   }
   await pace();
   return probe(ffprobePath, url);

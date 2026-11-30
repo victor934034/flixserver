@@ -308,5 +308,76 @@ const U = i => `00000000-0000-0000-0000-00000000000${i}`;
   assert.equal((await call('POST', '/auth/refresh')).status, 401);
   console.log('ok login: renova só conta que ainda existe');
 
+  const fs = require('fs');
+  const original = 'https://cdn.exemplo.test/filme.mp4';
+  const repaired = 'https://cdn.exemplo.test/filme.aac-ok.mp4';
+  const missing = 'https://cdn.exemplo.test/indisponivel.mp4';
+  const mediaWork = require(`${BE}/src/services/mediaWork.js`);
+  const rateLimit = Object.assign(new Error('limite'), { status: 429 });
+  const abortRetry = new AbortController();
+  await assert.rejects(mediaWork.retryMediaRequest(async () => { throw rateLimit; }, {
+    signal: abortRetry.signal,
+    onRetry: () => abortRetry.abort(),
+  }), { name: 'AbortError' });
+  let attempts = 0;
+  const recovered = await mediaWork.retryMediaRequest(async () => {
+    if (++attempts === 1) throw Object.assign(new Error('indisponível'), { response: { status: 503 } });
+    return 'disponível';
+  });
+  assert.equal(recovered, 'disponível');
+  assert.equal(attempts, 2);
+
+  let downloadCount = 0;
+  let uploadCount = 0;
+  let failVerification = true;
+  stub('src/services/mediaWork.js', {
+    ...mediaWork,
+    cleanLeftovers: () => {},
+    downloadFile: async (url, dest) => { downloadCount++; fs.writeFileSync(dest, 'mp4 de teste'); },
+  });
+  stub('src/services/aacRepair.js', { ...aac, convert: async () => ({ changed: true, after: good }) });
+  stub('src/services/mediaInspect.js', {
+    inspect: async url => {
+      if (url === missing) throw Object.assign(new Error('ausente'), { status: 404 });
+      if (url === repaired && failVerification) throw Object.assign(new Error('indisponível'), { status: 403 });
+      return url === repaired ? good : info;
+    },
+  });
+  stub('src/services/backblaze.js', {
+    uploadFileFromPath: async () => { uploadCount++; return { cdnUrl: repaired }; },
+  });
+  process.env.CDN_BASE_URL = 'https://cdn.exemplo.test';
+  db.system_settings = [];
+  db.movies = [{ id: U(1), title: 'Filme', file_dubbing: original }, { id: U(2), title: 'Ausente', file_dubbing: missing }];
+  db.episodes = [];
+  app.use('/api/audio-51', require(`${BE}/src/routes/audio51.js`));
+  const waitForAudio = async () => {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const result = await call('GET', '/audio-51/status');
+      assert.equal(result.status, 200);
+      if (!result.body.activity) return result.body;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    assert.fail('O trabalho de áudio não terminou');
+  };
+  assert.equal((await call('POST', '/audio-51/scan')).status, 200);
+  let audioReport = await waitForAudio();
+  assert.deepEqual([audioReport.cursor, audioReport.total, audioReport.unreadable], [1, 2, 1]);
+  const fixAudio = () => call('POST', '/audio-51/fix', null, { urls: [original] });
+  assert.equal((await fixAudio()).status, 200);
+  audioReport = await waitForAudio();
+  assert.equal(audioReport.found[0].status, 'error');
+  assert.match(audioReport.found[0].error, /Conferindo o arquivo enviado.*HTTP 403/);
+  assert.equal(audioReport.found[0].canResume, true);
+  assert.equal(db.movies[0].file_dubbing, original);
+  failVerification = false;
+  assert.equal((await fixAudio()).status, 200);
+  audioReport = await waitForAudio();
+  assert.equal(audioReport.found[0].status, 'fixed');
+  assert.ok(audioReport.found[0].tracks.every(track => !track.broken));
+  assert.equal(db.movies[0].file_dubbing, repaired);
+  assert.deepEqual([downloadCount, uploadCount], [1, 1]);
+  console.log('ok painel de áudio: separa leituras pendentes e retoma a conferência sem reenviar');
+
   srv.close(); console.log('TODOS OS TESTES PASSARAM');
 })().catch(e => { console.error(e); process.exit(1); });

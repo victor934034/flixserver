@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { retryMediaRequest, isTemporaryHttpError } = require('./mediaWork');
 
 const B2_API_TIMEOUT = 30_000; // 30s para chamadas de API do B2 (não upload de dados)
 
@@ -48,7 +49,7 @@ async function getUploadUrl() {
   return data;
 }
 
-async function uploadFile(buffer, filename, contentType = 'video/mp4') {
+async function uploadFile(buffer, filename, contentType = 'video/mp4', timeout) {
   const clean = sanitizeFilename(filename);
   const uploadData = await getUploadUrl();
 
@@ -64,6 +65,7 @@ async function uploadFile(buffer, filename, contentType = 'video/mp4') {
     },
     maxContentLength: Infinity,
     maxBodyLength: Infinity,
+    timeout,
   });
 
   return {
@@ -289,7 +291,7 @@ async function setupCors() {
 
 // Upload de arquivo local para B2 usando multipart (100 MB por parte)
 // Não carrega o arquivo inteiro na memória — ideal para remux de grandes vídeos
-async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4') {
+async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4', { onRetry } = {}) {
   const crypto = require('crypto');
   const PART_SIZE = 100 * 1024 * 1024; // 100 MB
 
@@ -299,11 +301,11 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4')
   // Arquivos pequenos: upload direto (sem multipart)
   if (fileSize <= PART_SIZE) {
     const buffer = fs.readFileSync(filePath);
-    return uploadFile(buffer, filename, contentType);
+    return retryMediaRequest(() => uploadFile(buffer, filename, contentType, 15 * 60_000), { onRetry });
   }
 
   // Arquivos grandes: multipart
-  const auth = await authorize();
+  const auth = await retryMediaRequest(authorize, { onRetry });
   const startRes = await axios.post(
     `${auth.apiUrl}/b2api/v2/b2_start_large_file`,
     { bucketId: process.env.BACKBLAZE_BUCKET_ID, fileName: filename, contentType },
@@ -313,9 +315,10 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4')
 
   const partCount = Math.ceil(fileSize / PART_SIZE);
   const partSha1Array = [];
-  const fd = fs.openSync(filePath, 'r');
+  let fd;
 
   try {
+    fd = fs.openSync(filePath, 'r');
     // Um único espaço de memória para todas as partes. Antes cada parte ganhava
     // 100 MB novos e o envio de um filme podia derrubar o servidor.
     const buffer = Buffer.allocUnsafe(Math.min(PART_SIZE, fileSize));
@@ -331,38 +334,42 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4')
 
       const sha1 = crypto.createHash('sha1').update(chunk).digest('hex');
 
-      const partUrlRes = await axios.post(
-        `${auth.apiUrl}/b2api/v2/b2_get_upload_part_url`,
-        { fileId },
-        { headers: { Authorization: auth.authorizationToken }, timeout: B2_API_TIMEOUT }
-      );
-
-      await axios.post(partUrlRes.data.uploadUrl, chunk, {
-        headers: {
-          Authorization: partUrlRes.data.authorizationToken,
-          'X-Bz-Part-Number': i + 1,
-          'Content-Length': length,
-          'X-Bz-Content-Sha1': sha1,
-        },
-        maxContentLength: Infinity,
-        maxBodyLength: Infinity,
-        // sem isso a biblioteca guarda uma cópia de tudo que envia (para o caso de redirecionamento)
-        maxRedirects: 0,
-        timeout: 15 * 60_000,
-      });
+      await retryMediaRequest(async () => {
+        const { uploadUrl, authorizationToken } = await getUploadPartUrl(fileId);
+        await axios.post(uploadUrl, chunk, {
+          headers: {
+            Authorization: authorizationToken,
+            'X-Bz-Part-Number': i + 1,
+            'Content-Length': length,
+            'X-Bz-Content-Sha1': sha1,
+          },
+          maxContentLength: Infinity,
+          maxBodyLength: Infinity,
+          // Evita que a biblioteca guarde uma cópia do envio para redirecionamentos.
+          maxRedirects: 0,
+          timeout: 15 * 60_000,
+        });
+      }, { onRetry });
 
       partSha1Array.push(sha1);
       console.log(`[B2] parte ${i + 1}/${partCount} enviada (${Math.round(length / 1024 / 1024)} MB)`);
     }
+    try {
+      await retryMediaRequest(() => finishLargeFile(fileId, partSha1Array), { onRetry });
+    } catch (error) {
+      // A resposta pode ter se perdido depois de o B2 concluir o arquivo.
+      const uploaded = await getLatestFileVersion(filename).catch(() => null);
+      if (uploaded?.fileId !== fileId) throw error;
+    }
+  } catch (error) {
+    try { await cancelLargeFile(fileId); }
+    catch (cancelError) {
+      if (isTemporaryHttpError(cancelError)) console.warn('[B2] Não confirmou cancelamento do envio', fileId);
+    }
+    throw error;
   } finally {
-    fs.closeSync(fd);
+    if (fd !== undefined) fs.closeSync(fd);
   }
-
-  await axios.post(
-    `${auth.apiUrl}/b2api/v2/b2_finish_large_file`,
-    { fileId, partSha1Array },
-    { headers: { Authorization: auth.authorizationToken }, timeout: B2_API_TIMEOUT }
-  );
 
   return {
     fileId,

@@ -6,6 +6,7 @@ const os = require('os');
 const { execFile } = require('child_process');
 const axios = require('axios');
 const { pipeline } = require('stream/promises');
+const { setTimeout: delay } = require('timers/promises');
 
 let owner = null;
 
@@ -16,6 +17,30 @@ function takeTurn(name) {
   return () => { if (owner === name) owner = null; };
 }
 const busyWith = () => owner;
+
+const httpStatus = error => error.response?.status || error.status || 0;
+const isTemporaryHttpError = error => {
+  const status = httpStatus(error);
+  return status === 408 || status === 429 || (status >= 500 && status < 600)
+    || ['ECONNRESET', 'ECONNABORTED', 'ETIMEDOUT', 'EAI_AGAIN', 'EPIPE'].includes(error.code);
+};
+
+async function retryMediaRequest(request, { onRetry, signal, retries = 2 } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await request();
+    } catch (error) {
+      if (attempt >= retries || !isTemporaryHttpError(error) || signal?.aborted) throw error;
+      const retryAfter = error.response?.headers?.['retry-after'] ?? error.retryAfter;
+      const seconds = Number(retryAfter);
+      const headerDelay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now();
+      const base = httpStatus(error) === 429 ? 30_000 : 3_000;
+      const wait = Math.max(base * 2 ** attempt, headerDelay || 0);
+      onRetry?.(error);
+      await delay(wait, undefined, { signal });
+    }
+  }
+}
 
 // ffmpeg "educado": poucas threads, prioridade baixa e só os erros no log (o log
 // completo de um filme estoura o limite de memória e mata a conversão no meio)
@@ -56,7 +81,12 @@ async function downloadFile(url, dest, { idleMs = 120_000 } = {}) {
     await pipeline(res.data, fs.createWriteStream(dest), { signal: abort.signal });
     if (expected && fs.statSync(dest).size !== expected) throw new Error('Download incompleto');
   } catch (e) {
-    if (abort.signal.aborted) throw new Error('O download parou de responder');
+    e.response?.data?.destroy?.();
+    if (abort.signal.aborted) {
+      const timeout = new Error('O download parou de responder');
+      timeout.code = 'ETIMEDOUT';
+      throw timeout;
+    }
     throw e;
   } finally {
     clearTimeout(idle);
@@ -64,12 +94,12 @@ async function downloadFile(url, dest, { idleMs = 120_000 } = {}) {
 }
 
 // Sobras de um conserto interrompido por reinício ocupariam o disco para sempre
-function cleanLeftovers(dir = os.tmpdir()) {
+function cleanLeftovers(dir = os.tmpdir(), pattern = /^(aac_(in|out)_|mediafix_(in|out)_|fh_fsa_)/) {
   try {
     for (const name of fs.readdirSync(dir)) {
-      if (/^(aac_(in|out)_|mediafix_(in|out)_|fh_fsa_)/.test(name)) { try { fs.unlinkSync(`${dir}/${name}`); } catch {} }
+      if (pattern.test(name)) { try { fs.unlinkSync(`${dir}/${name}`); } catch {} }
     }
   } catch {}
 }
 
-module.exports = { takeTurn, busyWith, runFfmpeg, assertDiskSpace, downloadFile, cleanLeftovers };
+module.exports = { takeTurn, busyWith, runFfmpeg, assertDiskSpace, downloadFile, cleanLeftovers, httpStatus, isTemporaryHttpError, retryMediaRequest };
