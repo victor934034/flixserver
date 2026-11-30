@@ -1,19 +1,57 @@
 const router = require('express').Router();
 const { authMiddleware } = require('../middleware/auth');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 
-const CDN_BASE = process.env.CDN_BASE_URL || '';
+const CDN_BASE = (process.env.CDN_BASE_URL || '').replace(/\/+$/, '');
 
-// GET /api/remux?url=...
+// Só arquivos do nosso CDN (evita SSRF e leitura de arquivo local pelo ffmpeg)
+function allowedUrl(url) {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false;
+  return !CDN_BASE || url.startsWith(CDN_BASE + '/');
+}
+const startOf = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, 24 * 3600) : 0; };
+
+function ffprobe(args) {
+  return new Promise((resolve, reject) => {
+    execFile('ffprobe', ['-v', 'error', ...args], { timeout: 20000, maxBuffer: 1024 * 1024 },
+      (err, stdout) => (err ? reject(err) : resolve(String(stdout))));
+  });
+}
+
+// GET /api/remux/info?url=...&start=S
+// Duração total e o ponto exato (quadro-chave anterior a S) onde a conversão vai começar.
+// O player precisa dos dois: o vídeo convertido sai sem duração e sempre começando do zero.
+router.get('/info', authMiddleware, async (req, res) => {
+  const { url } = req.query;
+  if (!allowedUrl(url)) return res.status(403).json({ error: 'URL não autorizada' });
+  const wanted = startOf(req.query.start);
+  try {
+    const duration = Number((await ffprobe(['-show_entries', 'format=duration', '-of', 'csv=p=0', url])).trim()) || 0;
+    let start = 0;
+    if (wanted) {
+      start = wanted;
+      try {
+        const out = await ffprobe(['-select_streams', 'v:0', '-read_intervals', `${wanted}%+#1`,
+          '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', url]);
+        const key = parseFloat(out);
+        if (Number.isFinite(key) && key >= 0 && key <= wanted + 1) start = key;
+      } catch (e) { console.warn('[remux] quadro-chave:', e.message?.slice(0, 200)); }
+    }
+    res.json({ duration, start });
+  } catch (e) {
+    console.warn('[remux] info:', e.message?.slice(0, 200));
+    res.status(502).json({ error: 'Não foi possível ler o vídeo' });
+  }
+});
+
+// GET /api/remux?url=...&start=S
 // Lê o vídeo da CDN e re-encoda só o áudio para AAC (vídeo copiado sem re-encode).
-// Usado como fallback quando o browser não suporta o codec de áudio original (AC3/DTS).
+// Usado como fallback quando o aparelho não suporta o codec de áudio original (E-AC3/AC3/DTS).
 router.get('/', authMiddleware, (req, res) => {
   const { url } = req.query;
   if (!url) return res.status(400).json({ error: 'url obrigatória' });
-
-  // Valida que a URL pertence ao nosso CDN (evita SSRF)
-  const allowed = CDN_BASE && url.startsWith(CDN_BASE);
-  if (CDN_BASE && !allowed) return res.status(403).json({ error: 'URL não autorizada' });
+  if (!allowedUrl(url)) return res.status(403).json({ error: 'URL não autorizada' });
+  const start = startOf(req.query.start);
 
   res.setHeader('Content-Type', 'video/mp4');
   res.setHeader('Cache-Control', 'no-store');
@@ -24,14 +62,20 @@ router.get('/', authMiddleware, (req, res) => {
     '-fflags', '+genpts',              // regenera timestamps limpos - sem isso o
                                         // audio reencodado ia acumulando dessincronia
                                         // (ficava cada vez mais atrasado com o tempo)
+    // com a pessoa pausada o CDN derruba a conexão parada: reconecta em vez de encerrar o vídeo
+    '-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '5',
+    // -noaccurate_seek: áudio e vídeo começam juntos no quadro-chave. A folga de 0,2s
+    // compensa o recuo que o ffmpeg faz na busca (sem ela caía no quadro-chave anterior)
+    ...(start ? ['-noaccurate_seek', '-ss', String(start + 0.2)] : []),
     '-i', url,
+    '-map', '0:v:0', '-map', '0:a?', // todas as faixas de áudio (mantém o dual áudio)
     '-c:v', 'copy',          // copia vídeo sem re-encodar
-    '-c:a', 'aac',           // converte áudio para AAC (suportado por todos os browsers)
+    '-c:a', 'aac',           // converte áudio para AAC (suportado por todos os aparelhos)
     '-b:a', '192k',
     '-ac', '2',              // estéreo (downmix de 5.1 se necessário)
     '-af', 'aresample=async=1', // corrige drift entre audio/video durante o reencode
     '-avoid_negative_ts', 'make_zero',
-    '-movflags', 'frag_keyframe+empty_moov', // MP4 fragmentado para streaming
+    '-movflags', 'frag_keyframe+empty_moov+default_base_moof', // MP4 fragmentado para streaming
     '-f', 'mp4',
     'pipe:1',
   ], { stdio: ['ignore', 'pipe', 'ignore'] });
@@ -45,11 +89,11 @@ router.get('/', authMiddleware, (req, res) => {
   });
 
   ffmpeg.on('close', (code) => {
-    if (code !== 0) console.warn('[remux] ffmpeg exited with code', code);
+    if (code) console.warn('[remux] ffmpeg exited with code', code);
     res.end();
   });
 
-  req.on('close', () => {
+  res.on('close', () => {
     ffmpeg.kill('SIGKILL');
   });
 });

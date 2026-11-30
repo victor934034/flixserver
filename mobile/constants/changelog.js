@@ -5,6 +5,12 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
+    version: '1.5.1',
+    items: [
+      'Corrigido: em alguns celulares as séries davam “Não foi possível reproduzir” por causa do som 5.1. Agora o app ajusta o áudio sozinho.',
+    ],
+  },
+  {
     version: '1.5.0',
     items: [
       '📺 Teste o IPTV grátis por 4 horas: abra o IPTV e toque em “Testar grátis”. Vale uma vez por pessoa.',

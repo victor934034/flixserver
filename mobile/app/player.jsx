@@ -8,6 +8,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEvent, useEventListener } from 'expo';
 import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router';
 import { introVisible, creditsStart } from '../lib/skipRules';
+import { isAudioCodecError, compatSource, NO_COMPAT } from '../lib/compatAudio';
 import { Ionicons } from '@expo/vector-icons';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as KeepAwake from 'expo-keep-awake';
@@ -239,16 +240,26 @@ export default function PlayerScreen() {
   // Derived values (seconds) - durante a transmissao tudo (barra, tempo,
   // "proximo episodio", historico) passa a seguir a posicao da TV, nao a do
   // player local (que fica pausado no ponto onde a transmissao comecou).
-  const localDur = player.duration || 0;
+  // ─── Modo compatível (áudio convertido no servidor) ───────────────────────
+  const [compat, setCompatState] = useState(NO_COMPAT);
+  const compatRef = useRef(NO_COMPAT);
+  const compatRequestRef = useRef(0);
+  const compatTriedRef = useRef(false);
+  const setCompat = (next) => { compatRef.current = next; setCompatState(next); };
+  const getPos = () => (compatRef.current.loading ? compatRef.current.target : compatRef.current.offset + player.currentTime);
+  const getDur = () => (compatRef.current.on ? compatRef.current.duration : (player.duration || 0));
+  const timeSec = compat.loading ? compat.target : compat.offset + currentTime;
+
+  const localDur = compat.on ? compat.duration : (player.duration || 0);
   const durSec = switching ? 0 : (isCasting ? (mediaStatus?.mediaInfo?.streamDuration || localDur) : localDur);
-  const posSec = switching ? 0 : (isCasting ? (remotePosition ?? currentTime) : currentTime);
+  const posSec = switching ? 0 : (isCasting ? (remotePosition ?? timeSec) : timeSec);
   const uiPlaying = isCasting ? remoteIsPlaying : isPlaying;
   const remainSec = Math.max(0, durSec - posSec);
   const progress = durSec > 0 ? posSec / durSec : 0;
   const isBuffering = isCasting ? remoteLoading : status === 'loading';
   const isEnded = !switching && (isCasting
     ? remoteFinished
-    : (!isPlaying && durSec > 0 && currentTime > 0 && remainSec < 1.5));
+    : (!isPlaying && !compat.loading && durSec > 0 && timeSec > 0 && remainSec < 1.5));
   const showSkipIntro = introVisible(skipTimes, posSec, durSec);
   // Com os créditos conhecidos o aviso aparece na hora certa; sem eles, nos últimos 30s
   const creditsAt = creditsStart(skipTimes, durSec);
@@ -346,11 +357,11 @@ export default function PlayerScreen() {
     if (isCasting && !wasCastingRef.current) {
       wasCastingRef.current = true;
       player.pause();
-      loadOnCast(castClient, versions[activeVer], currentTime);
+      loadOnCast(castClient, versions[activeVer], getPos());
     } else if (!isCasting && wasCastingRef.current) {
       wasCastingRef.current = false;
       const back = lastRemotePosRef.current;
-      if (back > 1) player.currentTime = back;
+      if (back > 1) setPos(back);
       player.play();
     }
   }, [isCasting]);
@@ -360,12 +371,44 @@ export default function PlayerScreen() {
     if (isCasting) castClient.setActiveTrackIds(castActiveTrackIds(activeSub)).catch(() => {});
   }, [activeSub, isCasting]);
 
+  const loadCompat = async (at) => {
+    const url = versions[activeVer];
+    const target = Math.max(0, at || 0);
+    const request = ++compatRequestRef.current;
+    compatTriedRef.current = true;
+    setSavedPosSec(null);
+    setCompat({ ...compatRef.current, on: true, loading: true, target });
+    player.pause();
+    const next = await compatSource(url, target);
+    if (request !== compatRequestRef.current) return; // já pediram outro ponto ou outro vídeo
+    setCompat({ on: true, loading: false, offset: next.offset, duration: next.duration, target: 0, seekable: next.seekable });
+    player.replace(next.source);
+    player.play();
+  };
+  const loadCompatRef = useRef(loadCompat);
+  loadCompatRef.current = loadCompat;
+  // Pular: direto no arquivo normal; no convertido, recarrega a partir do ponto
+  const setPos = (t) => {
+    if (!compatRef.current.on) { player.currentTime = t; return; }
+    if (compatRef.current.loading || compatRef.current.seekable) loadCompatRef.current(t);
+  };
+  const setPosRef = useRef(setPos);
+  setPosRef.current = setPos;
+  // Antes de carregar outro arquivo: sai do modo compatível (ele tenta o normal primeiro)
+  const leaveCompat = () => {
+    compatRequestRef.current += 1;
+    compatTriedRef.current = false;
+    setCompat(NO_COMPAT);
+  };
+  // saindo do player, uma conversão pedida não pode começar depois
+  useEffect(() => () => { compatRequestRef.current += 1; }, []);
+
   const seekTo = (sec) => {
     const t = Math.max(0, sec);
     if (isCasting) {
       castClient.seek({ position: t, resumeState: remoteIsPlaying ? 'play' : 'pause' }).catch(() => {});
     } else {
-      player.currentTime = t;
+      setPos(t);
       if (tg.active && !applyingRemote.current) tg.emit({ type: 'seek', playing: isPlaying, time: t });
     }
   };
@@ -641,7 +684,7 @@ export default function PlayerScreen() {
     }
     const willPlay = !isPlaying;
     willPlay ? player.play() : player.pause();
-    if (tg.active && !applyingRemote.current) tg.emit({ type: willPlay ? 'play' : 'pause', playing: willPlay, time: player.currentTime });
+    if (tg.active && !applyingRemote.current) tg.emit({ type: willPlay ? 'play' : 'pause', playing: willPlay, time: getPos() });
     schedHide();
   };
 
@@ -651,8 +694,10 @@ export default function PlayerScreen() {
       schedHide();
       return;
     }
-    player.seekBy(sec);
-    if (tg.active && !applyingRemote.current) tg.emit({ type: 'seek', playing: isPlaying, time: Math.max(0, player.currentTime + sec) });
+    const to = Math.max(0, getPos() + sec);
+    if (compatRef.current.on) setPos(to);
+    else player.seekBy(sec);
+    if (tg.active && !applyingRemote.current) tg.emit({ type: 'seek', playing: isPlaying, time: to });
     schedHide();
   };
 
@@ -671,8 +716,8 @@ export default function PlayerScreen() {
   saveProgressRef.current = async () => {
     if (switchingRef.current) return;
     lastSaveRef.current = Date.now();
-    const ct = isCasting ? lastRemotePosRef.current : player.currentTime;
-    const dur = isCasting ? (durRef.current || 0) : (player.duration || 0);
+    const ct = isCasting ? lastRemotePosRef.current : getPos();
+    const dur = isCasting ? (durRef.current || 0) : getDur();
     if (!id || ct < 5) return;
     try {
       await api.post('/history', {
@@ -707,12 +752,13 @@ export default function PlayerScreen() {
         if (isCasting) {
           loadOnCast(castClient, versions[v], posSec);
         } else {
-          setSavedPosSec(currentTime);
+          setSavedPosSec(getPos());
+          leaveCompat();
           player.replace({ uri: versions[v] });
         }
       }
       setActiveVer(v);
-      if (tg.active && !fromRemote) tg.emit({ type: 'version', version: v, playing: isPlaying, time: currentTime });
+      if (tg.active && !fromRemote) tg.emit({ type: 'version', version: v, playing: isPlaying, time: timeSec });
     }
     setSheet(null);
   };
@@ -728,7 +774,8 @@ export default function PlayerScreen() {
       const target = ev.time + lag;
       applyingRemote.current = true;
       try {
-        if (Math.abs(player.currentTime - target) > (ev.type === 'tick' ? 1.2 : 0.4)) player.currentTime = target;
+        const slack = compatRef.current.on ? 10 : (ev.type === 'tick' ? 1.2 : 0.4);
+        if (!compatRef.current.loading && Math.abs(getPos() - target) > slack) setPosRef.current(target);
         ev.playing ? player.play() : player.pause();
       } catch {}
       setTimeout(() => { applyingRemote.current = false; }, 500);
@@ -744,20 +791,20 @@ export default function PlayerScreen() {
     if (st.version && versions[st.version] && st.version !== activeVer) switchVerRef.current?.(st.version, true);
     const lag = st.playing ? Math.max(0, (tg.serverNow() - st.t) / 1000) : 0;
     applyingRemote.current = true;
-    try { player.currentTime = st.time + lag; st.playing ? player.play() : player.pause(); } catch {}
+    try { setPosRef.current(st.time + lag); st.playing ? player.play() : player.pause(); } catch {}
     setTimeout(() => { applyingRemote.current = false; }, 500);
   }, [tg.initialState]);
 
   // Legenda local -> sala
   useEffect(() => {
-    if (tg.active && tg.status === 'ready' && !applyingRemote.current) tg.emit({ type: 'subtitle', subtitle: activeSub || 'none', playing: isPlaying, time: currentTime });
+    if (tg.active && tg.status === 'ready' && !applyingRemote.current) tg.emit({ type: 'subtitle', subtitle: activeSub || 'none', playing: isPlaying, time: timeSec });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSub]);
 
   // O anfitrião manda um tick a cada 4s pra corrigir deriva de quem ficou pra trás
   useEffect(() => {
     if (!tg.active || !tg.isHost) return;
-    const t = setInterval(() => { if (player.playing) tg.emit({ type: 'tick', playing: true, time: player.currentTime }); }, 4000);
+    const t = setInterval(() => { if (player.playing) tg.emit({ type: 'tick', playing: true, time: getPos() }); }, 4000);
     return () => clearInterval(t);
   }, [tg.active, tg.isHost]);
 
@@ -789,6 +836,11 @@ export default function PlayerScreen() {
   };
   const retryPlayback = async () => {
     if (retrying) return;
+    // áudio que o aparelho não toca (ou já convertendo): repetir o arquivo não adianta
+    if (compatRef.current.on || (isAudioCodecError(playerError?.message) && canConvert(versions[activeVer]))) {
+      loadCompat(savedPosSec ?? getPos());
+      return;
+    }
     setRetrying(true);
     setTimeout(() => setRetrying(false), 12000);
     keepPosition();
@@ -809,11 +861,23 @@ export default function PlayerScreen() {
   };
   useEffect(() => { if (status !== 'error') setRetrying(false); }, [status]);
 
+  // Aparelho sem decodificador do áudio (E-AC3, AC3, DTS): passa sozinho pro modo
+  // compatível, uma vez por arquivo, continuando de onde estava
+  const canConvert = (url) => /^https?:\/\//i.test(String(url || ''));
+  const audioUnsupported = status === 'error' && isAudioCodecError(playerError?.message);
+  useEffect(() => {
+    if (!audioUnsupported || isCasting || compatTriedRef.current) return;
+    if (canConvert(versions[activeVer])) loadCompat(savedPosSec ?? (posSec > 1 ? posSec : 0));
+  }, [audioUnsupported]); // eslint-disable-line react-hooks/exhaustive-deps
+  // enquanto converte, a tela mostra "carregando" em vez do erro
+  const aboutToConvert = audioUnsupported && !compatTriedRef.current && !isCasting && canConvert(versions[activeVer]);
+  const showError = status === 'error' && !compat.loading && !aboutToConvert;
+
   // 404 do player: tenta sozinho uma vez a forma alternativa da URL antes
   // de mostrar o erro pro usuário.
   const autoAltTriedRef = useRef(false);
   useEffect(() => {
-    if (status !== 'error' || autoAltTriedRef.current) return;
+    if (status !== 'error' || autoAltTriedRef.current || compatRef.current.on) return;
     if (!/404|403|Source error/i.test(playerError?.message || '')) return;
     const alt = altMediaUrl(versions[activeVer]);
     if (!alt || alt === versions[activeVer]) return;
@@ -903,6 +967,7 @@ export default function PlayerScreen() {
     autoDlNextRef.current = false;
     autoDeletedRef.current = false;
     autoAltTriedRef.current = false;
+    leaveCompat();
     retryCountRef.current = 0;
     stallCountRef.current = 0;
     surfaceRetryRef.current = 0;
@@ -1122,7 +1187,9 @@ export default function PlayerScreen() {
     if (AppState.currentState !== 'active' || stallCountRef.current >= 2) return;
     stallCountRef.current += 1;
     setStallTick(n => n + 1);
-    if (stallCountRef.current === 1) {
+    if (compatRef.current.on) {
+      loadCompatRef.current(getPos());
+    } else if (stallCountRef.current === 1) {
       keepPosition();
       player.replace({ uri: versions[activeVer] });
       player.play();
@@ -1132,9 +1199,10 @@ export default function PlayerScreen() {
   };
   useEffect(() => {
     if (status !== 'loading' || isCasting) return;
-    const t = setTimeout(() => stallRef.current(), 25000);
+    // convertendo, o começo demora mais
+    const t = setTimeout(() => stallRef.current(), compat.on ? 60000 : 25000);
     return () => clearTimeout(t);
-  }, [status, isCasting, id, activeVer, stallTick]);
+  }, [status, isCasting, id, activeVer, stallTick, compat.on]);
 
   // ─── Render ───────────────────────────────────────────────────────────────
   // Overlay de limite de streams simultâneos
@@ -1199,7 +1267,7 @@ export default function PlayerScreen() {
       />
 
       {/* Buffering */}
-      {isBuffering && status !== 'error' && (
+      {!showError && (isBuffering || compat.loading || aboutToConvert) && (
         <View style={styles.buffering}>
           <ActivityIndicator size="large" color="#fff" />
         </View>
@@ -1207,7 +1275,7 @@ export default function PlayerScreen() {
 
       {/* Legenda overlay (VTT externo parseado — sempre visível) */}
       {!isCasting && subtitleCues.length > 0 && (() => {
-        const cue = subtitleCues.find(c => currentTime >= c.start && currentTime <= c.end);
+        const cue = subtitleCues.find(c => timeSec >= c.start && timeSec <= c.end);
         return cue ? (
           <View style={styles.subtitleOverlay} pointerEvents="none">
             <Text style={styles.subtitleText}>{cue.text}</Text>
@@ -1525,7 +1593,7 @@ export default function PlayerScreen() {
       {/* Erro de reprodução — renderizado POR ÚLTIMO (acima dos controles): antes
           ficava por baixo da camada de controles e o toque em "Tentar
           novamente" caía nos botões de play/seek do centro. */}
-      {status === 'error' && (
+      {showError && (
         <View style={styles.errorOverlay}>
           <TouchableOpacity
             style={{ position: 'absolute', top: Math.max(insets.top, 12), left: 16, padding: 8 }}
@@ -1535,7 +1603,9 @@ export default function PlayerScreen() {
           </TouchableOpacity>
           <View style={styles.errorTile}><Ionicons name="alert-circle-outline" size={30} color="#F87171" /></View>
           <Text style={styles.errorTitle}>Não foi possível reproduzir</Text>
-          <Text style={styles.errorMsg}>Esta versão do vídeo falhou. Tente de novo ou escolha outra versão{availVer.length > 1 ? ' (ex.: Legendado)' : ''}.</Text>
+          <Text style={styles.errorMsg}>{audioUnsupported && !canConvert(versions[activeVer])
+            ? 'Este celular não toca o áudio deste arquivo baixado. Assista online para o app converter o som.'
+            : `Esta versão do vídeo falhou. Tente de novo ou escolha outra versão${availVer.length > 1 ? ' (ex.: Legendado)' : ''}.`}</Text>
           {!!playerError?.message && <Text style={styles.errorMsg} numberOfLines={2}>{playerError.message}</Text>}
           {retrying ? (
             <View style={{ alignItems: 'center', gap: 8, marginTop: 14 }}>
