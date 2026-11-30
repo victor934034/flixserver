@@ -270,6 +270,9 @@ export default function PlayerScreen() {
   const floatingBottom = Math.max(insets.bottom, 14) + (ctrlVisible ? 124 : 24);
   const [locked, setLocked] = useState(false);
   const [brightness, setBrightness] = useState(0.8);
+  const [volume, setVolume] = useState(1);
+  const supportsVolumeBoost = Platform.OS === 'android' && typeof player.volumeBoost === 'number';
+  const maxVolume = supportsVolumeBoost ? 2 : 1;
   const [sheet, setSheet] = useState(null);
   const [castSent, setCastSent] = useState(false);
   const [timerRemaining, setTimerRemaining] = useState(null);
@@ -391,6 +394,8 @@ export default function PlayerScreen() {
   const sessionId = useRef(`${Date.now()}_${Math.random().toString(36).substr(2, 9)}`).current;
   const heartbeatRef = useRef(null);
   const brightnessRef = useRef(0.8);
+  const volumeRef = useRef(1);
+  const volumeStartRef = useRef(1);
   const ctrlOpacity = useRef(new Animated.Value(1)).current;
   const hideTimerRef = useRef(null);
   const schedHideRef = useRef(null);
@@ -550,6 +555,27 @@ export default function PlayerScreen() {
       Brightness?.setBrightnessAsync?.(b)?.catch?.(() => {});
     },
   })).current;
+
+  function changeVolume(value) {
+    const level = Math.round(Math.max(0, Math.min(maxVolume, value)) * 100) / 100;
+    if (level === volumeRef.current) return;
+    volumeRef.current = level;
+    player.volume = Math.min(1, level);
+    if (supportsVolumeBoost) player.volumeBoost = Math.max(1, level);
+    setVolume(level);
+  }
+
+  const volumePan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: () => {
+      volumeStartRef.current = volumeRef.current;
+      clearTimeout(hideTimerRef.current);
+    },
+    onPanResponderMove: (_, gesture) => changeVolume(volumeStartRef.current - gesture.dy * maxVolume / SLIDER_H),
+    onPanResponderRelease: () => schedHideRef.current?.(),
+    onPanResponderTerminate: () => schedHideRef.current?.(),
+  }), [player, maxVolume]);
 
   // ─── Progress pan ─────────────────────────────────────────────────────────
   let pStartX = 0;
@@ -1273,7 +1299,7 @@ export default function PlayerScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* MIDDLE: brightness | center | spacer */}
+          {/* MIDDLE: brightness | playback | volume */}
           <View style={styles.middleRow}>
             {/* BRIGHTNESS SLIDER */}
             <View style={styles.brightnessCol} {...brightnessPan.panHandlers}>
@@ -1309,7 +1335,30 @@ export default function PlayerScreen() {
               </TouchableOpacity>
             </View>
 
-            <View style={{ width: 44 }} />
+            {isCasting ? <View style={{ width: 44 }} /> : (
+              <View
+                style={styles.brightnessCol}
+                accessible
+                accessibilityRole="adjustable"
+                accessibilityLabel="Volume do vídeo"
+                accessibilityValue={{ min: 0, max: maxVolume * 100, now: Math.round(volume * 100), text: `${Math.round(volume * 100)}%` }}
+                accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+                onAccessibilityAction={({ nativeEvent }) => {
+                  changeVolume(volumeRef.current + (nativeEvent.actionName === 'increment' ? 0.1 : -0.1));
+                  schedHideRef.current?.();
+                }}
+                {...volumePan.panHandlers}
+              >
+                <Ionicons name={volume === 0 ? 'volume-mute' : 'volume-high'} size={16} color="rgba(255,255,255,0.75)" />
+                <View style={styles.sliderWrap}>
+                  <View style={styles.sliderBg} />
+                  {supportsVolumeBoost && <View style={styles.volumeNormalMark} />}
+                  <View style={[styles.sliderFill, { height: `${volume / maxVolume * 100}%`, backgroundColor: volume > 1 ? '#FBBF24' : '#fff' }]} />
+                  <View style={[styles.sliderHandle, { bottom: `${Math.min(volume / maxVolume * 100, 94)}%` }]} />
+                </View>
+                <Text style={[styles.volumePercent, volume > 1 && { color: '#FBBF24' }]}>{Math.round(volume * 100)}%</Text>
+              </View>
+            )}
           </View>
 
           {/* BOTTOM */}
@@ -1823,6 +1872,8 @@ const styles = StyleSheet.create({
 
   brightnessCol: { width: 44, alignItems: 'center', gap: 12, paddingVertical: 20 },
   sliderWrap: { width: 4, height: SLIDER_H, position: 'relative', overflow: 'visible' },
+  volumeNormalMark: { position: 'absolute', left: -4, width: 12, bottom: '50%', height: 2, backgroundColor: 'rgba(255,255,255,0.6)' },
+  volumePercent: { position: 'absolute', bottom: 0, color: '#fff', fontSize: 11, fontWeight: '700' },
   sliderBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 2 },
   sliderFill: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: '#fff', borderRadius: 2 },
   sliderHandle: {

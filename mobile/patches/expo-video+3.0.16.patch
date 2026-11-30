@@ -1,0 +1,136 @@
+diff --git a/node_modules/expo-video/android/.gradle/9.8.1/checksums/checksums.lock b/node_modules/expo-video/android/.gradle/9.8.1/checksums/checksums.lock
+new file mode 100644
+index 0000000..76e6d09
+Binary files /dev/null and b/node_modules/expo-video/android/.gradle/9.8.1/checksums/checksums.lock differ
+diff --git a/node_modules/expo-video/android/.gradle/9.8.1/fileChanges/last-build.bin b/node_modules/expo-video/android/.gradle/9.8.1/fileChanges/last-build.bin
+new file mode 100644
+index 0000000..f76dd23
+Binary files /dev/null and b/node_modules/expo-video/android/.gradle/9.8.1/fileChanges/last-build.bin differ
+diff --git a/node_modules/expo-video/android/.gradle/9.8.1/fileHashes/fileHashes.bin b/node_modules/expo-video/android/.gradle/9.8.1/fileHashes/fileHashes.bin
+new file mode 100644
+index 0000000..dd877cd
+Binary files /dev/null and b/node_modules/expo-video/android/.gradle/9.8.1/fileHashes/fileHashes.bin differ
+diff --git a/node_modules/expo-video/android/.gradle/9.8.1/fileHashes/fileHashes.lock b/node_modules/expo-video/android/.gradle/9.8.1/fileHashes/fileHashes.lock
+new file mode 100644
+index 0000000..768da5b
+Binary files /dev/null and b/node_modules/expo-video/android/.gradle/9.8.1/fileHashes/fileHashes.lock differ
+diff --git a/node_modules/expo-video/android/.gradle/9.8.1/gc.properties b/node_modules/expo-video/android/.gradle/9.8.1/gc.properties
+new file mode 100644
+index 0000000..e69de29
+diff --git a/node_modules/expo-video/android/.gradle/buildOutputCleanup/buildOutputCleanup.lock b/node_modules/expo-video/android/.gradle/buildOutputCleanup/buildOutputCleanup.lock
+new file mode 100644
+index 0000000..f3b4c37
+Binary files /dev/null and b/node_modules/expo-video/android/.gradle/buildOutputCleanup/buildOutputCleanup.lock differ
+diff --git a/node_modules/expo-video/android/.gradle/buildOutputCleanup/cache.properties b/node_modules/expo-video/android/.gradle/buildOutputCleanup/cache.properties
+new file mode 100644
+index 0000000..5873857
+--- /dev/null
++++ b/node_modules/expo-video/android/.gradle/buildOutputCleanup/cache.properties
+@@ -0,0 +1,2 @@
++#Wed Oct 28 10:18:50 BRT 2026
++gradle.version=9.8.1
+diff --git a/node_modules/expo-video/android/.gradle/vcs-1/gc.properties b/node_modules/expo-video/android/.gradle/vcs-1/gc.properties
+new file mode 100644
+index 0000000..e69de29
+diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt
+index 59f4cfc..5595d60 100644
+--- a/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt
++++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt
+@@ -101,6 +101,12 @@ class VideoModule : Module() {
+           }
+         }
+ 
++      Property("volumeBoost")
++        .get { ref: VideoPlayer -> ref.volumeBoost }
++        .set { ref: VideoPlayer, multiplier: Float ->
++          appContext.mainQueue.launch { ref.volumeBoost = multiplier }
++        }
++
+       Property("currentTime")
+         .get { ref: VideoPlayer ->
+           // TODO: we shouldn't block the thread, but there are no events for the player position change,
+diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
+index 1c7a55c..93bc3f4 100644
+--- a/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
++++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
+@@ -2,8 +2,10 @@ package expo.modules.video.player
+ 
+ import android.content.Context
+ import android.media.MediaMetadataRetriever
++import android.media.audiofx.LoudnessEnhancer
+ import androidx.media3.common.C
+ import android.webkit.URLUtil
++import android.util.Log
+ import androidx.annotation.OptIn
+ import androidx.media3.common.Format
+ import androidx.media3.common.MediaItem
+@@ -47,6 +49,8 @@ import kotlinx.coroutines.GlobalScope
+ import kotlinx.coroutines.launch
+ import java.io.FileInputStream
+ import java.lang.ref.WeakReference
++import kotlin.math.log10
++import kotlin.math.roundToInt
+ 
+ // https://developer.android.com/guide/topics/media/media3/getting-started/migration-guide#improvements_in_media3
+ @UnstableApi
+@@ -117,6 +121,39 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+     sendEvent(PlayerEvent.MutedChanged(new, old))
+   }
+ 
++  private var loudness: LoudnessEnhancer? = null
++  private var loudnessSessionId = 0
++  var volumeBoost = 1f
++    set(value) {
++      val multiplier = if (value.isFinite()) value.coerceIn(1f, 2f) else 1f
++      if (field == multiplier) return
++      field = multiplier
++      applyVolumeBoost(player.audioSessionId)
++    }
++
++  private fun applyVolumeBoost(sessionId: Int) {
++    if (volumeBoost <= 1f || sessionId <= 0 || loudnessSessionId != sessionId) {
++      loudness?.release()
++      loudness = null
++      loudnessSessionId = 0
++    }
++    if (volumeBoost <= 1f || sessionId <= 0) return
++
++    try {
++      val effect = loudness ?: LoudnessEnhancer(sessionId).also {
++        loudness = it
++        loudnessSessionId = sessionId
++      }
++      effect.setTargetGain((2000 * log10(volumeBoost)).roundToInt())
++      if (!effect.enabled) effect.setEnabled(true)
++    } catch (error: RuntimeException) {
++      loudness?.release()
++      loudness = null
++      loudnessSessionId = 0
++      Log.w("ExpoVideo", "Volume boost is unavailable for this audio session", error)
++    }
++  }
++
+   var playbackParameters by IgnoreSameSet(
+     PlaybackParameters.DEFAULT,
+     propertyMapper = { applyPitchCorrection(it) }
+@@ -297,6 +334,10 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+   }
+ 
+   private val analyticsListener = object : AnalyticsListener {
++    override fun onAudioSessionIdChanged(eventTime: AnalyticsListener.EventTime, audioSessionId: Int) {
++      applyVolumeBoost(audioSessionId)
++    }
++
+     override fun onVideoInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: DecoderReuseEvaluation?) {
+       currentVideoTrack = availableVideoTracks.firstOrNull { it.format?.id == format.id }
+       super.onVideoInputFormatChanged(eventTime, format, decoderReuseEvaluation)
+@@ -326,6 +367,9 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+     // https://github.com/expo/expo/blob/cdf592a7fea56fc01b0149e9b2e5dbd294bcdc4c/packages/expo-modules-core/android/src/main/java/expo/modules/kotlin/AppContext.kt#L277-L279
+     GlobalScope.launch(Dispatchers.Main) {
+       player.removeListener(playerListener)
++      player.removeAnalyticsListener(analyticsListener)
++      loudness?.release()
++      loudness = null
+       player.release()
+     }
+     uncommittedSource = null
