@@ -88,7 +88,9 @@ async function registerPushToken() {
   sendDbg();
 }
 
-async function checkSubscription(user, router) {
+const accountRoutes = new Set(['subscription', 'profile-select', 'autorizar-tv']);
+
+async function checkSubscription(user, router, canRedirect) {
   try {
     const { data } = await api.get('/settings');
     if (data.subscription_enabled !== 'true') return;
@@ -100,7 +102,7 @@ async function checkSubscription(user, router) {
     const now = Date.now();
     const hasValid = freshUser?.plan && freshUser?.plan_expires_at
       && new Date(freshUser.plan_expires_at).getTime() > now;
-    if (!hasValid) router.replace('/subscription');
+    if (!hasValid && canRedirect()) router.replace('/subscription');
   } catch {}
 }
 
@@ -123,6 +125,9 @@ function AppGate() {
   const { token, user, loading } = useAuth();
   const { activeProfile, restoreSavedProfile } = useProfile();
   const segments = useSegments();
+  const screen = segments[0];
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
   const router = useRouter();
   const navState = useRootNavigationState();
   const checkedRef = useRef(false);
@@ -150,11 +155,11 @@ function AppGate() {
     const seg0 = segments[0];
     const onDownloadsTab = seg0 === '(tabs)' && segments[1] === 'downloads';
     const skip = seg0 === '(auth)' || seg0 === 'subscription'
-      || seg0 === 'player' || seg0 === 'iptv-player' || onDownloadsTab;
+      || seg0 === 'autorizar-tv' || seg0 === 'player' || seg0 === 'iptv-player' || onDownloadsTab;
     if (skip) return;
     (async () => {
       if (!activeProfile) await restoreSavedProfile();
-      router.replace('/(tabs)/downloads');
+      if (screenRef.current === seg0) router.replace('/(tabs)/downloads');
     })();
   }, [isOnline, token, loading, activeProfile, segments, navState?.key]);
 
@@ -180,9 +185,6 @@ function AppGate() {
     if (!navState?.key || loading) return;
 
     const inAuth = segments[0] === '(auth)';
-    const onProfileSelect = segments[0] === 'profile-select';
-    const onSubscription = segments[0] === 'subscription';
-
     if (!token) {
       if (!inAuth) router.replace('/(auth)/login');
       return;
@@ -195,8 +197,8 @@ function AppGate() {
 
     if (inAuth) { router.replace('/(tabs)'); return; }
 
-    if (!onSubscription && !onProfileSelect) {
-      checkSubscription(user, router);
+    if (!accountRoutes.has(screen)) {
+      checkSubscription(user, router, () => screenRef.current === screen);
     }
   }, [token, loading, segments, navState?.key]);
 
@@ -204,10 +206,8 @@ function AppGate() {
     if (!token || loading) return;
     const sub = AppState.addEventListener('change', (nextState) => {
       if (appStateRef.current.match(/inactive|background/) && nextState === 'active') {
-        const onSubscription = segments[0] === 'subscription';
-        const onProfileSelect = segments[0] === 'profile-select';
-        if (!onSubscription && !onProfileSelect) {
-          checkSubscription(user, router);
+        if (!accountRoutes.has(screen)) {
+          checkSubscription(user, router, () => screenRef.current === screen);
         }
       }
       appStateRef.current = nextState;
@@ -218,11 +218,9 @@ function AppGate() {
   useEffect(() => {
     if (!navState?.key || loading || !token) return;
     const inAuth = segments[0] === '(auth)';
-    const onSub = segments[0] === 'subscription';
-    const onPS = segments[0] === 'profile-select';
     // Offline nao manda pra selecao de perfil (ela precisa do servidor)
     if (!isOnline) return;
-    if (!inAuth && !onSub && !onPS && !activeProfile) {
+    if (!inAuth && !accountRoutes.has(screen) && !activeProfile) {
       router.replace('/profile-select');
     }
   }, [token, loading, segments, navState?.key, activeProfile, isOnline]);
@@ -256,6 +254,7 @@ function RootLayout() {
                   <Stack.Screen name="(auth)/forgot-password" />
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="profile-select" />
+                  <Stack.Screen name="autorizar-tv" />
                   <Stack.Screen name="subscription" options={{ gestureEnabled: false }} />
                   <Stack.Screen name="filme/[id]" />
                   <Stack.Screen name="serie/[id]" />

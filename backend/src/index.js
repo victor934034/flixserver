@@ -110,7 +110,13 @@ const tvCodeLimiter = rateLimit({
   max: 30,
   message: { error: 'Muitas tentativas. Aguarde um minuto.' },
 });
-app.use('/api/auth/tv/code', tvCodeLimiter);
+const tvPollLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: { error: 'Muitas consultas da TV. Aguarde um minuto.' },
+});
+app.use('/api/auth/tv/code', (req, res, next) =>
+  (req.method === 'GET' || req.method === 'HEAD' ? tvPollLimiter : tvCodeLimiter)(req, res, next));
 
 // Bloqueio por IP/dispositivo (lista gerenciada no admin). Webhooks e health ficam de fora.
 app.use('/api', (req, res, next) => {

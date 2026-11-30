@@ -404,7 +404,7 @@ router.post('/push-token', authMiddleware, async (req, res) => {
 router.post('/tv/code', (req, res) => {
   const code = generateTvCode();
   tvCodes.set(code, { status: 'pending', token: null, user: null, expiresAt: Date.now() + 600_000 });
-  setTimeout(() => tvCodes.delete(code), 600_000);
+  setTimeout(() => tvCodes.delete(code), 600_000).unref();
   res.json({ code });
 });
 

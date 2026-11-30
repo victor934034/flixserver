@@ -69,8 +69,9 @@ const U = i => `00000000-0000-0000-0000-00000000000${i}`;
 
 (async () => {
   const srv = app.listen(0); const base = `http://127.0.0.1:${srv.address().port}/api`;
-  const call = async (method, url, user, body) => {
+  const call = async (method, url, user, body, platform) => {
     const headers = { 'Content-Type': 'application/json' };
+    if (platform) headers['X-Platform'] = platform;
     if (user) headers.Authorization = 'Bearer ' + jwt.sign({ id: user }, process.env.JWT_SECRET);
     const r = await fetch(base + url, { method, headers, body: body && JSON.stringify(body) });
     return { status: r.status, body: await r.json().catch(() => null) };
@@ -307,6 +308,19 @@ const U = i => `00000000-0000-0000-0000-00000000000${i}`;
   assert.equal((await call('POST', '/auth/refresh', U(9))).status, 401);
   assert.equal((await call('POST', '/auth/refresh')).status, 401);
   console.log('ok login: renova só conta que ainda existe');
+
+  const tv = await call('POST', '/auth/tv/code', null, undefined, 'tv');
+  assert.equal(tv.status, 200);
+  assert.match(tv.body.code, /^[A-Z0-9]{6}$/);
+  const tvPath = '/auth/tv/code/' + tv.body.code;
+  assert.deepEqual((await call('GET', tvPath, null, undefined, 'tv')).body, { status: 'pending' });
+  assert.equal((await call('POST', tvPath + '/confirm', null, undefined, 'android')).status, 401);
+  const confirmation = await call('POST', tvPath + '/confirm', U(1), undefined, 'android');
+  assert.deepEqual(confirmation.body, { success: true });
+  const linked = await call('GET', tvPath, null, undefined, 'tv');
+  assert.equal(linked.body.status, 'authorized');
+  assert.equal(jwt.verify(linked.body.token, process.env.JWT_SECRET).id, U(1));
+  console.log('ok autorizar TV: app autenticado confirma o código e a TV recebe a sessão');
 
   const fs = require('fs');
   const original = 'https://cdn.exemplo.test/filme.mp4';

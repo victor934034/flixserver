@@ -117,6 +117,10 @@ export default function PerfilScreen() {
           <Ionicons name="people-outline" size={15} color="#aaa" />
           <Text style={styles.switchText}>Trocar de perfil</Text>
         </TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" style={styles.switchBtn} onPress={() => router.push('/autorizar-tv')}>
+          <Ionicons name="tv-outline" size={15} color="#aaa" />
+          <Text style={styles.switchText}>Autorizar TV</Text>
+        </TouchableOpacity>
       </View>
 
       {user?.is_admin && (
@@ -209,13 +213,6 @@ export default function PerfilScreen() {
             label="Controle Parental"
             desc={parentalConfig.enabled ? `Ativo · máx ${parentalConfig.maxRating}+` : 'Desativado'}
             onPress={() => router.push('/parental-controls')}
-          />
-          <View style={styles.divider} />
-          <MenuItem
-            icon="tv-outline"
-            label="Autorizar TV"
-            desc="Conectar TV com código de acesso"
-            onPress={() => router.push('/autorizar-tv')}
           />
         </View>
       </View>

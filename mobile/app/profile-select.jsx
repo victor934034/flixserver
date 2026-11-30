@@ -243,6 +243,10 @@ export default function ProfileSelectScreen() {
         <Text style={styles.logo}>FLIXHOME</Text>
         <Text style={styles.title}>Quem está assistindo?</Text>
         <Text style={styles.hint}>Segure um perfil para editar</Text>
+        <TouchableOpacity accessibilityRole="button" style={styles.tvLink} onPress={() => router.push('/autorizar-tv')}>
+          <Ionicons name="tv-outline" size={18} color="#fff" />
+          <Text style={styles.tvLinkText}>Autorizar TV</Text>
+        </TouchableOpacity>
       </View>
 
       <FlatList
@@ -454,6 +458,8 @@ export default function ProfileSelectScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0a0a0a' },
   header: { paddingTop: 64, paddingBottom: 24, alignItems: 'center' },
+  tvLink: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, minHeight: 44, paddingHorizontal: 14 },
+  tvLinkText: { color: '#fff', fontSize: 14, fontWeight: '600' },
   logo: { fontSize: 26, fontWeight: '900', color: '#E50914', letterSpacing: 5, marginBottom: 10 },
   title: { fontSize: 22, fontWeight: '700', color: '#fff', marginBottom: 6 },
   hint: { color: '#333', fontSize: 12 },

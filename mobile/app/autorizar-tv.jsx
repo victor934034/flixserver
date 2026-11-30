@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ActivityIndicator, Alert,
+  StyleSheet, ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,66 +13,87 @@ export default function AutorizarTv() {
   const router = useRouter();
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const submitting = useRef(false);
+  const canConfirm = code.length === 6 && !loading;
+
+  function back() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/profile-select');
+  }
 
   async function confirm() {
-    const trimmed = code.trim().toUpperCase().replace(/\s/g, '');
-    if (trimmed.length !== 6) {
-      Alert.alert('Código inválido', 'O código deve ter 6 caracteres.');
-      return;
-    }
+    if (!canConfirm || submitting.current || done) return;
+    submitting.current = true;
     setLoading(true);
+    setError('');
+    Keyboard.dismiss();
     try {
-      await api.post(`/auth/tv/code/${trimmed}/confirm`);
-      Alert.alert('TV autorizada!', 'A TV entrará automaticamente em alguns segundos.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
+      const { data } = await api.post(`/auth/tv/code/${code}/confirm`);
+      if (!data?.success) throw new Error('Confirmação inesperada');
+      setDone(true);
     } catch (e) {
-      Alert.alert('Erro', e.response?.data?.error || 'Código inválido ou expirado.');
+      const status = e.response?.status;
+      setError(status === 404 ? 'Código inválido ou expirado. Gere outro código na TV e tente novamente.'
+        : status === 429 ? 'Muitas tentativas. Aguarde um minuto e tente novamente.'
+          : !e.response ? 'Não foi possível confirmar. Confira a conexão e tente novamente.'
+            : e.response.data?.error || 'Não foi possível autorizar a TV agora.');
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + 12 }]}>
-      <TouchableOpacity style={styles.back} onPress={() => router.back()}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={[styles.container, { paddingTop: insets.top + 12 }]}>
+      <TouchableOpacity accessibilityRole="button" style={styles.back} onPress={back}>
         <Ionicons name="arrow-back" size={22} color="#fff" />
         <Text style={styles.backText}>Voltar</Text>
       </TouchableOpacity>
 
-      <View style={styles.content}>
-        <Ionicons name="tv-outline" size={56} color="#E50914" style={{ marginBottom: 20 }} />
-        <Text style={styles.title}>Autorizar TV</Text>
-        <Text style={styles.desc}>
-          Na sua TV, abra o FlixHome e selecione{' '}
-          <Text style={{ color: '#fff' }}>Login via Código</Text>.{'\n'}
-          Insira o código de 6 dígitos mostrado na tela.
-        </Text>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Ex: AB1C2D"
-          placeholderTextColor="#444"
-          value={code}
-          onChangeText={t => setCode(t.toUpperCase())}
-          autoCapitalize="characters"
-          maxLength={6}
-          autoFocus
-        />
-
-        <TouchableOpacity
-          style={[styles.btn, (!code.trim() || loading) && styles.btnDisabled]}
-          onPress={confirm}
-          disabled={!code.trim() || loading}
-          activeOpacity={0.8}
-        >
-          {loading
-            ? <ActivityIndicator color="#fff" />
-            : <Text style={styles.btnText}>Conectar TV</Text>
-          }
-        </TouchableOpacity>
-      </View>
-    </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
+        <Ionicons name={done ? 'checkmark-circle-outline' : 'tv-outline'} size={56}
+          color={done ? '#4ADE80' : '#E50914'} style={{ marginBottom: 20 }} />
+        <Text accessibilityRole="header" style={styles.title}>{done ? 'TV autorizada' : 'Autorizar TV'}</Text>
+        {done ? (
+          <>
+            <Text style={styles.desc}>A TV entrará automaticamente em alguns segundos.</Text>
+            <TouchableOpacity accessibilityRole="button" style={styles.btn} onPress={back}>
+              <Text style={styles.btnText}>Concluir</Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            <Text style={styles.desc}>
+              Abra o FlixHome na TV, selecione Login via Código e digite aqui as seis letras ou números que aparecem na tela.
+            </Text>
+            <TextInput
+              accessibilityLabel="Código de seis caracteres da TV"
+              style={styles.input}
+              placeholder="K2Q7FX"
+              placeholderTextColor="#757575"
+              value={code}
+              onChangeText={value => {
+                setCode(value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
+                setError('');
+              }}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              editable={!loading}
+              returnKeyType="go"
+              onSubmitEditing={confirm}
+            />
+            {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: !canConfirm, busy: loading }}
+              style={[styles.btn, !canConfirm && styles.btnDisabled]} onPress={confirm} disabled={!canConfirm}>
+              {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnText}>Conectar TV</Text>}
+            </TouchableOpacity>
+          </>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -84,28 +105,29 @@ const styles = StyleSheet.create({
   },
   backText: { color: '#fff', fontSize: 16 },
   content: {
-    flex: 1, alignItems: 'center', justifyContent: 'center',
-    paddingHorizontal: 32, paddingBottom: 60,
+    flexGrow: 1, alignItems: 'center', justifyContent: 'center',
+    paddingHorizontal: 24, paddingVertical: 24,
   },
   title: {
     fontSize: 26, fontWeight: '800', color: '#fff',
     marginBottom: 12, textAlign: 'center',
   },
   desc: {
-    fontSize: 15, color: '#777', textAlign: 'center',
-    lineHeight: 22, marginBottom: 32,
+    fontSize: 15, color: '#aaa', textAlign: 'center',
+    lineHeight: 22, marginBottom: 24, maxWidth: 420,
   },
   input: {
-    width: '100%', backgroundColor: '#111',
+    width: '100%', maxWidth: 420, backgroundColor: '#111',
     borderWidth: 2, borderColor: '#1f1f1f',
     borderRadius: 10, paddingHorizontal: 20, paddingVertical: 16,
     fontSize: 28, fontWeight: '700', color: '#fff',
     textAlign: 'center', letterSpacing: 8, marginBottom: 20,
   },
   btn: {
-    width: '100%', backgroundColor: '#E50914',
+    width: '100%', maxWidth: 420, backgroundColor: '#E50914',
     borderRadius: 10, paddingVertical: 16, alignItems: 'center',
   },
   btnDisabled: { opacity: 0.4 },
   btnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  error: { color: '#FCA5A5', marginBottom: 16, textAlign: 'center', maxWidth: 420 },
 });

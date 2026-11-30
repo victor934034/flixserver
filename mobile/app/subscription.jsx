@@ -34,37 +34,46 @@ export default function SubscriptionScreen() {
   const [trial, setTrial] = useState(null);
   const [trialBusy, setTrialBusy] = useState(false);
   const appState = useRef(AppState.currentState);
+  const focused = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
+      focused.current = true;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
-      return () => sub.remove();
+      return () => {
+        focused.current = false;
+        sub.remove();
+      };
     }, [])
   );
 
   // Check subscription bypass
   useEffect(() => {
     api.get('/settings').then(({ data }) => {
-      if (data.subscription_enabled !== 'true') router.replace('/profile-select');
+      if (focused.current && data.subscription_enabled !== 'true') router.replace('/profile-select');
     }).catch(() => {});
   }, []);
 
   // Detect return from browser after payment
   useEffect(() => {
     const sub = AppState.addEventListener('change', async (nextState) => {
-      if (appState.current.match(/inactive|background/) && nextState === 'active') {
+      const returned = /inactive|background/.test(appState.current) && nextState === 'active';
+      appState.current = nextState;
+      if (returned && focused.current) {
         setChecking(true);
         try {
           const { data: settings } = await api.get('/settings');
-          if (settings?.subscription_enabled !== 'true') { router.replace('/profile-select'); return; }
+          if (settings?.subscription_enabled !== 'true') {
+            if (focused.current) router.replace('/profile-select');
+            return;
+          }
           await refreshUser();
           const { data: me } = await api.get('/auth/me');
           const hasValid = me?.plan && me?.plan_expires_at && new Date(me.plan_expires_at).getTime() > Date.now();
-          if (hasValid) router.replace('/profile-select');
+          if (focused.current && hasValid) router.replace('/profile-select');
         } catch {}
-        setChecking(false);
+        finally { setChecking(false); }
       }
-      appState.current = nextState;
     });
     return () => sub.remove();
   }, []);
@@ -72,12 +81,16 @@ export default function SubscriptionScreen() {
   // Polling every 30s
   useEffect(() => {
     const interval = setInterval(async () => {
+      if (!focused.current) return;
       try {
         const { data: settings } = await api.get('/settings');
-        if (settings?.subscription_enabled !== 'true') { router.replace('/profile-select'); return; }
+        if (settings?.subscription_enabled !== 'true') {
+          if (focused.current) router.replace('/profile-select');
+          return;
+        }
         const { data: me } = await api.get('/auth/me');
         const hasValid = me?.plan && me?.plan_expires_at && new Date(me.plan_expires_at).getTime() > Date.now();
-        if (hasValid) router.replace('/profile-select');
+        if (focused.current && hasValid) router.replace('/profile-select');
       } catch {}
     }, 30000);
     return () => clearInterval(interval);
@@ -151,6 +164,10 @@ export default function SubscriptionScreen() {
 
         <Text style={styles.h1}>Assista sem limites.{'\n'}Cancele quando quiser.</Text>
         <Text style={styles.lead}>Escolha o plano ideal para você e sua família.</Text>
+        <TouchableOpacity accessibilityRole="button" style={styles.tvLink} onPress={() => router.push('/autorizar-tv')}>
+          <Ionicons name="tv-outline" size={17} color="#fff" />
+          <Text style={styles.tvLinkText}>Autorizar TV</Text>
+        </TouchableOpacity>
 
         <View style={styles.chips}>
           {['Sem anúncios', 'Até 5 perfis', 'Até 4K'].map(t => (
@@ -231,6 +248,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0A0A0A' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   circleBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
+  tvLink: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', minHeight: 44 },
+  tvLinkText: { color: '#fff', fontSize: 14, fontWeight: '600' },
   logo: { color: ACCENT, fontWeight: '900', letterSpacing: 6, fontSize: 17 },
   h1: { color: '#fff', fontSize: 28, fontWeight: '900', textAlign: 'center', marginTop: 16, lineHeight: 34 },
   lead: { color: '#A3A3A3', fontSize: 15, textAlign: 'center', marginTop: 10 },
