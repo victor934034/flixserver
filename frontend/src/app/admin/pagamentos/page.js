@@ -10,15 +10,16 @@ const KIND = { plan: 'Plano', iptv: 'IPTV', donate: 'Apoio' };
 const METHOD = { PIX: 'PIX', CREDIT_CARD: 'Cartão', BOLETO: 'Boleto', CHECKOUT_PRO: 'Mercado Pago', ACCOUNT_MONEY: 'Saldo MP', BANK_TRANSFER: 'PIX', TICKET: 'Boleto' };
 const fmtDate = d => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).replace('.', '');
 
-function group(status) {
+function group({ status, provider, provider_payment_id: paymentId }) {
   if (PAID.includes(status)) return 'paid';
+  if (status === 'PENDING' && provider === 'mercado_pago' && !paymentId) return 'checkout';
   if (status === 'PENDING') return 'pend';
   if (status === 'OVERDUE') return 'over';
   if (String(status).includes('REFUND') || String(status).includes('CHARGEBACK')) return 'ref';
   if (/CANCEL|REJECT|FAIL|REFUS/i.test(String(status))) return 'fail';
   return 'pend';
 }
-const GROUP_LABEL = { paid: 'Pago', pend: 'Pendente', over: 'Vencido', ref: 'Estornado', fail: 'Cancelado' };
+const GROUP_LABEL = { paid: 'Pago', pend: 'Pendente', checkout: 'Sem transação registrada', over: 'Vencido', ref: 'Estornado', fail: 'Cancelado' };
 
 export default function PagamentosPage() {
   const [tab, setTab] = useState('pay');
@@ -46,7 +47,7 @@ export default function PagamentosPage() {
     setSyncing(true); setMsg('');
     try {
       const { data } = await api.post('/payments/admin/resync-pending');
-      setMsg(`${data.checked} conferidos, ${data.changed} atualizados`);
+      setMsg(`${data.checked} conferidos, ${data.changed} atualizados${data.failed ? `, ${data.failed} falharam na consulta` : ''}`);
       load();
     } catch (e) { setMsg(e.response?.data?.error || 'Erro ao sincronizar'); }
     setSyncing(false);
@@ -56,7 +57,7 @@ export default function PagamentosPage() {
     const since = fDays ? Date.now() - Number(fDays) * 86400000 : 0;
     return payments.filter(p =>
       (!q || (p.users?.email || '').toLowerCase().includes(q.toLowerCase()) || (p.users?.name || '').toLowerCase().includes(q.toLowerCase())) &&
-      (!fStatus || group(p.status) === fStatus) &&
+      (!fStatus || group(p) === fStatus) &&
       (!fKind || p.kind === fKind) &&
       new Date(p.created_at).getTime() >= since);
   }, [payments, q, fStatus, fKind, fDays]);
@@ -79,7 +80,8 @@ export default function PagamentosPage() {
         <div className={s.kpi}><span>Receita do mês</span><b>{sum ? brl(sum.revenue_month) : '—'}</b></div>
         <div className={s.kpi}><span>Pagantes ativos</span><b style={{ color: '#4ADE80' }}>{sum?.active_paying ?? '—'}</b></div>
         <div className={s.kpi}><span>Em teste grátis</span><b>{sum?.in_trial ?? '—'}</b></div>
-        <div className={s.kpi}><span>Pendentes</span><b style={{ color: '#FBBF24' }}>{sum?.pending ?? '—'}</b></div>
+        <div className={s.kpi}><span>Pagamentos pendentes</span><b style={{ color: '#FBBF24' }}>{sum?.pending ?? '—'}</b></div>
+        <div className={s.kpi}><span>Checkouts sem transação registrada</span><b>{sum?.open_checkouts ?? '—'}</b></div>
         <div className={s.kpi}><span>Vencendo em 7 dias</span><b style={{ color: '#F87171' }}>{sum?.expiring_7d ?? '—'}</b></div>
       </div>
 
@@ -95,7 +97,7 @@ export default function PagamentosPage() {
           <div className={s.filters}>
             <input className={s.search} type="search" placeholder="Buscar por e-mail" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar por e-mail" />
             <select className={s.select} value={fStatus} onChange={e => setFStatus(e.target.value)} aria-label="Status">
-              <option value="">Status: todos</option><option value="pend">Pendente</option><option value="paid">Pago</option><option value="over">Vencido</option><option value="ref">Estornado</option><option value="fail">Cancelado</option>
+              <option value="">Status: todos</option><option value="checkout">Sem transação registrada</option><option value="pend">Pendente</option><option value="paid">Pago</option><option value="over">Vencido</option><option value="ref">Estornado</option><option value="fail">Cancelado</option>
             </select>
             <select className={s.select} value={fKind} onChange={e => setFKind(e.target.value)} aria-label="Tipo">
               <option value="">Tipo: todos</option><option value="plan">Plano</option><option value="iptv">IPTV</option><option value="donate">Apoio</option>
@@ -113,14 +115,14 @@ export default function PagamentosPage() {
                   {loading ? <tr><td colSpan={6} className={s.empty}>Carregando…</td></tr>
                     : rows.length === 0 ? <tr><td colSpan={6} className={s.empty}>Nenhum pagamento encontrado.</td></tr>
                     : rows.map(p => {
-                      const g = group(p.status);
+                      const g = group(p);
                       return (
                         <tr key={p.id} className={`${s.row} ${selected?.id === p.id ? s.sel : ''}`} onClick={() => setSel(p.id)}>
                           <td className={s.strong}>{p.users?.email || p.users?.name || '—'}</td>
                           <td>{p.kind === 'donate' ? 'Apoio' : p.plan_name || KIND[p.kind]}</td>
                           <td style={{ fontVariantNumeric: 'tabular-nums' }}>{brl(p.amount)}</td>
                           <td>{METHOD[p.method] || p.method}</td>
-                          <td><span className={`${s.badge} ${s['b_' + g]}`}>{GROUP_LABEL[g]}</span></td>
+                          <td><span className={`${s.badge} ${s['b_' + (g === 'checkout' ? 'pend' : g)]}`}>{GROUP_LABEL[g]}</span></td>
                           <td style={{ color: '#A3A3A3' }}>{fmtDate(p.created_at)}</td>
                         </tr>
                       );
@@ -145,12 +147,12 @@ export default function PagamentosPage() {
 }
 
 function Detail({ p }) {
-  const g = group(p.status);
+  const g = group(p);
   const paid = g === 'paid';
   const items = [
-    { t: 'Cobrança criada', d: p.created_at, c: '#888' },
+    { t: g === 'checkout' ? 'Link de checkout gerado' : 'Cobrança criada', d: p.created_at, c: '#888' },
     ...(p.method === 'PIX' ? [{ t: 'QR PIX gerado', d: p.created_at, c: '#888' }] : []),
-    ...(paid ? [{ t: 'Pagamento confirmado (webhook)', d: p.updated_at, c: '#22C55E' }] : []),
+    ...(paid ? [{ t: 'Pagamento confirmado', d: p.updated_at, c: '#22C55E' }] : []),
     ...(p.fulfilled_at && p.kind === 'plan' && p.users?.plan_expires_at ? [{ t: `Plano ativado até ${new Date(p.users.plan_expires_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}`, d: p.fulfilled_at, c: '#22C55E' }] : []),
     ...(g === 'ref' ? [{ t: 'Estornado — acesso revogado', d: p.updated_at, c: '#CBD5E1' }] : []),
     ...(g === 'fail' ? [{ t: 'Pagamento não concluído', d: p.updated_at, c: '#F87171' }] : []),
@@ -160,7 +162,7 @@ function Detail({ p }) {
     <div className={s.card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <h2 style={{ wordBreak: 'break-all' }}>{p.users?.email || p.users?.name}</h2>
-        <span className={`${s.badge} ${s['b_' + g]}`}>{GROUP_LABEL[g]}</span>
+        <span className={`${s.badge} ${s['b_' + (g === 'checkout' ? 'pend' : g)]}`}>{GROUP_LABEL[g]}</span>
       </div>
       <div className={s.sub}>{p.plan_name || KIND[p.kind]} · {METHOD[p.method] || p.method} · {brl(p.amount)} · {p.provider === 'mercado_pago' ? 'Mercado Pago' : 'Asaas'} · {String(p.provider_payment_id || p.asaas_payment_id || p.id).slice(0, 12)}…</div>
       <ol className={s.timeline}>

@@ -46,6 +46,7 @@ function Checkout() {
   const kind = sp.get('kind') || 'plan';
   const planId = sp.get('plan_id');
   const donateAmount = Number(sp.get('amount')) || 0;
+  const checkoutId = sp.get('checkout_id');
 
   const [item, setItem] = useState(null);
   const [provider, setProvider] = useState(null);
@@ -62,7 +63,22 @@ function Checkout() {
   const [paid, setPaid] = useState(false);
   const [copied, setCopied] = useState(false);
   const [left, setLeft] = useState(null);
-  const timer = useRef(null);
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState('');
+  const checkPayment = useRef(null);
+  const submitting = useRef(false);
+  const paymentId = pay?.payment_id;
+  const hosted = pay?.provider === 'mercado_pago';
+  const hostedClosed = hosted && (pay.stage === 'checkout_expired' ||
+    /CANCEL|REJECT|FAIL|REFUND|CHARGEBACK|OVERDUE/.test(pay.status || ''));
+
+  useEffect(() => {
+    if (checkoutId) {
+      setPay(current => current?.payment_id === checkoutId ? current
+        : { payment_id: checkoutId, method: 'CHECKOUT_PRO', provider: 'mercado_pago' });
+      setStep(2);
+    }
+  }, [checkoutId]);
 
   useEffect(() => {
     if (!getToken()) { router.replace('/login?next=' + encodeURIComponent(window.location.pathname + window.location.search)); return; }
@@ -89,20 +105,44 @@ function Checkout() {
         }
       } catch { setLoadErr('Plano não encontrado ou indisponível.'); }
     })();
-    return () => clearInterval(timer.current);
   }, [kind, planId, donateAmount, router]);
 
-  // polling do PIX / boleto a cada 3s
   useEffect(() => {
-    if (!pay || paid || pay.status === 'CONFIRMED' || pay.status === 'RECEIVED') return;
-    timer.current = setInterval(async () => {
+    if (!paymentId || paid || hostedClosed) return;
+    let active = true;
+    let inFlight = false;
+    let timer;
+    async function check() {
+      if (!active || inFlight) return;
+      clearTimeout(timer);
+      inFlight = true;
+      setChecking(true);
       try {
-        const { data } = await api.get(`/payments/status/${pay.payment_id}`);
-        if (data.paid) { setPaid(true); clearInterval(timer.current); }
-      } catch {}
-    }, 3000);
-    return () => clearInterval(timer.current);
-  }, [pay, paid]);
+        const { data } = await api.get(`/payments/status/${encodeURIComponent(paymentId)}`);
+        if (!active) return;
+        setCheckError('');
+        if (hosted) setPay(current => ({ ...current, ...data }));
+        if (data.paid) setPaid(true);
+      } catch {
+        if (active && hosted) setCheckError('A consulta falhou. Tente verificar novamente em instantes.');
+      } finally {
+        inFlight = false;
+        if (active) {
+          setChecking(false);
+          timer = setTimeout(check, hosted ? 7000 : 3000);
+        }
+      }
+    }
+    checkPayment.current = check;
+    check();
+    window.addEventListener('focus', check);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      checkPayment.current = null;
+      window.removeEventListener('focus', check);
+    };
+  }, [paymentId, paid, hosted, hostedClosed]);
 
   // contagem regressiva do PIX
   useEffect(() => {
@@ -116,6 +156,8 @@ function Checkout() {
   const docOk = validDoc(cpf);
 
   async function submit() {
+    if (submitting.current) return;
+    submitting.current = true;
     setError('');
     setBusy(true);
     try {
@@ -141,8 +183,14 @@ function Checkout() {
         body.holder = { postalCode: digits(card.cep), addressNumber: card.num || 'S/N' };
       }
       const { data } = await api.post('/payments/checkout', body);
-      if (data.redirect_url) {
-        window.location.assign(data.redirect_url);
+      if (data.provider === 'mercado_pago') {
+        setPay(data);
+        setPaid(Boolean(data.paid));
+        go(2);
+        const here = new URL(window.location.href);
+        here.searchParams.set('checkout_id', data.payment_id);
+        window.history.replaceState(window.history.state, '', here);
+        if (data.redirect_url) window.location.assign(data.redirect_url);
         return;
       }
       setPay(data);
@@ -150,7 +198,18 @@ function Checkout() {
       go(2);
     } catch (e) {
       setError(e.response?.data?.error || 'Não foi possível processar o pagamento.');
-    } finally { setBusy(false); }
+    } finally { submitting.current = false; setBusy(false); }
+  }
+
+  function newCheckout() {
+    const here = new URL(window.location.href);
+    for (const key of ['checkout_id', 'payment_id', 'status', 'collection_id', 'collection_status', 'external_reference']) {
+      here.searchParams.delete(key);
+    }
+    window.history.replaceState(window.history.state, '', here);
+    setPay(null);
+    setCheckError('');
+    go(1);
   }
 
   function copy(text) {
@@ -258,6 +317,20 @@ function Checkout() {
                 <button className={styles.btn} disabled={busy} onClick={submit}>{busy ? 'Processando…' : provider === 'mercado_pago' ? 'Ir para o Mercado Pago' : `Pagar ${brl(item.price)}`}</button>
               </div>
             </>
+          ) : hosted ? (
+            <div className={styles.center}>
+              <h1 className={styles.h1}>{hostedClosed ? 'Pagamento não concluído' : 'Pagamento pelo Mercado Pago'}</h1>
+              <p className={styles.muted}>{hostedClosed ? 'O link expirou ou a tentativa foi encerrada.' :
+                pay.stage === 'checkout_open' ? 'Conclua o pagamento no Mercado Pago. Depois, volte para conferir a confirmação.' :
+                  'A confirmação é atualizada nesta tela. Se já pagou, confira o status antes de tentar novamente.'}</p>
+              {checkError && <p className={styles.err} role="status">{checkError}</p>}
+              {hostedClosed ? <button className={styles.btn} onClick={newCheckout}>Tentar outro pagamento</button> : <>
+                {pay.redirect_url && <a className={styles.btn} href={pay.redirect_url}>Abrir Mercado Pago</a>}
+                <button className={styles.ghost} disabled={checking} onClick={() => checkPayment.current?.()}>
+                  {checking ? 'Verificando…' : 'Verificar pagamento'}
+                </button>
+              </>}
+            </div>
           ) : pay?.method === 'PIX' ? (
             <div className={styles.center}>
               <h1 className={styles.h1}>Pague com PIX</h1>

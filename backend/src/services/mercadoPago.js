@@ -23,11 +23,25 @@ async function getPayment(id) {
   return data;
 }
 
-async function findPayment(externalReference) {
+function matchesPayment(payment, row) {
+  return payment?.id != null && payment.external_reference === row.id &&
+    payment.currency_id === 'BRL' && Number.isFinite(Number(payment.transaction_amount)) &&
+    Math.abs(Number(payment.transaction_amount) - Number(row.amount)) < 0.009;
+}
+
+function selectPayment(results, row) {
+  const matches = (results || []).filter(payment => matchesPayment(payment, row));
+  return matches.find(payment => payment.status === 'approved') ||
+    matches.find(payment => ['pending', 'in_process', 'authorized', 'in_mediation'].includes(payment.status)) ||
+    matches.find(payment => String(payment.id) === String(row.provider_payment_id)) ||
+    matches[0] || null;
+}
+
+async function findPayment(row) {
   const { data } = await client().get('/v1/payments/search', {
-    params: { external_reference: externalReference, sort: 'date_created', criteria: 'desc' },
+    params: { external_reference: row.id, sort: 'date_created', criteria: 'desc' },
   });
-  return data?.results?.[0] || null;
+  return selectPayment(data?.results, row);
 }
 
 function normalizeStatus(status) {
@@ -63,4 +77,4 @@ function validWebhookSignature(req, dataId) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-module.exports = { createPreference, getPayment, findPayment, normalizeStatus, errorMessage, validWebhookSignature };
+module.exports = { createPreference, getPayment, findPayment, matchesPayment, selectPayment, normalizeStatus, errorMessage, validWebhookSignature };

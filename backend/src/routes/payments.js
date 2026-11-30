@@ -90,6 +90,18 @@ async function getPaymentProvider() {
 const remoteId = row => row.provider_payment_id || row.asaas_payment_id;
 const rowProvider = row => row.provider || (row.asaas_payment_id ? 'asaas' : 'mercado_pago');
 const isPaid = status => asaas.isPaid(status);
+const checkoutWindow = 24 * 60 * 60_000;
+const isHostedCheckout = row => rowProvider(row) === 'mercado_pago' && !remoteId(row) && row.status === 'PENDING';
+
+function checkoutResponse(row) {
+  const expired = Date.now() >= new Date(row.created_at).getTime() + checkoutWindow;
+  const redirect = row.status === 'PENDING' && (!expired || !isHostedCheckout(row)) ? row.invoice_url : null;
+  return {
+    payment_id: row.id, provider: rowProvider(row), status: row.status, method: row.method,
+    amount: row.amount, kind: row.kind, paid: isPaid(row.status), redirect_url: redirect || null,
+    stage: isHostedCheckout(row) ? (expired ? 'checkout_expired' : 'checkout_open') : 'transaction',
+  };
+}
 
 function gatewayError(provider, e) {
   return provider === 'mercado_pago' ? mercadoPago.errorMessage(e) : asaas.asaasError(e);
@@ -217,23 +229,63 @@ async function syncPayment(row) {
   const id = remoteId(row);
   let remote;
   if (provider === 'mercado_pago') {
-    remote = id ? await mercadoPago.getPayment(id) : await mercadoPago.findPayment(row.id);
-    if (!remote) return row.status;
-    if (!row.provider_payment_id) {
-      await supabase.from('payments').update({ provider_payment_id: String(remote.id) }).eq('id', row.id);
-      row.provider_payment_id = String(remote.id);
+    remote = id ? await mercadoPago.getPayment(id) : null;
+    if (!remote || !isPaid(mercadoPago.normalizeStatus(remote.status))) {
+      remote = await mercadoPago.findPayment(row) || remote;
     }
+    if (!remote) return row.status;
+    return syncMercadoPayment(row, remote);
   } else {
     if (!id) throw new Error('Pagamento sem identificador do gateway');
     remote = await asaas.getPayment(id);
   }
-  const status = provider === 'mercado_pago' ? mercadoPago.normalizeStatus(remote.status) : remote.status;
+  const status = remote.status;
   if (status !== row.status) {
     await supabase.from('payments').update({ status, updated_at: new Date().toISOString() }).eq('id', row.id);
     row.status = status;
   }
   if (isPaid(status)) await fulfill(row);
   return status;
+}
+
+async function syncMercadoPayment(row, payment) {
+  if (!mercadoPago.matchesPayment(payment, row)) throw new Error('Pagamento do Mercado Pago não corresponde ao pedido');
+  const id = String(payment.id);
+  if ((row.fulfilled_at || isPaid(row.status)) && row.provider_payment_id && row.provider_payment_id !== id) return row.status;
+  const status = mercadoPago.normalizeStatus(payment.status);
+  const method = String(payment.payment_type_id || payment.payment_method_id || 'CHECKOUT_PRO').toUpperCase();
+  if (row.status !== status || row.provider_payment_id !== id || row.method !== method) {
+    let update = supabase.from('payments').update({
+      provider_payment_id: id, method, status, updated_at: new Date().toISOString(),
+    }).eq('id', row.id);
+    update = row.provider_payment_id ? update.eq('provider_payment_id', row.provider_payment_id) : update.is('provider_payment_id', null);
+    const { data, error } = await update.eq('status', row.status).select('id').maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      const { data: current, error: readError } = await supabase.from('payments').select('*').eq('id', row.id).single();
+      if (readError) throw readError;
+      Object.assign(row, current);
+      if (row.status !== status || row.provider_payment_id !== id) throw new Error('Pagamento atualizado por outra consulta');
+    } else {
+      Object.assign(row, { status, provider_payment_id: id, method });
+    }
+  }
+  if (isPaid(status) && !row.fulfilled_at) await fulfill(row);
+  return status;
+}
+
+async function recentHostedCheckout(userId, kind, item) {
+  let query = supabase.from('payments').select('*')
+    .eq('user_id', userId).eq('kind', kind).eq('provider', 'mercado_pago')
+    .eq('amount', item.amount).eq('status', 'PENDING')
+    .gte('created_at', new Date(Date.now() - checkoutWindow).toISOString());
+  query = item.plan_id ? query.eq('plan_id', item.plan_id) : query.is('plan_id', null);
+  const { data: row, error } = await query.order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  if (!row?.invoice_url) return null;
+  await syncPayment(row);
+  const result = checkoutResponse(row);
+  return result.paid || result.redirect_url ? result : null;
 }
 
 // ───────────────────────── checkout próprio ─────────────────────────
@@ -253,10 +305,17 @@ router.post('/checkout', authMiddleware, async (req, res) => {
     const name = user?.name || email.split('@')[0] || 'Cliente FlixHome';
 
     if (provider === 'mercado_pago') {
+      const existing = await recentHostedCheckout(userId, kind, item);
+      if (existing) return res.json(existing);
       const localId = crypto.randomUUID();
       const front = frontBase().replace(/\/$/, '');
       const backend = (process.env.BACKEND_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-      const resultBase = kind === 'iptv' ? `${front}/iptv` : `${front}/subscription`;
+      const result = new URL('/pagamento', front);
+      result.searchParams.set('checkout_id', localId);
+      result.searchParams.set('kind', kind);
+      if (item.plan_id) result.searchParams.set('plan_id', item.plan_id);
+      if (kind === 'donate') result.searchParams.set('amount', item.amount);
+      const createdAt = new Date();
 
       const pref = await mercadoPago.createPreference({
         items: [{
@@ -268,32 +327,29 @@ router.post('/checkout', authMiddleware, async (req, res) => {
         }],
         payer: { name, email },
         back_urls: {
-          success: `${resultBase}/sucesso`,
-          failure: `${resultBase}/falha`,
-          pending: `${resultBase}/pendente`,
+          success: result.href,
+          failure: result.href,
+          pending: result.href,
         },
         notification_url: `${backend}/api/payments/webhook/mp`,
         external_reference: localId,
         auto_return: 'approved',
         statement_descriptor: 'FLIXHOME',
+        expires: true,
+        expiration_date_to: new Date(createdAt.getTime() + checkoutWindow).toISOString(),
       });
+      if (!pref.id || !pref.init_point) throw new Error('O Mercado Pago não devolveu o link de checkout');
 
-      const { error: insErr } = await supabase.from('payments').insert({
+      const row = {
         id: localId, user_id: userId, kind, plan_id: item.plan_id, plan_name: item.plan_name,
         duration_days: item.duration_days, amount: item.amount, method: 'CHECKOUT_PRO',
         provider: 'mercado_pago', provider_preference_id: pref.id, status: 'PENDING',
-        invoice_url: pref.init_point || null,
-      });
+        invoice_url: pref.init_point, created_at: createdAt.toISOString(),
+      };
+      const { error: insErr } = await supabase.from('payments').insert(row);
       if (insErr) throw insErr;
 
-      return res.json({
-        payment_id: localId,
-        provider: 'mercado_pago',
-        status: 'PENDING',
-        method: 'CHECKOUT_PRO',
-        amount: item.amount,
-        redirect_url: pref.init_point,
-      });
+      return res.json(checkoutResponse(row));
     }
 
     if (!['PIX', 'CREDIT_CARD', 'BOLETO'].includes(method)) return res.status(400).json({ error: 'Forma de pagamento inválida' });
@@ -364,17 +420,23 @@ router.post('/checkout', authMiddleware, async (req, res) => {
 
 // GET /api/payments/status/:id — o app/web faz polling aqui enquanto espera o PIX
 router.get('/status/:id', authMiddleware, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   try {
     const userId = req.user.id || req.user.userId;
-    let { data: row } = await supabase.from('payments').select('*').eq('id', req.params.id).eq('user_id', userId).maybeSingle();
-    if (!row) {
-      ({ data: row } = await supabase.from('payments').select('*').or(`provider_payment_id.eq.${req.params.id},asaas_payment_id.eq.${req.params.id}`).eq('user_id', userId).maybeSingle());
-    }
+    const id = req.params.id;
+    if (!/^[\w-]{1,80}$/.test(id)) return res.status(404).json({ error: 'Pagamento não encontrado' });
+    const query = supabase.from('payments').select('*').eq('user_id', userId);
+    const { data: row, error } = await (/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id)
+      ? query.eq('id', id)
+      : query.or(`provider_payment_id.eq.${id},asaas_payment_id.eq.${id}`)).maybeSingle();
+    if (error) throw error;
     if (!row) return res.status(404).json({ error: 'Pagamento não encontrado' });
     const status = row.fulfilled_at ? row.status : await syncPayment(row);
-    res.json({ status, paid: isPaid(status), kind: row.kind, provider: rowProvider(row) });
+    res.json(rowProvider(row) === 'mercado_pago' ? checkoutResponse(row)
+      : { status, paid: isPaid(status), kind: row.kind, provider: rowProvider(row) });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    console.error('[payments] status:', e.code || e.response?.status || e.message);
+    res.status(503).json({ error: 'Não foi possível consultar o pagamento agora.' });
   }
 });
 
@@ -420,36 +482,26 @@ router.post('/webhook/asaas', async (req, res) => {
 // sempre são buscados diretamente na API do Mercado Pago.
 router.post('/webhook/mp', async (req, res) => {
   const topic = req.query.topic || req.query.type || req.body?.type;
-  const id = String(req.query.id || req.query['data.id'] || req.body?.data?.id || '');
+  const id = String(req.query['data.id'] || req.query.id || req.body?.data?.id || '');
   if (topic && topic !== 'payment') return res.sendStatus(200);
   if (!id) return res.sendStatus(200);
   if (!mercadoPago.validWebhookSignature(req, id)) return res.sendStatus(401);
 
-  res.sendStatus(200);
   try {
     const payment = await mercadoPago.getPayment(id);
     const localId = payment.external_reference;
-    if (!localId) return;
-    const { data: row } = await supabase.from('payments').select('*').eq('id', localId).eq('provider', 'mercado_pago').maybeSingle();
-    if (!row) return;
+    if (!/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(localId || '')) return res.sendStatus(200);
+    const { data: row, error } = await supabase.from('payments').select('*').eq('id', localId).eq('provider', 'mercado_pago').maybeSingle();
+    if (error) throw error;
+    if (!row) return res.sendStatus(200);
 
     // Impede que uma notificação válida de outro valor seja associada ao pedido.
-    if (Math.abs(Number(payment.transaction_amount) - Number(row.amount)) > 0.009) {
-      console.error(`[mercado_pago] valor divergente payment=${id} local=${row.id}`);
-      return;
+    if (!mercadoPago.matchesPayment(payment, row)) {
+      console.error('[mercado_pago] notificação não corresponde ao pedido');
+      return res.sendStatus(200);
     }
 
-    const status = mercadoPago.normalizeStatus(payment.status);
-    await supabase.from('payments').update({
-      provider_payment_id: String(payment.id),
-      method: String(payment.payment_type_id || payment.payment_method_id || 'CHECKOUT_PRO').toUpperCase(),
-      status,
-      updated_at: new Date().toISOString(),
-    }).eq('id', row.id);
-    row.provider_payment_id = String(payment.id);
-    row.status = status;
-
-    if (isPaid(status)) await fulfill(row);
+    const status = await syncMercadoPayment(row, payment);
 
     if (['REFUNDED', 'CHARGEBACK'].includes(status) && row.fulfilled_at && row.kind === 'plan') {
       const { data: u } = await supabase.from('users').select('plan').eq('id', row.user_id).single();
@@ -458,8 +510,10 @@ router.post('/webhook/mp', async (req, res) => {
         console.log(`[mercado_pago] acesso revogado (${status}) user=${row.user_id}`);
       }
     }
+    return res.sendStatus(200);
   } catch (e) {
-    console.error('[mercado_pago] webhook error:', e.response?.data || e.message);
+    console.error('[mercado_pago] webhook error:', e.code || e.response?.status || e.message);
+    return res.sendStatus(503);
   }
 });
 
@@ -534,7 +588,7 @@ router.get('/mine', authMiddleware, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     const { data } = await supabase.from('payments')
-      .select('id, kind, plan_name, amount, method, status, created_at')
+      .select('id, kind, plan_id, plan_name, amount, method, status, provider, created_at')
       .eq('user_id', userId).order('created_at', { ascending: false }).limit(20);
     res.json(data || []);
   } catch (e) { res.status(500).json({ error: 'Erro ao carregar pagamentos' }); }
@@ -608,9 +662,11 @@ router.get('/admin/summary', adminMiddleware, async (req, res) => {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const in7 = new Date(Date.now() + 7 * 86400000).toISOString();
-    const [paid, pend, active, trial, expiring, iptv] = await Promise.all([
+    const [paid, pend, checkouts, active, trial, expiring, iptv] = await Promise.all([
       supabase.from('payments').select('amount').in('status', ['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH']).gte('created_at', monthStart),
       supabase.from('payments').select('id', { count: 'exact', head: true }).eq('status', 'PENDING'),
+      supabase.from('payments').select('id', { count: 'exact', head: true })
+        .eq('status', 'PENDING').eq('provider', 'mercado_pago').is('provider_payment_id', null),
       supabase.from('users').select('id', { count: 'exact', head: true }).gt('plan_expires_at', now.toISOString()).neq('plan', 'trial'),
       supabase.from('users').select('id', { count: 'exact', head: true }).gt('plan_expires_at', now.toISOString()).eq('plan', 'trial'),
       supabase.from('users').select('id', { count: 'exact', head: true }).gt('plan_expires_at', now.toISOString()).lt('plan_expires_at', in7).neq('plan', 'trial'),
@@ -619,7 +675,8 @@ router.get('/admin/summary', adminMiddleware, async (req, res) => {
     res.json({
       revenue_month: (paid.data || []).reduce((a, p) => a + Number(p.amount), 0),
       active_paying: active.count || 0, in_trial: trial.count || 0,
-      pending: pend.count || 0, expiring_7d: expiring.count || 0, iptv_pending: iptv.count || 0,
+      pending: Math.max(0, (pend.count || 0) - (checkouts.count || 0)), open_checkouts: checkouts.count || 0,
+      expiring_7d: expiring.count || 0, iptv_pending: iptv.count || 0,
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -627,12 +684,22 @@ router.get('/admin/summary', adminMiddleware, async (req, res) => {
 // POST /api/payments/admin/resync-pending - confere cada pendente no gateway de origem (até 50)
 router.post('/admin/resync-pending', adminMiddleware, async (req, res) => {
   try {
-    const { data: rows } = await supabase.from('payments').select('*').eq('status', 'PENDING').order('created_at', { ascending: false }).limit(50);
+    const { data: rows, error } = await supabase.from('payments').select('*').eq('status', 'PENDING').order('created_at', { ascending: false }).limit(50);
+    if (error) throw error;
     let changed = 0;
+    let failed = 0;
     for (const row of rows || []) {
-      try { const before = row.status; const st = await syncPayment(row); if (st !== before) changed++; } catch {}
+      const before = row.status;
+      const previousId = remoteId(row);
+      try {
+        const status = await syncPayment(row);
+        if (status !== before || previousId !== remoteId(row)) changed++;
+      } catch (e) {
+        failed++;
+        console.error('[payments] resync:', e.code || e.response?.status || e.message);
+      }
     }
-    res.json({ checked: (rows || []).length, changed });
+    res.json({ checked: (rows || []).length - failed, changed, failed });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

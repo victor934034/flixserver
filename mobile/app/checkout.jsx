@@ -50,7 +50,7 @@ const fmtDate = (d) => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit',
 
 // Checkout nativo (design): Pagamento → PIX / Boleto / Recusado → Plano ativado
 export default function Checkout() {
-  const { kind = 'plan', plan_id: planId, amount: donateAmt } = useLocalSearchParams();
+  const { kind = 'plan', plan_id: planId, amount: donateAmt, checkout_id: checkoutId } = useLocalSearchParams();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, refreshUser } = useAuth();
@@ -71,10 +71,24 @@ export default function Checkout() {
   const [copied, setCopied] = useState(false);
   const [left, setLeft] = useState(null);
   const [until, setUntil] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState('');
 
   const pulse = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(0)).current;
-  const timer = useRef(null);
+  const checkPayment = useRef(null);
+  const submitting = useRef(false);
+  const paymentId = pay?.payment_id;
+  const hosted = pay?.provider === 'mercado_pago';
+  const hostedClosed = hosted && (pay.stage === 'checkout_expired' ||
+    /CANCEL|REJECT|FAIL|REFUND|CHARGEBACK|OVERDUE/.test(pay.status || ''));
+
+  useEffect(() => {
+    if (typeof checkoutId === 'string' && checkoutId) {
+      setPay(current => current?.payment_id === checkoutId ? current
+        : { payment_id: checkoutId, method: 'CHECKOUT_PRO', provider: 'mercado_pago' });
+    }
+  }, [checkoutId]);
 
   useEffect(() => {
     (async () => {
@@ -99,8 +113,8 @@ export default function Checkout() {
     })();
     const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 2000, easing: Easing.out(Easing.quad), useNativeDriver: true }));
     loop.start();
-    return () => { clearInterval(timer.current); loop.stop(); };
-  }, [kind, planId]);
+    return () => { loop.stop(); };
+  }, [kind, planId, donateAmt]);
 
   // A configuração pode mudar no admin enquanto o checkout está aberto.
   // Atualiza ao voltar para o app; o submit confirma novamente antes de cobrar.
@@ -116,18 +130,46 @@ export default function Checkout() {
 
   const show = () => { fade.setValue(0); Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(); };
 
-  // polling do PIX/boleto a cada 3s
   useEffect(() => {
-    if (!pay || paid || refused) return;
-    timer.current = setInterval(async () => {
+    if (!paymentId || paid || refused || hostedClosed) return;
+    let active = true;
+    let inFlight = false;
+    let timer;
+    async function check() {
+      if (!active || inFlight || AppState.currentState === 'background') return;
+      clearTimeout(timer);
+      inFlight = true;
+      setChecking(true);
       try {
-        const { data } = await api.get(`/payments/status/${pay.payment_id}`);
-        if (data.paid) { onPaid(); }
-        else if (/REFUSED|DECLINED|FAILED|CANCEL/i.test(data.status || '')) { setRefused('O banco emissor recusou a transação.'); clearInterval(timer.current); show(); }
-      } catch {}
-    }, 3000);
-    return () => clearInterval(timer.current);
-  }, [pay, paid, refused]);
+        const { data } = await api.get(`/payments/status/${encodeURIComponent(paymentId)}`);
+        if (!active) return;
+        setCheckError('');
+        if (hosted) setPay(current => ({ ...current, ...data }));
+        if (data.paid) onPaid();
+        else if (!hosted && /REFUSED|DECLINED|FAILED|CANCEL/i.test(data.status || '')) {
+          setRefused('O banco emissor recusou a transação.');
+          show();
+        }
+      } catch {
+        if (active && hosted) setCheckError('A consulta falhou. Tente verificar novamente em instantes.');
+      } finally {
+        inFlight = false;
+        if (active) {
+          setChecking(false);
+          timer = setTimeout(check, hosted ? 7000 : 3000);
+        }
+      }
+    }
+    checkPayment.current = check;
+    check();
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') check(); });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      checkPayment.current = null;
+      listener.remove();
+    };
+  }, [paymentId, paid, refused, hosted, hostedClosed]);
 
   useEffect(() => {
     if (!pay?.pix?.expires_at) return;
@@ -137,9 +179,9 @@ export default function Checkout() {
   }, [pay]);
 
   const onPaid = async () => {
-    clearInterval(timer.current);
+    setPaid(true);
+    show();
     try { await refreshUser?.(); const { data } = await api.get('/auth/me'); if (data?.plan_expires_at) setUntil(data.plan_expires_at); } catch {}
-    setPaid(true); show();
   };
 
   const dState = docState(cpf);
@@ -148,6 +190,8 @@ export default function Checkout() {
   const copy = async (text) => { await Clipboard.setStringAsync(text); setCopied(true); setTimeout(() => setCopied(false), 2000); };
 
   async function submit() {
+    if (submitting.current) return;
+    submitting.current = true;
     setError('');
     setBusy(true);
     try {
@@ -177,8 +221,10 @@ export default function Checkout() {
         body.holder = { postalCode: digits(card.cep), addressNumber: card.num || 'S/N' };
       }
       const { data } = await api.post('/payments/checkout', body);
-      if (data.redirect_url) {
-        await Linking.openURL(data.redirect_url);
+      if (data.provider === 'mercado_pago') {
+        setPay(data);
+        if (data.paid) onPaid();
+        else if (data.redirect_url) await openCheckout(data.redirect_url);
         return;
       }
       setPay(data);
@@ -186,7 +232,13 @@ export default function Checkout() {
     } catch (e) {
       const msg = e.response?.data?.error || 'Não foi possível processar o pagamento.';
       if (method === 'CREDIT_CARD') { setRefused(msg); show(); } else setError(msg);
-    } finally { setBusy(false); }
+    } finally { submitting.current = false; setBusy(false); }
+  }
+
+  async function openCheckout(url) {
+    setError('');
+    try { await Linking.openURL(url); }
+    catch { setError('Não foi possível abrir o Mercado Pago. Tente abrir novamente.'); }
   }
 
   const finish = () => router.replace('/profile-select');
@@ -222,11 +274,43 @@ export default function Checkout() {
           <View style={[s.card, { alignSelf: 'stretch', marginTop: 24 }]}>
             <Row k="Plano" v={item.name} />
             {until && kind !== 'iptv' ? <Row k="Válido até" v={fmtDate(until)} /> : null}
-            <Row k="Pago com" v={pay?.method === 'PIX' ? 'PIX' : pay?.method === 'BOLETO' ? 'Boleto' : 'Cartão'} />
+            <Row k="Pago com" v={hosted ? 'Mercado Pago' : pay?.method === 'PIX' ? 'PIX' : pay?.method === 'BOLETO' ? 'Boleto' : 'Cartão'} />
           </View>
           <View style={{ flex: 1 }} />
           <TouchableOpacity style={[s.btn, { alignSelf: 'stretch' }]} onPress={finish}><Ionicons name="play" size={16} color="#fff" /><Text style={s.btnTxt}>Começar a assistir</Text></TouchableOpacity>
         </Animated.View>
+      </View>
+    );
+  }
+
+  if (hosted) {
+    return (
+      <View style={[s.root, { paddingTop: insets.top }]}>
+        <Header title="Mercado Pago" />
+        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 24 + insets.bottom, gap: 14 }}>
+          <Text style={s.bigTitleL}>{hostedClosed ? 'Pagamento não concluído' : 'Acompanhe seu pagamento'}</Text>
+          <Text style={s.muted}>{hostedClosed ? 'O link expirou ou a tentativa foi encerrada.' :
+            pay.stage === 'checkout_open' ? 'Conclua o pagamento no Mercado Pago e volte para conferir a confirmação.' :
+              'Se já pagou, confira o status antes de tentar novamente.'}</Text>
+          <View style={s.card}><Row k={item.name} v={brl(pay.amount ?? item.price)} /></View>
+          {(error || checkError) ? <Text accessibilityLiveRegion="polite" style={s.err}>{error || checkError}</Text> : null}
+          {hostedClosed ? (
+            <TouchableOpacity style={s.btn} onPress={() => {
+              router.setParams({ checkout_id: '' });
+              setCheckError('');
+              resetToForm(false);
+            }}><Text style={s.btnTxt}>Tentar outro pagamento</Text></TouchableOpacity>
+          ) : <>
+            {pay.redirect_url ? (
+              <TouchableOpacity style={s.btn} onPress={() => openCheckout(pay.redirect_url)}>
+                <Text style={s.btnTxt}>Abrir Mercado Pago</Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity style={s.ghostBtn} disabled={checking} onPress={() => checkPayment.current?.()}>
+              <Text style={s.ghostTxt}>{checking ? 'Verificando…' : 'Verificar pagamento'}</Text>
+            </TouchableOpacity>
+          </>}
+        </ScrollView>
       </View>
     );
   }

@@ -101,7 +101,7 @@ export default function MinhaAssinatura() {
               </View>
             </View>
           )}
-          {pays.length > 1 && (
+          {pays.length > 0 && (
             <View style={s.card}>
               <Text style={s.k}>HISTÓRICO</Text>
               {pays.slice(0, 8).map(p => (
@@ -112,6 +112,14 @@ export default function MinhaAssinatura() {
                     <Text style={[s.st, PAID.includes(p.status) ? { color: '#4ADE80' } : p.status === 'PENDING' ? { color: '#FBBF24' } : { color: '#F87171' }]}>
                       {PAID.includes(p.status) ? 'Pago' : p.status === 'PENDING' ? 'Pendente' : p.status === 'OVERDUE' ? 'Vencido' : 'Estornado'}
                     </Text>
+                    {p.status === 'PENDING' && p.provider === 'mercado_pago' && (
+                      <TouchableOpacity accessibilityRole="button" onPress={() => router.push({
+                        pathname: '/checkout',
+                        params: { checkout_id: p.id, kind: p.kind, plan_id: p.plan_id || '', amount: String(p.amount) },
+                      })}>
+                        <Text style={[s.st, { color: '#fff', paddingVertical: 6 }]}>Ver pagamento</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 </View>
               ))}
