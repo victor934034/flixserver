@@ -11,6 +11,7 @@ const NAV = [
   { href: '/admin/filmes', label: 'Filmes' },
   { href: '/admin/series', label: 'Séries' },
   { href: '/admin/upload', label: 'Upload' },
+  { href: '/admin/goanime', label: 'GoAnime · Filmes e séries' },
   { href: '/admin/upload-desenhos', label: 'Upload Desenhos' },
   { href: '/admin/importar', label: 'Importar TMDB' },
   { href: '/admin/usuarios', label: 'Usuários' },
@@ -36,6 +37,17 @@ export default function AdminLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
   const [chatUnread, setChatUnread] = useState(0);
+  const [localDownloads, setLocalDownloads] = useState(false);
+
+  useEffect(() => {
+    if (window.location.host !== '127.0.0.1:3000') return;
+    const controller = new AbortController();
+    fetch('/local-downloads-api/health', {
+      headers: { 'X-Flixhome-Downloads': '1' },
+      signal: controller.signal,
+    }).then(response => setLocalDownloads(response.ok)).catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   // Contador de mensagens não lidas do chat no menu
   useEffect(() => {
@@ -65,6 +77,7 @@ export default function AdminLayout({ children }) {
       <aside className={styles.sidebar}>
         <div className={styles.logo}>FLIXHOME<br /><span>Admin</span></div>
         <nav className={styles.nav}>
+          {localDownloads && <Link href="/downloads" className={styles.navLink}>Downloads locais</Link>}
           {NAV.map(n => (
             <Link
               key={n.href}

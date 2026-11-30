@@ -115,3 +115,33 @@ node tmdb-bot.js \
 ```
 
 Ou use a interface do Admin em `/admin/importar`.
+
+## GoAnime na VPS
+
+O painel administrativo **GoAnime · Filmes e séries** fica em `/admin/goanime`.
+As imagens Docker da API e do Flixhome incluem o GoAnime para Linux e o ffprobe.
+Na aplicação que executa a API, monte um volume persistente em
+`/var/lib/flixhome-goanime` e configure:
+
+```env
+GOANIME_VPS_ENABLED=1
+GOANIME_VPS_DIR=/var/lib/flixhome-goanime
+GOANIME_VPS_MAX_FILE_GB=25
+```
+
+Use uma instância da API para esse volume de fila. Dimensione o volume para os
+vídeos completos que serão mantidos na VPS. O limite por arquivo é opcional.
+O envio reutiliza as credenciais de Backblaze, Supabase e TMDB já configuradas
+na API. Para instalações com frontend e API em apps separados, passe
+`FLIXHOME_API_ORIGIN=https://api.seudominio.com` como argumento de build do
+frontend. O Docker Compose já aponta o frontend para o serviço da API.
+
+Marque uma ou mais temporadas completas ou selecione uma faixa de episódios
+em uma temporada. Para filmes, o item é o filme inteiro. A fila tenta de novo
+após 30 segundos, 2 minutos e 10 minutos. Depois, o painel oferece **Tentar agora**.
+Um erro de upload pode ser tentado de novo usando o arquivo já validado no volume.
+
+A integração usa o provedor StartFlix do GoAnime com MP4 HTTPS direto, de
+tamanho verificável e no áudio selecionado. Use títulos próprios, de domínio
+público ou com autorização para download e publicação. A disponibilidade de um
+título no TMDB não garante que a fonte ofereça um MP4 para ele.

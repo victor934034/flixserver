@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
+const backendHost = process.env.FLIXHOME_LOCAL_API === '1' ? '127.0.0.1' : 'localhost';
+const backendOrigin = (process.env.FLIXHOME_API_ORIGIN || `http://${backendHost}:3001`).replace(/\/+$/, '');
 const nextConfig = {
   output: 'standalone',
+  ...(process.env.FLIXHOME_LOCAL_API === '1' && { distDir: '.next-local' }),
   // Sem isto o Next redireciona "/socket.io/" (308) e o "Assistir juntos" não conecta
   skipTrailingSlashRedirect: true,
   images: {
@@ -32,11 +35,11 @@ const nextConfig = {
     return [
       {
         source: '/socket.io/:path*',
-        destination: 'http://localhost:3001/socket.io/:path*',
+        destination: `${backendOrigin}/socket.io/:path*`,
       },
       {
         source: '/api/:path*',
-        destination: 'http://localhost:3001/api/:path*',
+        destination: `${backendOrigin}/api/:path*`,
       },
     ];
   },

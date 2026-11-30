@@ -18,7 +18,7 @@ export default function ProfileGate() {
   useEffect(() => {
     if (checkedRef.current || activeProfile) return;
     if (!getToken()) return;
-    if (EXEMPT_PREFIXES.some(p => pathname.startsWith(p))) return;
+    if (pathname === '/downloads' || EXEMPT_PREFIXES.some(p => pathname.startsWith(p))) return;
 
     checkedRef.current = true;
     api.get('/profiles')

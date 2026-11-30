@@ -21,6 +21,10 @@ services:
       CDN_BASE_URL: ${CDN_BASE_URL}
       JWT_SECRET: ${JWT_SECRET}
       FRONTEND_URL: ${FRONTEND_URL}
+      GOANIME_VPS_ENABLED: ${GOANIME_VPS_ENABLED:-0}
+      GOANIME_VPS_DIR: /var/lib/flixhome-goanime
+    volumes:
+      - goanime-data:/var/lib/flixhome-goanime
     networks:
       - flixhome
 
@@ -29,6 +33,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
+        FLIXHOME_API_ORIGIN: http://api:3001
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
         NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
@@ -45,3 +50,6 @@ services:
 networks:
   flixhome:
     driver: bridge
+
+volumes:
+  goanime-data:

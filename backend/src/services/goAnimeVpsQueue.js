@@ -1,0 +1,206 @@
+const path = require('node:path');
+const fs = require('node:fs');
+const { spawn, execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+
+const exec = promisify(execFile);
+const MiB = 1024 * 1024;
+const retryDelays = [30_000, 120_000, 600_000];
+class QueueError extends Error {}
+
+async function verifyVideo(file, ffprobe = 'ffprobe') {
+  const { stdout, stderr } = await exec(ffprobe, [
+    '-v', 'error', '-count_packets', '-show_entries',
+    'stream=codec_type,codec_tag_string,nb_read_packets:stream_disposition=attached_pic:format=duration,format_name',
+    '-of', 'json', file,
+  ], { timeout: 7 * 60_000, maxBuffer: MiB });
+  const { streams, format } = JSON.parse(stdout);
+  if (stderr || !format?.format_name?.split(',').includes('mp4') || !(Number(format.duration) > 0) ||
+      streams?.some(s => ['encv', 'enca', 'drmi', 'drms'].includes(s.codec_tag_string)) ||
+      !streams?.some(s => s.codec_type === 'video' && !s.disposition?.attached_pic && Number(s.nb_read_packets) > 0)) {
+    throw new QueueError('O vídeo está incompleto, inválido ou protegido.');
+  }
+}
+
+function download(binary, item, file, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(binary, [], {
+      stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true,
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, SSL_CERT_FILE: process.env.SSL_CERT_FILE,
+        GOANIME_STARTFLIX_URL: process.env.GOANIME_STARTFLIX_URL },
+    });
+    const timer = setTimeout(() => child.kill('SIGKILL'), 2 * 60 * 60_000 + 30_000);
+    let errorText = '';
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', value => { errorText = (errorText + value).slice(-900); });
+    child.stdin.on('error', () => {});
+    child.on('error', () => { clearTimeout(timer); reject(new QueueError('O GoAnime da VPS não pôde ser iniciado.')); });
+    child.on('close', code => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else {
+        const provided = errorText.trim().split(/\r?\n/).at(-1);
+        const safe = /^(Título não confirmado|Temporada, episódio|A fonte do GoAnime|Nenhum MP4 direto)/.test(provided || '');
+        reject(new QueueError(safe ? provided : 'A fonte interrompeu o download ou não entregou um arquivo completo.'));
+      }
+    });
+    child.stdin.end(JSON.stringify({
+      Titles: item.titles, Type: item.media_type, TMDB: item.tmdbId, IMDb: item.imdb,
+      Season: item.season, Episode: item.sourceEpisode, CatalogEpisode: item.episode,
+      Version: item.version, File: file, MaxBytes: maxBytes,
+    }));
+  });
+}
+
+const statesReady = new Set(['queued', 'retrying']);
+const recoveredStates = new Set(['downloading', 'validating', 'publishing']);
+const blockedForEnqueue = new Set(['published', 'already_published']);
+
+function createQueue({ root, binary, publish, getDetails, getSeason, clock = Date.now,
+  fetchVideo = download, verify = verifyVideo, freeSpace = directory => {
+    const usage = fs.statfsSync(directory);
+    return usage.bavail * usage.bsize;
+  }, maxBytes = 25 * 1024 * MiB } = {}) {
+  const jobs = new Map();
+  const stateDir = path.join(root, 'queue');
+  fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+  let running = false;
+  let timer;
+
+  function save(item) {
+    const target = path.join(stateDir, item.id + '.json');
+    fs.writeFileSync(target + '.tmp', JSON.stringify(item), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(target + '.tmp', target);
+    jobs.set(item.id, item);
+    return item;
+  }
+
+  for (const name of fs.readdirSync(stateDir)) {
+    if (!/^(movie|series)-\d+-\d+-\d+-(dubbing|subtitled)\.json$/.test(name)) continue;
+    const item = JSON.parse(fs.readFileSync(path.join(stateDir, name), 'utf8'));
+    if (name !== item.id + '.json') throw new Error('Estado da fila GoAnime inválido.');
+    if (recoveredStates.has(item.status)) {
+      save({ ...item, status: 'retrying', nextAt: 0, message: 'Retomando após reinício da VPS.' });
+    } else jobs.set(item.id, item);
+  }
+
+  async function enqueue(input) {
+    const { type, tmdbId, seasons, version, from, to, authorized } = input || {};
+    if (!['movie', 'series'].includes(type) || !Number.isSafeInteger(tmdbId) || tmdbId < 1 ||
+        !['dubbing', 'subtitled'].includes(version) || authorized !== true ||
+        (type === 'series' && (!Array.isArray(seasons) || !seasons.length || seasons.length > 25 ||
+          seasons.some(n => !Number.isSafeInteger(n) || n < 1 || n > 9999))) ||
+        ((from != null || to != null) && (type !== 'series' || seasons.length !== 1 ||
+          !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 1 || to < from || to > 99999))) {
+      throw new QueueError('Selecione o título, a versão e episódios válidos e confirme a autorização.');
+    }
+    const tmdbType = type === 'movie' ? 'movie' : 'tv';
+    const details = await getDetails(tmdbId, tmdbType);
+    if (details?.id !== tmdbId) throw new QueueError('Título indisponível no TMDB.');
+    const title = details.title || details.name;
+    const titles = [...new Set([title, details.original_title || details.original_name].filter(Boolean))];
+    const base = {
+      media_type: type, tmdbId, catalog_id: 'tmdb-' + tmdbType + '-' + tmdbId, imdb: details.imdb_id || '',
+      title, titles, cover: details.poster_path ? 'https://image.tmdb.org/t/p/w185' + details.poster_path : '',
+      version, createdAt: clock(),
+    };
+    const selection = [];
+    if (type === 'movie') selection.push({ season: 0, episode: 1, sourceEpisode: 1 });
+    else {
+      for (const season of [...new Set(seasons)].sort((a, b) => a - b)) {
+        if (!details.seasons?.some(s => s.season_number === season && s.episode_count > 0)) {
+          throw new QueueError('Temporada indisponível no TMDB.');
+        }
+        const data = await getSeason(tmdbId, season);
+        const episodes = (data.episodes || []).filter(row => row.id && row.season_number === season && row.episode_number > 0)
+          .sort((a, b) => a.episode_number - b.episode_number);
+        const selected = episodes.flatMap((row, index) => {
+          if (from != null && (index + 1 < from || index + 1 > to)) return [];
+          return [{ season, episode: row.episode_number, sourceEpisode: index + 1 }];
+        });
+        if (!selected.length || (from != null && selected.length !== to - from + 1)) {
+          throw new QueueError('A faixa contém episódios indisponíveis no TMDB.');
+        }
+        selection.push(...selected);
+        if (selection.length > 300) throw new QueueError('Selecione até 300 episódios por vez.');
+      }
+    }
+    const submitted = [];
+    const newItems = selection.map(numbers => {
+      const id = [type, tmdbId, numbers.season, numbers.episode, version].join('-');
+      return { ...base, ...numbers, id };
+    });
+    const active = [...jobs.values()].filter(item => statesReady.has(item.status) || recoveredStates.has(item.status)).length;
+    if (active + newItems.filter(item => !jobs.has(item.id)).length > 500) {
+      throw new QueueError('A fila da VPS está cheia. Aguarde a conclusão de alguns itens.');
+    }
+    for (const item of newItems) {
+      const current = jobs.get(item.id);
+      submitted.push(current || save({ ...item, status: 'queued', attempts: 0, nextAt: 0, message: 'Aguardando a VPS.' }));
+    }
+    return submitted;
+  }
+
+  async function process(item) {
+    const folder = path.join(root, item.media_type === 'movie' ? 'movies' : 'series');
+    fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+    const file = path.join(folder, item.id + '.mp4');
+    const part = file + '.part';
+    if (fs.existsSync(file)) {
+      try { await verify(file); }
+      catch {
+        throw new QueueError('O vídeo validado foi alterado ou perdeu a integridade no volume da VPS.');
+      }
+    } else {
+      fs.rmSync(part, { force: true });
+      const available = Math.min(maxBytes, freeSpace(folder) - 1024 * MiB);
+      if (available < MiB) throw new QueueError('Espaço insuficiente no volume de downloads da VPS.');
+      save({ ...item, status: 'downloading', message: 'Baixando pelo GoAnime na VPS.' });
+      await fetchVideo(binary, item, part, available);
+      save({ ...item, status: 'validating', message: 'Verificando se o vídeo está completo.' });
+      try { await verify(part); }
+      catch { throw new QueueError('O arquivo baixado está incompleto, inválido ou protegido.'); }
+      fs.renameSync(part, file);
+    }
+    const stat = fs.statSync(file);
+    save({ ...item, status: 'publishing', message: 'Enviando ao Backblaze e cadastrando no catálogo.' });
+    const result = await publish({ ...item, root, file, size: stat.size, modified_ms: stat.mtimeMs });
+    if (!blockedForEnqueue.has(result.status)) throw new QueueError('O envio ao catálogo não foi confirmado.');
+    save({ ...item, status: result.status, name: result.name, nextAt: 0,
+      message: result.status === 'published' ? 'Publicado no catálogo.' : 'Essa versão já existe no catálogo.' });
+  }
+
+  async function tick() {
+    if (running) return;
+    const item = [...jobs.values()].filter(job => statesReady.has(job.status) && job.nextAt <= clock())
+      .sort((a, b) => a.nextAt - b.nextAt || a.createdAt - b.createdAt)[0];
+    if (!item) return;
+    running = true;
+    try {
+      await process(item);
+    } catch (error) {
+      const attempts = item.attempts + 1;
+      const delay = retryDelays[attempts - 1];
+      save({ ...item, attempts, status: delay ? 'retrying' : 'failed',
+        nextAt: delay ? clock() + delay : 0,
+        message: error instanceof QueueError ? error.message : 'Falha no armazenamento, Backblaze ou cadastro. Confira a configuração.' });
+    } finally { running = false; }
+  }
+
+  function retry(id) {
+    const item = jobs.get(id);
+    if (!item || !['retrying', 'failed'].includes(item.status)) throw new QueueError('O item não está disponível para nova tentativa.');
+    return save({ ...item, status: 'queued', attempts: 0, nextAt: 0, message: 'Nova tentativa na fila da VPS.' });
+  }
+
+  function list() {
+    return [...jobs.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, 500)
+      .map(({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name }) =>
+        ({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name }));
+  }
+  return { enqueue, tick, retry, list, start() {
+    if (!timer) timer = setInterval(() => tick().catch(() => console.error('[goanime-vps] Falha ao gravar a fila.')), 2000).unref();
+  } };
+}
+
+module.exports = { createQueue, QueueError, verifyVideo };

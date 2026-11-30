@@ -3,7 +3,7 @@ import axios from 'axios';
 // No servidor (SSR) chama o backend diretamente via localhost.
 // No browser chama via /api que o Next.js redireciona para o backend.
 const baseURL = typeof window === 'undefined'
-  ? 'http://localhost:3001/api'
+  ? `http://${process.env.FLIXHOME_LOCAL_API === '1' ? '127.0.0.1' : 'localhost'}:3001/api`
   : '/api';
 
 const api = axios.create({ baseURL });

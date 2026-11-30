@@ -11,6 +11,7 @@ node_modules/
 
 # Build Next.js
 frontend/.next/
+frontend/.next-local/
 frontend/out/
 
 # Logs
@@ -27,3 +28,5 @@ Thumbs.db
 
 # Outros apps no mesmo diretório
 meu-app/
+
+local-downloads/__pycache__/

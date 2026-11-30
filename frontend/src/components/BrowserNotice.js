@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 // Aviso: alguns conteúdos (codecs de áudio/vídeo como HEVC/AC3/DTS) não tocam
 // no Chrome, mas tocam no Edge. Mostra só no Chrome (e derivados que não sejam Edge).
 export default function BrowserNotice() {
+  const pathname = usePathname();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -14,7 +16,7 @@ export default function BrowserNotice() {
     } catch {}
   }, []);
 
-  if (!show) return null;
+  if (!show || pathname === '/downloads') return null;
 
   return (
     <div style={{

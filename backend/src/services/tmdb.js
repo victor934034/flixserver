@@ -52,7 +52,10 @@ async function getDetails(tmdbId, type) {
   const endpoint = type === 'movie' ? `movie/${tmdbId}` : `tv/${tmdbId}`;
   // release_dates traz classificações de filmes; content_ratings traz as de séries
   const extra = type === 'movie' ? 'release_dates' : 'content_ratings';
+  const token = !TMDB_API_KEY && process.env.TMDB_READ_TOKEN;
   const { data } = await axios.get(`${TMDB_BASE}/${endpoint}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    timeout: 15000,
     params: {
       api_key: TMDB_API_KEY,
       language: 'pt-BR',

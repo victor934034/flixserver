@@ -138,6 +138,7 @@ app.use('/api/episodes', episodesRouter);
 app.use('/api/upload', uploadRouter);
 app.use('/api/tmdb', tmdbRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/admin/goanime', require('./routes/goAnimeVps'));
 app.use('/api/admin', adminRouter);
 app.use('/api/watchlist', watchlistRouter);
 app.use('/api/history', historyRouter);
@@ -203,7 +204,7 @@ app.get('/api/preset-avatars', async (req, res) => {
 });
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', service: 'flixhome-api', timestamp: new Date().toISOString() });
 });
 
 // Detecta referência de episódio no final da query (ex: "3x1", "EP 3x1", "S03E01", "T3E1")
@@ -388,8 +389,11 @@ app.use((err, req, res, next) => {
 
 const httpServer = require('http').createServer(app);
 require('./services/together').attach(httpServer); // Socket.IO (Assistir juntos)
-httpServer.listen(PORT, () => {
+const localApi = process.env.FLIXHOME_LOCAL_API === '1';
+httpServer.listen(PORT, localApi ? '127.0.0.1' : undefined, () => {
   console.log(`🚀 Flixhome API rodando na porta ${PORT}`);
+
+  if (localApi) return;
 
   if (process.env.BACKBLAZE_KEY_ID && process.env.BACKBLAZE_BUCKET_ID) {
     const { setupCors } = require('./services/backblaze');

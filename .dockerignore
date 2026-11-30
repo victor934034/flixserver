@@ -1,0 +1,13 @@
+*
+!Dockerfile
+!ecosystem.config.js
+!backend/
+!backend/**
+!frontend/
+!frontend/**
+**/node_modules
+**/.next
+**/.next-local
+**/.env
+**/.env.*
+**/*.log
