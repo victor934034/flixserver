@@ -42,13 +42,18 @@ export default function IptvScreen() {
   const [gIdx, setGIdx] = useState(0);
   const [btn, setBtn] = useState(0);
   const [opening, setOpening] = useState(null);
+  const [trial, setTrial] = useState(null);
+  const [trialBusy, setTrialBusy] = useState(false);
+  const [trialErr, setTrialErr] = useState('');
+  const [loadKey, setLoadKey] = useState(0);
   const gridRef = useRef(null);
   const st = useRef({});
 
   const list = [{ category_id: FAV, category_name: 'Favoritos' }].concat(cats);
   const cur = list[catIdx] || list[0];
   const shown = cur.category_id === FAV ? favs : chans;
-  st.current = { status, list, catIdx, shown, area, gIdx, btn, favs, cur, opening };
+  const canTry = status === 'none' && !!(trial && trial.available); // botão extra, primeiro da fila
+  st.current = { status, list, catIdx, shown, area, gIdx, btn, favs, cur, opening, canTry };
 
   useEffect(() => {
     (async () => {
@@ -56,6 +61,9 @@ export default function IptvScreen() {
         const { data } = await iptvAPI.status();
         _statusCache = data.status;
         setStatus(data.status);
+        setTrial(data.trial || null);
+        setBtn(0);
+        if (data.status !== 'active') { _catCache = null; setArea('side'); }
         if (data.status === 'active') {
           if (!_catCache) { const r = await iptvAPI.categories(); _catCache = Array.isArray(r.data) ? r.data : []; }
           setCats(_catCache);
@@ -63,7 +71,27 @@ export default function IptvScreen() {
         }
       } catch (e) { if (!_catCache) setStatus('none'); }
     })();
-  }, []);
+  }, [loadKey]);
+
+  // Quando o teste vence, a tela volta sozinha para os planos
+  const trialEnd = trial && trial.expires_at;
+  useEffect(() => {
+    if (status !== 'active' || !trialEnd) return undefined;
+    const t = setTimeout(() => setLoadKey(k => k + 1), Math.max(1000, Date.parse(trialEnd) - Date.now() + 2000));
+    return () => clearTimeout(t);
+  }, [status, trialEnd]);
+  const trialClock = trialEnd ? new Date(trialEnd).toTimeString().slice(0, 5) : '';
+
+  const trialLock = useRef(false);
+  async function startTrial() {
+    if (trialLock.current) return;
+    trialLock.current = true;
+    setTrialBusy(true); setTrialErr('');
+    try { await iptvAPI.startTrial(); setLoadKey(k => k + 1); }
+    catch (e) { setTrialErr((e.response && e.response.data && e.response.data.error) || 'Não foi possível iniciar o teste agora.'); }
+    trialLock.current = false;
+    setTrialBusy(false);
+  }
 
   useEffect(() => {
     if (status !== 'active' || cur.category_id === FAV) return undefined;
@@ -104,10 +132,16 @@ export default function IptvScreen() {
     if (k === KEY.BACK || k === KEY.BACKSPACE || k === 461) { e.preventDefault(); if (s.status === 'active' && s.area === 'grid') setArea('side'); else navigate('/'); return; }
 
     if (s.status === 'none' || s.status === 'pending') {
-      const max = s.status === 'none' ? 1 : 0;
+      const max = s.status === 'none' ? (s.canTry ? 2 : 1) : 0;
       if (k === KEY.LEFT) { e.preventDefault(); setBtn(b => Math.max(0, b - 1)); }
       if (k === KEY.RIGHT) { e.preventDefault(); setBtn(b => Math.min(max, b + 1)); }
-      if (k === KEY.ENTER) { e.preventDefault(); if (s.status === 'none') { navigate(s.btn === 0 ? '/subscription?tab=iptv' : '/'); } else navigate('/'); }
+      if (k === KEY.ENTER) {
+        e.preventDefault();
+        const i = s.canTry ? s.btn - 1 : s.btn;
+        if (s.status !== 'none') navigate('/');
+        else if (i < 0) startTrial();
+        else navigate(i === 0 ? '/subscription?tab=iptv' : '/');
+      }
       return;
     }
     if (s.status !== 'active') return;
@@ -134,9 +168,12 @@ export default function IptvScreen() {
       <div style={{ width: 130, height: 130, borderRadius: 32, background: '#1F1F1F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, marginBottom: 26 }}>📺</div>
       <div style={{ fontSize: 56, fontWeight: 900, marginBottom: 12 }}>Canais ao vivo, 24h</div>
       <div style={{ fontSize: 28, color: '#A3A3A3', maxWidth: 820, lineHeight: 1.5, marginBottom: 44 }}>Esportes, notícias, filmes e infantis no mesmo app. Até 2 telas.</div>
+      {trial && trial.used && <div style={{ fontSize: 24, color: '#A3A3A3', marginBottom: 24 }}>Seu teste grátis de 4 horas acabou. Assine para continuar assistindo.</div>}
+      {trialErr && <div style={{ fontSize: 24, color: '#F87171', marginBottom: 24 }}>{trialErr}</div>}
       <div style={{ display: 'flex', gap: 20 }}>
-        <Btn red label="Ver planos IPTV" focused={btn === 0} onClick={() => navigate('/subscription?tab=iptv')} />
-        <Btn label="Voltar" focused={btn === 1} onClick={() => navigate('/')} />
+        {canTry && <Btn red label={trialBusy ? 'Criando seu acesso…' : 'Testar grátis por ' + trial.hours + ' horas'} focused={btn === 0} onClick={startTrial} />}
+        <Btn red={!canTry} label="Ver planos IPTV" focused={btn === (canTry ? 1 : 0)} onClick={() => navigate('/subscription?tab=iptv')} />
+        <Btn label="Voltar" focused={btn === (canTry ? 2 : 1)} onClick={() => navigate('/')} />
       </div>
     </Center>
   );
@@ -179,7 +216,7 @@ export default function IptvScreen() {
       <div style={{ flex: 1, padding: '40px 50px 30px', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 22 }}>
           <div style={{ fontSize: 52, fontWeight: 900, letterSpacing: -1 }}>{cur.category_name}</div>
-          <div style={{ fontSize: 24, color: '#A3A3A3' }}>{shown.length} canais · botão amarelo favorita</div>
+          <div style={{ fontSize: 24, color: '#A3A3A3' }}>{trialClock ? 'Teste grátis até ' + trialClock + ' · ' : ''}{shown.length} canais · botão amarelo favorita</div>
         </div>
         <div ref={gridRef} style={{ flex: 1, overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(' + COLS + ', 1fr)', gap: 18, alignContent: 'start', padding: '8px 8px 20px' }}>
           {chLoading && <div style={{ gridColumn: '1 / -1', color: '#A3A3A3', fontSize: 26 }}>Carregando canais…</div>}

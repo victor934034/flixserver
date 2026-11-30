@@ -33,6 +33,7 @@ export default function SubscriptionScreen() {
   const [checking,    setChecking]    = useState(false);
   const [trial, setTrial] = useState(null);
   const [trialBusy, setTrialBusy] = useState(false);
+  const [iptv, setIptv] = useState(null);
   const appState = useRef(AppState.currentState);
   const focused = useRef(false);
 
@@ -46,6 +47,11 @@ export default function SubscriptionScreen() {
       };
     }, [])
   );
+
+  // Teste de IPTV: reconsulta sempre que a tela volta a aparecer
+  useFocusEffect(useCallback(() => {
+    api.get('/iptv/status').then(r => setIptv(r.data)).catch(() => {});
+  }, []));
 
   // Check subscription bypass
   useEffect(() => {
@@ -188,6 +194,13 @@ export default function SubscriptionScreen() {
               {trialBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.trialBtnTxt}>Começar teste grátis</Text>}
             </TouchableOpacity>
           </View>
+        )}
+
+        {(iptv?.trial?.available || iptv?.status === 'active') && (
+          <TouchableOpacity accessibilityRole="button" style={styles.tvLink} onPress={() => router.push('/(tabs)/iptv')}>
+            <Ionicons name="play-circle-outline" size={19} color="#4ADE80" />
+            <Text style={styles.tvLinkText}>{iptv.status === 'active' ? 'Assistir IPTV ao vivo' : `Testar IPTV grátis por ${iptv.trial.hours} horas`}</Text>
+          </TouchableOpacity>
         )}
 
         <View style={styles.seg}>

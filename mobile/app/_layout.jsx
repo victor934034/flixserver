@@ -90,6 +90,14 @@ async function registerPushToken() {
 
 const accountRoutes = new Set(['subscription', 'profile-select', 'autorizar-tv']);
 
+// Telas abertas mesmo sem plano do app: o IPTV (o servidor só libera canais para quem
+// tem acesso ou está no teste) e o pagamento.
+function isOpenRoute(segments) {
+  const [first, second] = segments;
+  return accountRoutes.has(first) || first === 'checkout' || String(first || '').startsWith('iptv')
+    || (first === '(tabs)' && second === 'iptv');
+}
+
 async function checkSubscription(user, router, canRedirect) {
   try {
     const { data } = await api.get('/settings');
@@ -128,6 +136,8 @@ function AppGate() {
   const screen = segments[0];
   const screenRef = useRef(screen);
   screenRef.current = screen;
+  const segmentsRef = useRef(segments);
+  segmentsRef.current = segments;
   const router = useRouter();
   const navState = useRootNavigationState();
   const checkedRef = useRef(false);
@@ -197,8 +207,8 @@ function AppGate() {
 
     if (inAuth) { router.replace('/(tabs)'); return; }
 
-    if (!accountRoutes.has(screen)) {
-      checkSubscription(user, router, () => screenRef.current === screen);
+    if (!isOpenRoute(segmentsRef.current)) {
+      checkSubscription(user, router, () => screenRef.current === screen && !isOpenRoute(segmentsRef.current));
     }
   }, [token, loading, segments, navState?.key]);
 
@@ -206,8 +216,8 @@ function AppGate() {
     if (!token || loading) return;
     const sub = AppState.addEventListener('change', (nextState) => {
       if (appStateRef.current.match(/inactive|background/) && nextState === 'active') {
-        if (!accountRoutes.has(screen)) {
-          checkSubscription(user, router, () => screenRef.current === screen);
+        if (!isOpenRoute(segmentsRef.current)) {
+          checkSubscription(user, router, () => screenRef.current === screen && !isOpenRoute(segmentsRef.current));
         }
       }
       appStateRef.current = nextState;
@@ -220,7 +230,7 @@ function AppGate() {
     const inAuth = segments[0] === '(auth)';
     // Offline nao manda pra selecao de perfil (ela precisa do servidor)
     if (!isOnline) return;
-    if (!inAuth && !accountRoutes.has(screen) && !activeProfile) {
+    if (!inAuth && !isOpenRoute(segmentsRef.current) && !activeProfile) {
       router.replace('/profile-select');
     }
   }, [token, loading, segments, navState?.key, activeProfile, isOnline]);

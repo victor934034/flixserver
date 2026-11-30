@@ -69,6 +69,10 @@ export default function IptvScreen({ navigation }) {
   const [loadingCh, setLoadingCh] = useState(false);
   const [favs, setFavs] = useState([]);
   const [opening, setOpening] = useState(null);
+  const [trial, setTrial] = useState(null);
+  const [trialBusy, setTrialBusy] = useState(false);
+  const [trialErr, setTrialErr] = useState('');
+  const [loadKey, setLoadKey] = useState(0);
 
   useEffect(() => { AsyncStorage.getItem('iptv_favs').then(v => { try { setFavs(JSON.parse(v || '[]')); } catch {} }); }, []);
 
@@ -78,6 +82,8 @@ export default function IptvScreen({ navigation }) {
         const { data } = await api.get('/iptv/status');
         _statusCache = data.status;
         setStatus(data.status);
+        setTrial(data.trial || null);
+        if (data.status !== 'active') _catCache = null;
         if (data.status === 'active') {
           if (!_catCache) { const res = await api.get('/iptv/categories'); _catCache = Array.isArray(res.data) ? res.data : []; }
           setCats(_catCache);
@@ -85,7 +91,22 @@ export default function IptvScreen({ navigation }) {
         }
       } catch { if (!_catCache) setStatus('none'); }
     })();
-  }, []);
+  }, [loadKey]);
+
+  // Quando o teste vence, a tela volta sozinha para os planos
+  useEffect(() => {
+    if (status !== 'active' || !trial?.expires_at) return undefined;
+    const t = setTimeout(() => setLoadKey(k => k + 1), Math.max(1000, Date.parse(trial.expires_at) - Date.now() + 2000));
+    return () => clearTimeout(t);
+  }, [status, trial?.expires_at]);
+
+  const startTrial = async () => {
+    if (trialBusy) return;
+    setTrialBusy(true); setTrialErr('');
+    try { await api.post('/iptv/trial'); setLoadKey(k => k + 1); }
+    catch (e) { setTrialErr(e.response?.data?.error || 'Não foi possível iniciar o teste agora.'); }
+    setTrialBusy(false);
+  };
 
   useEffect(() => {
     if (!catId || catId === FAV) return;
@@ -130,8 +151,11 @@ export default function IptvScreen({ navigation }) {
       <View style={s.tile}><Ionicons name="tv-outline" size={r(64)} color={ACCENT} /></View>
       <Text style={s.bigTitle}>Canais ao vivo, 24h</Text>
       <Text style={s.sub}>Esportes, notícias, filmes e infantis no mesmo app. Até 2 telas.</Text>
+      {trial?.used ? <Text style={s.sub}>Seu teste grátis de 4 horas acabou. Assine para continuar assistindo.</Text> : null}
+      {trialErr ? <Text style={[s.sub, { color: '#F87171' }]}>{trialErr}</Text> : null}
       <View style={s.row}>
-        <Btn red preferred label="Ver planos IPTV" onPress={() => navigation.navigate('Subscription', { tab: 'iptv' })} />
+        {trial?.available ? <Btn red preferred label={trialBusy ? 'Criando seu acesso…' : `Testar grátis por ${trial.hours} horas`} onPress={startTrial} /> : null}
+        <Btn red={!trial?.available} preferred={!trial?.available} label="Ver planos IPTV" onPress={() => navigation.navigate('Subscription', { tab: 'iptv' })} />
         <Btn label="Voltar" onPress={goBack} />
       </View>
     </View>
@@ -164,7 +188,7 @@ export default function IptvScreen({ navigation }) {
       <View style={s.main}>
         <View style={s.head}>
           <Text style={s.h1}>{cur ? cur.category_name : ''}</Text>
-          <Text style={s.hint}>{loadingCh ? 'Carregando…' : `${shown.length} canais · segure OK para favoritar`}</Text>
+          <Text style={s.hint}>{trial?.expires_at ? `Teste grátis até ${new Date(trial.expires_at).toTimeString().slice(0, 5)} · ` : ''}{loadingCh ? 'Carregando…' : `${shown.length} canais · segure OK para favoritar`}</Text>
         </View>
         {!loadingCh && shown.length === 0 ? (
           <Text style={s.empty}>{catId === FAV ? 'Nenhum favorito ainda. Segure OK em um canal.' : 'Nenhum canal nesta categoria.'}</Text>

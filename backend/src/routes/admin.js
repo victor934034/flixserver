@@ -1607,6 +1607,9 @@ router.patch('/iptv/orders/:id/activate', async (req, res) => {
       .single();
     if (error) throw error;
 
+    // Quem ganhou acesso pago deixa de ter a validade controlada pelo teste
+    if (order?.user_id) await require('../services/iptvTrial').markConverted(order.user_id);
+
     // Salva data de expiração IPTV no usuário e manda push
     if (order?.plan_id && order?.user_id) {
       const { data: plan } = await supabase
@@ -1685,6 +1688,7 @@ router.post('/iptv', async (req, res) => {
       }
       throw error;
     }
+    await require('../services/iptvTrial').markConverted(user_id);
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -2558,7 +2562,7 @@ router.post('/iptv/orders/:id/activate-with-credentials', async (req, res) => {
     const { data: order, error: oErr } = await supabase.from('iptv_orders').select('user_id').eq('id', req.params.id).single();
     if (oErr || !order) return res.status(404).json({ error: 'Pedido não encontrado' });
     const { error: cErr } = await supabase.from('iptv_credentials')
-      .upsert({ user_id: order.user_id, xc_username, xc_password, active: true, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      .upsert({ user_id: order.user_id, xc_username, xc_password, active: true, notes: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     if (cErr) throw cErr;
     // reaproveita a rota de ativação (expiração + push)
     req.url = '/iptv/orders/' + req.params.id + '/activate';
@@ -2584,7 +2588,24 @@ router.get('/sigma/status', async (req, res) => {
   const sigma = require('../services/sigma');
   const out = { configured: sigma.configured(), auto: sigma.autoEnabled() };
   if (!out.configured) return res.json({ ...out, message: 'Defina SIGMA_API_TOKEN no servidor.' });
-  try { const me = await sigma.me(); res.json({ ...out, ok: true, username: me.username, credits: me.creditsBalance, integration: me.integrationStatus }); }
+  try {
+    const me = await sigma.me();
+    // Diagnóstico: pacote que o teste vai usar e planos sem pacote correspondente no painel
+    let check = {};
+    try {
+      const { pickTrialPackage } = require('../services/iptvTrial');
+      const { matchPackage } = require('../services/iptvProvision');
+      const packages = await sigma.listPackages();
+      const { data: plans } = await supabase.from('iptv_plans').select('name, sigma_package_id').eq('is_active', true);
+      const { error: tableError } = await supabase.from('iptv_trials').select('id').limit(1);
+      check = {
+        trial_package: pickTrialPackage(packages)?.name || null,
+        trial_table: !tableError,
+        unmatched_plans: (plans || []).filter(p => !p.sigma_package_id && !matchPackage(p, packages)).map(p => p.name),
+      };
+    } catch (e) { check = { check_error: e.message }; }
+    res.json({ ...out, ok: true, username: me.username, credits: me.creditsBalance, integration: me.integrationStatus, ...check });
+  }
   catch (e) { res.json({ ...out, ok: false, message: e.message }); }
 });
 router.get('/sigma/packages', async (req, res) => {

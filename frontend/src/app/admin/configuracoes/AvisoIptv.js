@@ -28,11 +28,12 @@ export default function AvisoIptv({ initialPublication }) {
       <h2 className={styles.sectionTitle}>Aviso de IPTV no app</h2>
       <p style={{ marginTop: 12 }}><strong>IPTV a partir de R$ 11,90 por mês</strong></p>
       <p>O IPTV é a única opção paga do app. Os filmes continuam gratuitos.</p>
+      <p>🎁 Teste grátis por 4 horas, uma vez por pessoa. <small style={{ color: 'var(--text-muted)' }}>(aparece só para quem ainda pode testar, com o botão “Testar grátis”)</small></p>
       <p role="status" style={{ marginTop: 12, color: 'var(--text-muted)' }}>
         {saving ? 'Salvando...' : active ? 'Publicado' : 'Fora do ar'}
       </p>
       <p style={{ color: 'var(--text-muted)' }}>
-        A janela aparece na tela Início. Ao republicar, quem já fechou o aviso poderá vê-lo outra vez.
+        A janela aparece na tela Início, só para quem não tem IPTV. Ao republicar, quem já fechou o aviso poderá vê-lo outra vez.
       </p>
       {error && <p role="alert" className={styles.error}>Não foi possível salvar o aviso. Tente novamente.</p>}
       <div className={styles.formActions} style={{ flexWrap: 'wrap' }}>

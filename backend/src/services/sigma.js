@@ -2,13 +2,13 @@
 // Variáveis de ambiente:
 //   SIGMA_API_TOKEN  token da API de revenda (criado na página "Reseller API" do painel)
 //   SIGMA_API_URL    opcional; padrão https://painel.onexx.sbs/api/reseller-api/v1
-//   SIGMA_AUTO       "true" liga a criação/renovação automática ao receber o pagamento.
-//                    Enquanto não for "true", todo pedido IPTV fica pendente para ativação manual.
+//   SIGMA_AUTO       criação/renovação automática ao receber o pagamento. Ligada sempre que
+//                    houver token; use "false" para voltar à ativação manual.
 const axios = require('axios');
 
 const base = () => String(process.env.SIGMA_API_URL || 'https://painel.onexx.sbs/api/reseller-api/v1').replace(/\/$/, '');
 const configured = () => !!process.env.SIGMA_API_TOKEN;
-const autoEnabled = () => configured() && String(process.env.SIGMA_AUTO || '').toLowerCase() === 'true';
+const autoEnabled = () => configured() && String(process.env.SIGMA_AUTO || '').trim().toLowerCase() !== 'false';
 
 async function call(method, path, { params, data } = {}) {
   if (!configured()) { const e = new Error('SIGMA_API_TOKEN não configurado'); e.status = 503; throw e; }

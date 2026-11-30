@@ -5,6 +5,13 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
+    version: '1.5.0',
+    items: [
+      '📺 Teste o IPTV grátis por 4 horas: abra o IPTV e toque em “Testar grátis”. Vale uma vez por pessoa.',
+      'O IPTV agora é liberado automaticamente depois do pagamento.',
+    ],
+  },
+  {
     version: '1.4.1',
     items: [
       'Continuar assistindo: cada série aparece uma vez só, no último episódio que você assistiu.',

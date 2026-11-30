@@ -96,6 +96,15 @@ function PlansTab() {
           : !sigma.configured ? <p style={{ color: '#aaa', fontSize: 13, margin: 0 }}>API <b>não conectada</b>. Quando o token estiver liberado, defina <code>SIGMA_API_TOKEN</code> no servidor — enquanto isso os pedidos chegam aqui e você cria o usuário no painel manualmente.</p>
           : sigma.ok ? <p style={{ color: '#4caf50', fontSize: 13, margin: 0 }}>Conectado como <b>{sigma.username}</b> · créditos: <b>{sigma.credits}</b> · ativação automática: <b>{sigma.auto ? 'LIGADA' : 'desligada (SIGMA_AUTO)'}</b></p>
           : <p style={{ color: '#f44336', fontSize: 13, margin: 0 }}>Falha ao conectar: {sigma.message}</p>}
+        {sigma?.ok && (
+          <p style={{ color: '#aaa', fontSize: 13, margin: '10px 0 0' }}>
+            {sigma.check_error ? `Não foi possível ler os pacotes: ${sigma.check_error}` : <>
+              Teste de 4h: {!sigma.trial_table ? <b style={{ color: '#f44336' }}>falta rodar o SQL 20261130_iptv_trial no Supabase</b>
+                : sigma.trial_package ? <b>pacote “{sigma.trial_package}”</b> : <b style={{ color: '#f44336' }}>nenhum pacote de teste sem adulto no painel</b>}
+              {sigma.unmatched_plans?.length > 0 && <><br /><span style={{ color: '#f44336' }}>Planos sem pacote (ligue abaixo em Editar): {sigma.unmatched_plans.join(' · ')}</span></>}
+            </>}
+          </p>
+        )}
       </div>
 
       <div style={s.card}>
@@ -133,7 +142,7 @@ function PlansTab() {
             const sel = pk.packages.find(x => String(x.id) === e.target.value);
             setForm(p => ({ ...p, sigma_package_id: e.target.value, sigma_server_id: sel ? sel.server_id : '', max_streams: sel ? sel.connections : p.max_streams }));
           }}>
-            <option value="">— sem vínculo (ativação manual) —</option>
+            <option value="">— automático (pacote com o mesmo nome) —</option>
             {pk.packages.map(x => <option key={x.id} value={x.id}>{x.name} · {x.connections} conexão(ões) · {x.credits} crédito(s)</option>)}
           </select>
         ) : (
@@ -159,7 +168,7 @@ function PlansTab() {
                 </div>
                 <span style={{ color: '#c91c2c', fontWeight: 700, marginRight: 14 }}>R$ {Number(p.price).toFixed(2).replace('.', ',')}</span>
                 <span style={{ color: '#555', fontSize: 13 }}>{p.duration_months} {p.duration_months === 1 ? 'mês' : 'meses'} · {p.max_streams || 1} tela(s){p.is_adult ? ' · 18+' : ''}</span>
-                <span style={{ marginLeft: 10, fontSize: 11, color: p.sigma_package_id ? '#4caf50' : '#777' }}>{p.sigma_package_id ? '● ligado ao painel' : '○ ativação manual'}</span>
+                <span style={{ marginLeft: 10, fontSize: 11, color: p.sigma_package_id ? '#4caf50' : '#777' }}>{p.sigma_package_id ? '● ligado ao painel' : '○ vínculo pelo nome do pacote'}</span>
                 {p.description && <span style={{ color: '#444', fontSize: 12, marginLeft: 10 }}>— {p.description}</span>}
               </div>
               <div style={{ display: 'flex', gap: 8 }}>

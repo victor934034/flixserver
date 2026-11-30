@@ -23,11 +23,15 @@ export default function IptvPage() {
   const [search, setSearch] = useState('');
   const [favs, setFavs] = useState([]);
   const [opening, setOpening] = useState(null);
+  const [trial, setTrial] = useState(null);
+  const [trialBusy, setTrialBusy] = useState(false);
+  const [trialErr, setTrialErr] = useState('');
   const cache = useMemo(() => ({}), []);
 
   const checkStatus = useCallback(() => {
     api.get('/iptv/status').then(r => {
       setStatus(r.data.status);
+      setTrial(r.data.trial || null);
       if (r.data.status === 'pending') setPending(r.data);
       if (r.data.status === 'active') {
         api.get('/iptv/categories').then(c => { const l = Array.isArray(c.data) ? c.data : []; setCats(l); if (l.length) setCatId(x => x || l[0].category_id); }).catch(() => {});
@@ -46,6 +50,20 @@ export default function IptvPage() {
     const t = setInterval(checkStatus, 30000);
     return () => clearInterval(t);
   }, [status, checkStatus]);
+
+  // Quando o teste vence, a tela volta sozinha para os planos
+  useEffect(() => {
+    if (status !== 'active' || !trial?.expires_at) return undefined;
+    const t = setTimeout(checkStatus, Math.max(1000, Date.parse(trial.expires_at) - Date.now() + 2000));
+    return () => clearTimeout(t);
+  }, [status, trial?.expires_at, checkStatus]);
+
+  async function startTrial() {
+    setTrialBusy(true); setTrialErr('');
+    try { await api.post('/iptv/trial'); checkStatus(); }
+    catch (e) { setTrialErr(e.response?.data?.error || 'Não foi possível iniciar o teste agora.'); }
+    setTrialBusy(false);
+  }
 
   useEffect(() => {
     if (!catId || catId === FAV) return;
@@ -87,6 +105,9 @@ export default function IptvPage() {
             <div className={s.tile}>📺</div>
             <h1>Canais ao vivo, 24h</h1>
             <p>Esportes, notícias, filmes e infantis no mesmo app. Até 2 telas.</p>
+            {trial?.available && <button className={s.btn} onClick={startTrial} disabled={trialBusy}>{trialBusy ? 'Criando seu acesso…' : `Testar grátis por ${trial.hours} horas`}</button>}
+            {trial?.used && <p>Seu teste grátis de 4 horas acabou. Assine para continuar assistindo.</p>}
+            {trialErr && <p role="alert">{trialErr}</p>}
             <Link href="/iptv/planos" className={s.btn}>Ver planos IPTV</Link>
           </div>
         )}
@@ -109,7 +130,8 @@ export default function IptvPage() {
           <>
             <div className={s.head}>
               <h1>Ao vivo</h1>
-              <span className={s.badge}>IPTV ativo</span>
+              <span className={s.badge}>{trial?.expires_at ? `Teste grátis até ${new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'IPTV ativo'}</span>
+              {trial?.expires_at && <Link href="/iptv/planos">Assinar</Link>}
               <div className={s.searchBox}><span>⌕</span><input placeholder="Buscar canal ou programa" value={search} onChange={e => setSearch(e.target.value)} /></div>
             </div>
             <div className={s.layout}>

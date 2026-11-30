@@ -102,6 +102,7 @@ export const recommendationsAPI = {
 // ── IPTV ──────────────────────────────────────────────────────────────────────
 export const iptvAPI = {
   status:     ()      => api.get('/api/iptv/status'),
+  startTrial: ()      => api.post('/api/iptv/trial'),
   categories: ()      => api.get('/api/iptv/categories'),
   streams:    (catId) => api.get('/api/iptv/streams', { params: { category_id: catId } }),
   streamUrl:  (id)    => api.get('/api/iptv/stream-url/' + id),

@@ -5,8 +5,10 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 
 // Novidades mostradas na primeira abertura de cada versão.
 // A CADA versão com mudança para o usuário, troque VERSION e ITEMS.
-export const VERSION = '1.4.1';
+export const VERSION = '1.5.0';
 const ITEMS = [
+  'Teste o IPTV grátis por 4 horas: abra o IPTV e toque em “Testar grátis”. Vale uma vez por pessoa.',
+  'O IPTV agora é liberado automaticamente depois do pagamento.',
   'Continuar assistindo: cada série aparece uma vez só, no último episódio que você assistiu.',
   'Passar de episódio ficou mais estável, e a série continua no Continuar assistindo.',
   'Vídeo travado carregando ou sem imagem: o player tenta se recuperar sozinho.',
@@ -20,8 +22,6 @@ const ITEMS = [
   'Marque como já assistido, e no Assistir juntos agora dá para entrar com o código.',
   'Surpreenda-me: botão no topo do Início sorteia um filme pelo gênero.',
   'Top 10 da semana e aviso quando um título que você pediu chega.',
-  'Continuar assistindo: abra o título e escolha "Tirar do Continuar assistindo".',
-  'Assistir juntos corrigido: a sala volta a conectar.',
 ];
 const SEEN_KEY = 'lastSeenChangelogVersion';
 

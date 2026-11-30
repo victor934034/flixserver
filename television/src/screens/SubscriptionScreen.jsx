@@ -129,6 +129,8 @@ export default function SubscriptionScreen({ navigation, route }) {
   const [trial,       setTrial]       = useState(null);
   const [trialBusy,   setTrialBusy]   = useState(false);
   const [trialFoc,    setTrialFoc]    = useState(false);
+  const [iptv,        setIptv]        = useState(null);
+  const [iptvFoc,     setIptvFoc]     = useState(false);
   const [sel,         setSel]         = useState({ tab: initialTab, period: null });
 
   useEffect(() => {
@@ -141,6 +143,12 @@ export default function SubscriptionScreen({ navigation, route }) {
       setBasicPlans(basic.filter(p => !p.includes_iptv));
       setIptvPlans(iptv.length > 0 ? iptv : basic.filter(p => p.includes_iptv));
     }).finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    const load = () => api.get('/iptv/status').then(r => setIptv(r.data)).catch(() => {});
+    load();
+    return navigation.addListener('focus', load);
   }, []);
 
   useEffect(() => {
@@ -273,6 +281,19 @@ export default function SubscriptionScreen({ navigation, route }) {
             <Text style={s.trialSub}>Sem cartão. Cancele quando quiser.</Text>
           </View>
           <View style={s.trialBtn}>{trialBusy ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.trialBtnTxt}>Começar</Text>}</View>
+        </TVPressable>
+      )}
+
+      {(iptv?.trial?.available || iptv?.status === 'active') && (
+        <TVPressable
+          onFocus={() => setIptvFoc(true)} onBlur={() => setIptvFoc(false)} onPress={() => navigation.navigate('Iptv')}
+          style={[s.trialBox, iptvFoc && s.trialBoxFoc]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={s.trialTitle}>{iptv.status === 'active' ? 'IPTV ao vivo liberado' : `Teste o IPTV grátis por ${iptv.trial.hours} horas`}</Text>
+            <Text style={s.trialSub}>Canais ao vivo na sua TV.</Text>
+          </View>
+          <View style={s.trialBtn}><Text style={s.trialBtnTxt}>{iptv.status === 'active' ? 'Assistir' : 'Testar'}</Text></View>
         </TVPressable>
       )}
 

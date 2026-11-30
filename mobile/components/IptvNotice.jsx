@@ -12,6 +12,7 @@ export default function IptvNotice() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [publication, setPublication] = useState('');
+  const [trialHours, setTrialHours] = useState(0); // > 0 quando a pessoa ainda pode testar
   const dismissed = useRef('');
 
   useFocusEffect(useCallback(() => {
@@ -21,14 +22,19 @@ export default function IptvNotice() {
       request = new AbortController();
       const { signal } = request;
       try {
-        const [{ data }, seen] = await Promise.all([
+        const [{ data }, seen, iptv] = await Promise.all([
           api.get('/settings', { signal }),
           AsyncStorage.getItem(SEEN_KEY).catch(() => null),
+          api.get('/iptv/status', { signal }).then(r => r.data).catch(() => null),
         ]);
         if (signal.aborted) return;
 
         const id = data?.iptv_notice_publication;
-        const show = typeof id === 'string' && id !== seen && id !== dismissed.current;
+        // Quem já tem IPTV (ativo, em teste ou pago aguardando ativação) não vê o anúncio.
+        // Sem resposta do status não mostra: a próxima abertura confere de novo.
+        const hasNoIptv = iptv?.status === 'none';
+        const show = hasNoIptv && typeof id === 'string' && id !== seen && id !== dismissed.current;
+        setTrialHours(iptv?.trial?.available ? iptv.trial.hours : 0);
         setPublication(show ? id : '');
       } catch {}
     }
@@ -71,8 +77,20 @@ export default function IptvNotice() {
             <Text style={styles.message}>
               O IPTV é a única opção paga do app. Os filmes continuam gratuitos.
             </Text>
+            {trialHours > 0 && (
+              <>
+                <Text style={styles.trial}>🎁 Teste grátis por {trialHours} horas, uma vez por pessoa.</Text>
+                <TouchableOpacity
+                  style={styles.primary}
+                  accessibilityRole="button"
+                  onPress={() => { if (dismiss()) router.push('/(tabs)/iptv'); }}
+                >
+                  <Text style={styles.primaryText}>Testar grátis por {trialHours} horas</Text>
+                </TouchableOpacity>
+              </>
+            )}
             <TouchableOpacity
-              style={styles.primary}
+              style={trialHours > 0 ? styles.outline : styles.primary}
               accessibilityRole="button"
               onPress={() => { if (dismiss()) router.push('/iptv-plans'); }}
             >
@@ -107,6 +125,8 @@ const styles = StyleSheet.create({
   message: { color: '#ded6d8', fontSize: 15, marginTop: 12, textAlign: 'center' },
   primary: { alignSelf: 'stretch', marginTop: 24, padding: 14, borderRadius: 12, backgroundColor: '#bb1024' },
   primaryText: { color: '#fff', fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  trial: { color: '#4ADE80', fontSize: 16, fontWeight: '700', marginTop: 14, textAlign: 'center' },
+  outline: { alignSelf: 'stretch', marginTop: 10, padding: 13, borderRadius: 12, borderWidth: 1, borderColor: '#bb1024' },
   secondary: { alignSelf: 'stretch', marginTop: 4, padding: 14 },
   secondaryText: { color: '#ded6d8', fontSize: 15, fontWeight: '600', textAlign: 'center' },
 });

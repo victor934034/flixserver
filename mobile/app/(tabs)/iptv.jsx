@@ -43,6 +43,10 @@ export default function IptvScreen() {
   const [search,      setSearch]      = useState('');
   const [refreshing,  setRefreshing]  = useState(false);
 
+  const [trial, setTrial] = useState(null);
+  const [trialBusy, setTrialBusy] = useState(false);
+  const [trialErr, setTrialErr] = useState('');
+
   const appStateRef = useRef(AppState.currentState);
   const statusRef   = useRef(status);
   useEffect(() => { statusRef.current = status; }, [status]);
@@ -62,6 +66,7 @@ export default function IptvScreen() {
   const checkStatus = useCallback(async () => {
     try {
       const { data } = await api.get('/iptv/status');
+      setTrial(data.trial || null);
       if (data.status === 'active' && statusRef.current !== 'active') {
         _memCache = null;
         setStatus('loading');
@@ -89,6 +94,7 @@ export default function IptvScreen() {
         try {
           const { data } = await api.get('/iptv/status');
           if (cancelled) return;
+          setTrial(data.trial || null);
           if (data.status !== 'active') {
             _memCache = null;
             await AsyncStorage.removeItem(CACHE_KEY);
@@ -114,6 +120,7 @@ export default function IptvScreen() {
       try {
         const { data } = await api.get('/iptv/status');
         if (cancelled) return;
+        setTrial(data.trial || null);
         if (data.status === 'active') {
           setStatus('active');
           fetchCategories(false);
@@ -159,6 +166,20 @@ export default function IptvScreen() {
     setCategories([]);
     setLoadKey(k => k + 1);
   }, []);
+
+  // Quando o teste vence, a tela volta sozinha para os planos
+  useEffect(() => {
+    if (status !== 'active' || !trial?.expires_at) return;
+    const t = setTimeout(checkStatus, Math.max(1000, Date.parse(trial.expires_at) - Date.now() + 2000));
+    return () => clearTimeout(t);
+  }, [status, trial?.expires_at, checkStatus]);
+
+  const startTrial = async () => {
+    setTrialBusy(true); setTrialErr('');
+    try { await api.post('/iptv/trial'); reload(); }
+    catch (e) { setTrialErr(e.response?.data?.error || 'Não foi possível iniciar o teste agora.'); }
+    setTrialBusy(false);
+  };
 
   // Ao vivo: canais por categoria, favoritos e busca
   const [catId, setCatId] = useState(null);
@@ -222,7 +243,14 @@ export default function IptvScreen() {
         <Text style={styles.stateTitle}>Canais ao vivo, 24h</Text>
         <Text style={styles.sub}>Esportes, notícias, filmes e infantis no mesmo app. Até 2 telas.</Text>
       </View>
-      <TouchableOpacity style={styles.bigBtn} onPress={() => router.push('/iptv-plans')} activeOpacity={0.9}>
+      {trial?.used ? <Text style={[styles.sub, { color: '#A3A3A3', marginBottom: 12 }]}>Seu teste grátis de 4 horas acabou. Assine para continuar assistindo.</Text> : null}
+      {trialErr ? <Text style={[styles.sub, { color: '#F87171', marginBottom: 12 }]}>{trialErr}</Text> : null}
+      {trial?.available ? (
+        <TouchableOpacity style={styles.bigBtn} onPress={startTrial} disabled={trialBusy} activeOpacity={0.9}>
+          {trialBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.bigBtnTxt}>Testar grátis por {trial.hours} horas</Text>}
+        </TouchableOpacity>
+      ) : null}
+      <TouchableOpacity style={trial?.available ? styles.ghostBtn : styles.bigBtn} onPress={() => router.push('/iptv-plans')} activeOpacity={0.9}>
         <Text style={styles.bigBtnTxt}>Ver planos IPTV</Text>
       </TouchableOpacity>
     </View>
@@ -251,7 +279,11 @@ export default function IptvScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.liveHead}>
         <Text style={styles.liveH1}>Ao vivo</Text>
-        <View style={styles.activeBadge}><Text style={styles.activeTxt}>IPTV ativo</Text></View>
+        {trial?.expires_at ? (
+          <TouchableOpacity style={styles.activeBadge} onPress={() => router.push('/iptv-plans')}>
+            <Text style={styles.activeTxt}>Teste até {new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · Assinar</Text>
+          </TouchableOpacity>
+        ) : <View style={styles.activeBadge}><Text style={styles.activeTxt}>IPTV ativo</Text></View>}
       </View>
 
       <View style={styles.searchBox}>

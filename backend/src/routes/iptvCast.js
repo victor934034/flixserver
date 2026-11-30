@@ -83,6 +83,7 @@ router.get('/:streamId.m3u8', async (req, res) => {
   try {
     const { data: cred } = await supabase.from('iptv_credentials').select('xc_username, xc_password, active').eq('user_id', t.u).single();
     if (!cred || !cred.active) return res.sendStatus(403);
+    if (!(await require('../services/iptvTrial').expireIfOver(t.u, cred)).active) return res.sendStatus(403);
     let lastErr;
     for (const server of servers()) {
       const up = `${server}/live/${encodeURIComponent(cred.xc_username)}/${encodeURIComponent(cred.xc_password)}/${encodeURIComponent(req.params.streamId)}.m3u8`;

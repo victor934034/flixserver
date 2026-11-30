@@ -38,7 +38,12 @@ export default function SubscriptionScreen() {
 
   const [trial, setTrial] = useState(null);
   const [trialBusy, setTrialBusy] = useState(false);
-  const off = trial && trial.available ? 1 : 0;
+  const [iptv, setIptv] = useState(null);
+  useEffect(() => { api.get('/api/iptv/status').then(r => setIptv(r.data)).catch(() => {}); }, []);
+  const iptvOpen = !!(iptv && (iptv.status === 'active' || (iptv.trial && iptv.trial.available)));
+  // botões extras ao lado de "Pagar": teste do app e/ou IPTV
+  const extras = [trial && trial.available ? 'app' : null, iptvOpen ? 'iptv' : null].filter(Boolean);
+  const off = extras.length;
   const [selIdx, setSelIdx] = useState(0);
   const [period, setPeriod] = useState(null);
   const st = useRef({});
@@ -86,26 +91,28 @@ export default function SubscriptionScreen() {
   const chipFocus = focused >= 2 && focused < base ? focused - 2 : -1;
   const planFocus = focused >= base && focused < plans.length + base ? focused - base : -1;
   const payFocus = focused === plans.length + base;
-  const trialFocus = off === 1 && focused === plans.length + base + 1;
+  const extraFocus = key => extras.indexOf(key) >= 0 && focused === plans.length + base + 1 + extras.indexOf(key);
+  const trialFocus = extraFocus('app');
   const logoutFocused = focused === plans.length + base + 1 + off;
   const selPlan = plans[Math.min(selIdx, Math.max(0, plans.length - 1))];
 
-  st.current = { tab, plans, focused, total, subscribing, loading, off, qrUrl, selIdx, P, periods, curPeriod };
+  st.current = { tab, plans, focused, total, subscribing, loading, off, qrUrl, selIdx, P, periods, curPeriod, extras };
 
   useKeyDown(e => {
-    const { tab, plans, focused, total, subscribing, loading, off, qrUrl: qr0, P, periods, curPeriod } = st.current;
+    const { tab, plans, focused, total, subscribing, loading, off, qrUrl: qr0, P, periods, curPeriod, extras } = st.current;
     if (loading || subscribing) return;
     const k = e.keyCode;
     if (qr0) { if (k === KEY.ENTER || k === KEY.BACK || k === KEY.BACKSPACE || k === 461) { e.preventDefault(); setQrUrl(''); setStatus(''); } return; }
 
     const n = plans.length;
     const base = 2 + P;
-    const pay = n + base, tri = pay + 1, out = pay + 1 + off;
+    const pay = n + base, out = pay + 1 + off;
+    const inExtras = focused > pay && focused < out;
     const selFocus = base + Math.max(0, Math.min(st.current.selIdx, n - 1));
     const pi = Math.max(0, periods.indexOf(curPeriod));
     if (k === KEY.UP) {
       e.preventDefault();
-      if (focused === pay || focused === tri) setFocused(n > 0 ? selFocus : (P > 0 ? 2 + pi : 0));
+      if (focused === pay || inExtras) setFocused(n > 0 ? selFocus : (P > 0 ? 2 + pi : 0));
       else if (focused === out) setFocused(pay);
       else if (focused >= base && focused < pay) setFocused(P > 0 ? 2 + pi : (tab === 0 ? 0 : 1));
       else if (focused >= 2 && focused < base) setFocused(tab === 0 ? 0 : 1);
@@ -115,19 +122,19 @@ export default function SubscriptionScreen() {
       if (focused < 2) setFocused(P > 0 ? 2 + pi : (n > 0 ? selFocus : out));
       else if (focused < base) setFocused(n > 0 ? selFocus : out);
       else if (focused < pay) setFocused(pay);
-      else if (focused === pay || focused === tri) setFocused(out);
+      else if (focused === pay || inExtras) setFocused(out);
     } else if (k === KEY.LEFT) {
       e.preventDefault();
       if (focused < 2) { if (tab > 0) { setTab(t => t - 1); setFocused(0); } }
       else if (focused < base) { const i = Math.max(0, focused - 3); setPeriod(periods[i]); setFocused(2 + i); }
       else if (focused >= base && focused < pay) setFocused(f => Math.max(base, f - 1));
-      else if (focused === tri) setFocused(pay);
+      else if (inExtras) setFocused(focused - 1);
     } else if (k === KEY.RIGHT) {
       e.preventDefault();
       if (focused < 2) { if (tab < TABS.length - 1) { setTab(t => t + 1); setFocused(1); } }
       else if (focused < base) { const i = Math.min(P - 1, focused - 1); setPeriod(periods[i]); setFocused(2 + i); }
       else if (focused >= base && focused < pay) setFocused(f => Math.min(pay - 1, f + 1));
-      else if (focused === pay && off === 1) setFocused(tri);
+      else if (focused >= pay && focused < out - 1) setFocused(focused + 1);
     } else if (k === KEY.ENTER) {
       e.preventDefault();
       if (focused === 0) { setTab(0); }
@@ -135,7 +142,7 @@ export default function SubscriptionScreen() {
       else if (focused < base) { setPeriod(periods[focused - 2]); }
       else if (focused < pay) { setSelIdx(focused - base); setFocused(pay); }
       else if (focused === pay) { const plan = plans[Math.min(st.current.selIdx, n - 1)]; if (plan) handleSubscribe(plan); }
-      else if (off === 1 && focused === tri) { startTrial(); }
+      else if (inExtras) { if (extras[focused - pay - 1] === 'iptv') navigate('/iptv'); else startTrial(); }
       else { logout(); }
     } else if (k === KEY.BACK) {
       e.preventDefault();
@@ -336,8 +343,9 @@ export default function SubscriptionScreen() {
       {!loading && plans.length > 0 && (
         <div style={{ alignSelf: 'stretch', padding: '10px 70px 0', display: 'flex', alignItems: 'center', gap: 20 }}>
           <div onClick={() => selPlan && handleSubscribe(selPlan)} style={{ background: ACCENT, padding: '18px 32px', borderRadius: 12, fontSize: 24, fontWeight: 800, cursor: 'pointer', border: '3px solid ' + (payFocus ? '#fff' : ACCENT), transform: payFocus ? 'scale(1.06)' : 'none', transition: 'transform 0.2s' }}>📱 Pagar pelo celular{selPlan ? ' · ' + titleOf(selPlan) + ' · ' + (monthsOf(selPlan) === 1 ? '1 mês' : monthsOf(selPlan) + ' meses') : ''}</div>
-          {off === 1 && <div onClick={startTrial} style={{ background: '#1F1F1F', padding: '18px 32px', borderRadius: 12, fontSize: 24, fontWeight: 800, cursor: 'pointer', border: '3px solid ' + (trialFocus ? '#fff' : 'transparent'), transform: trialFocus ? 'scale(1.06)' : 'none', transition: 'transform 0.2s' }}>Começar teste grátis · {trial.days} dias</div>}
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: 22, fontSize: 20, color: '#A3A3A3', alignItems: 'center' }}>
+          {iptvOpen && <div onClick={() => navigate('/iptv')} style={{ order: 1, background: '#14532D', padding: '18px 32px', borderRadius: 12, fontSize: 24, fontWeight: 800, cursor: 'pointer', border: '3px solid ' + (extraFocus('iptv') ? '#fff' : 'transparent'), transform: extraFocus('iptv') ? 'scale(1.06)' : 'none', transition: 'transform 0.2s' }}>{iptv.status === 'active' ? 'Assistir IPTV' : 'Testar IPTV grátis · ' + iptv.trial.hours + 'h'}</div>}
+          {!!(trial && trial.available) && <div onClick={startTrial} style={{ background: '#1F1F1F', padding: '18px 32px', borderRadius: 12, fontSize: 24, fontWeight: 800, cursor: 'pointer', border: '3px solid ' + (trialFocus ? '#fff' : 'transparent'), transform: trialFocus ? 'scale(1.06)' : 'none', transition: 'transform 0.2s' }}>Começar teste grátis · {trial.days} dias</div>}
+          <div style={{ order: 2, marginLeft: 'auto', display: 'flex', gap: 22, fontSize: 20, color: '#A3A3A3', alignItems: 'center' }}>
             <span><b style={{ border: '2px solid #666', borderRadius: 8, padding: '3px 10px', marginRight: 8, color: '#E5E5E5' }}>◀ ▶</b>Escolher</span>
             <span><b style={{ border: '2px solid #666', borderRadius: 8, padding: '3px 10px', marginRight: 8, color: '#E5E5E5' }}>OK</b>Selecionar</span>
             <span><b style={{ border: '2px solid #666', borderRadius: 8, padding: '3px 10px', marginRight: 8, color: '#E5E5E5' }}>Voltar</b>Sair</span>

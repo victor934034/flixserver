@@ -3,6 +3,7 @@ const axios   = require('axios');
 const { supabase } = require('../services/supabase');
 const { authMiddleware } = require('../middleware/auth');
 const { castUrlFor } = require('./iptvCast');
+const trial = require('../services/iptvTrial');
 
 // IPTV_SERVER_URL aceita vários servidores separados por vírgula
 // (ex: http://onexx.live,http://onexx.sbs,http://onexx.pro). O primeiro é o
@@ -33,7 +34,7 @@ async function getUserCred(userId) {
     .select('xc_username, xc_password, active')
     .eq('user_id', userId)
     .single();
-  return data;
+  return data ? trial.expireIfOver(userId, data) : data;
 }
 
 // GET /iptv/plans — planos IPTV ativos (público)
@@ -58,7 +59,7 @@ router.get('/status', authMiddleware, async (req, res) => {
     const cred = await getUserCred(req.user.id);
 
     if (cred && cred.active) {
-      return res.json({ status: 'active' });
+      return res.json({ status: 'active', trial: await trial.trialInfo(req.user.id, cred) });
     }
 
     const { data: order } = await supabase
@@ -79,9 +80,21 @@ router.get('/status', authMiddleware, async (req, res) => {
       });
     }
 
-    res.json({ status: 'none' });
+    res.json({ status: 'none', trial: await trial.trialInfo(req.user.id, cred) });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /iptv/trial — teste grátis de 4h (uma única vez por pessoa)
+router.post('/trial', authMiddleware, async (req, res) => {
+  try {
+    const r = await trial.startTrial(req.user.id, req);
+    if (!r.ok) return res.status(r.status).json({ error: r.message, code: r.code });
+    res.json({ ok: true, hours: r.hours, expires_at: r.expires_at });
+  } catch (err) {
+    console.error('[iptv-trial]', err.message);
+    res.status(500).json({ error: 'Não foi possível iniciar o teste agora.' });
   }
 });
 

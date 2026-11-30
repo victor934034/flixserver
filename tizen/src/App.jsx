@@ -56,6 +56,15 @@ function Guard({ children }) {
   return children;
 }
 
+// IPTV abre mesmo sem plano do app (teste de 4h): o servidor só libera canais para quem tem acesso
+function IptvGuard({ children }) {
+  const { user, loading, activeProfile, hasValidSubscription } = useAuth();
+  if (loading) return <Blank />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (hasValidSubscription() && !activeProfile) return <Navigate to="/profile-select" replace />;
+  return children;
+}
+
 function SubscriptionGate() {
   const { user, loading, hasValidSubscription, activeProfile } = useAuth();
   const [params] = useSearchParams();
@@ -198,9 +207,9 @@ export default function App() {
                 <Route path="/"               element={<Guard><HomeScreen /></Guard>} />
                 <Route path="/detail"         element={<Guard><DetailScreen /></Guard>} />
                 <Route path="/player"         element={<Guard><PlayerScreen /></Guard>} />
-                <Route path="/iptv"           element={<Guard><IptvScreen /></Guard>} />
-                <Route path="/iptv-channels"  element={<Guard><IptvChannelsScreen /></Guard>} />
-                <Route path="/iptv-player"    element={<Guard><IptvPlayerScreen /></Guard>} />
+                <Route path="/iptv"           element={<IptvGuard><IptvScreen /></IptvGuard>} />
+                <Route path="/iptv-channels"  element={<IptvGuard><IptvChannelsScreen /></IptvGuard>} />
+                <Route path="/iptv-player"    element={<IptvGuard><IptvPlayerScreen /></IptvGuard>} />
                 <Route path="*"               element={<Navigate to="/" replace />} />
               </Routes>
             </SplashOrchestrator>
