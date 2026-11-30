@@ -6,6 +6,8 @@ import MovieCard from '../../components/MovieCard';
 import api from '../../lib/api';
 import FilterBar, { sortQuery } from '../../components/FilterBar';
 import { presetQuery } from '../../lib/datePresets';
+import { useIptvVod } from '../../lib/iptvVod';
+import SourceChips from '../../components/SourceChips';
 
 export default function FilmesScreen() {
   const insets = useSafeAreaInsets();
@@ -24,6 +26,13 @@ export default function FilmesScreen() {
   const [datePreset, setDatePreset] = useState('');
   const [minRating, setMinRating] = useState(0);
   const [sortKey, setSortKey] = useState('recent');
+  const [onlyIptv, setOnlyIptv] = useState(false);
+  // os filtros são do nosso catálogo: com eles ligados o IPTV sai da lista
+  const unfiltered = !selectedGenre && !datePreset && !(minRating > 0) && sortKey === 'recent';
+  const iptv = useIptvVod('movies', { enabled: unfiltered });
+  const showIptvOnly = onlyIptv && iptv.available;
+  const shown = showIptvOnly ? iptv.items
+    : (!hasMore && iptv.available ? [...movies, ...iptv.items] : movies);
 
   useEffect(() => {
     api.get('/genres').then(r => setGenres(Array.isArray(r.data) ? r.data : [])).catch(() => {});
@@ -61,23 +70,26 @@ export default function FilmesScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <FilterBar kind="movies" title="Filmes" minRating={minRating} onMinRating={setMinRating} sortKey={sortKey} onSort={setSortKey} genres={genres} genre={selectedGenre} onGenre={setSelectedGenre} dateKey={datePreset} onDate={setDatePreset} />
 
+      {iptv.available && <SourceChips onlyIptv={onlyIptv} onChange={setOnlyIptv} />}
+
       {loading ? (
         <View style={styles.loader}><ActivityIndicator size="large" color="#E50914" /></View>
-      ) : movies.length === 0 ? (
+      ) : shown.length === 0 ? (
         <View style={styles.loader}><Text style={{ color: '#444', fontSize: 14 }}>Nenhum filme{selectedGenre ? ` em "${selectedGenre}"` : ''}</Text></View>
       ) : (
         <FlatList
-          data={movies}
-          keyExtractor={item => item.id}
+          key={showIptvOnly ? 'iptv' : 'all'}
+          data={shown}
+          keyExtractor={item => (item.iptv ? `iptv-${item.id}` : String(item.id))}
           numColumns={3}
           renderItem={({ item }) => <MovieCard item={item} type="movie" cardWidth={cardW} />}
           contentContainerStyle={styles.grid}
           columnWrapperStyle={{ gap: GAP }}
           ItemSeparatorComponent={() => <View style={{ height: GAP }} />}
-          onEndReached={loadMore}
+          onEndReached={() => { if (!showIptvOnly && hasMore) loadMore(); else iptv.loadMore(); }}
           onEndReachedThreshold={0.4}
           showsVerticalScrollIndicator={false}
-          ListFooterComponent={loadingMore ? <ActivityIndicator color="#E50914" style={{ padding: 16 }} /> : null}
+          ListFooterComponent={loadingMore || (iptv.loading && (showIptvOnly || !hasMore)) ? <ActivityIndicator color="#E50914" style={{ padding: 16 }} /> : null}
         />
       )}
     </View>

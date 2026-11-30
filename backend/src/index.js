@@ -92,7 +92,7 @@ const limiter = rateLimit({
   message: { error: 'Muitas requisições, tente novamente em alguns minutos.' },
   // Exclui auth (tem limiter próprio) e upload (admin autenticado, muitas requisições de partes)
   // Cast do IPTV baixa um trecho a cada poucos segundos: contaria como centenas de requisições
-  skip: (req) => req.path.startsWith('/auth/') || req.path.startsWith('/upload/') || req.path.startsWith('/iptv/cast/'),
+  skip: (req) => req.path.startsWith('/auth/') || req.path.startsWith('/upload/') || req.path.startsWith('/iptv/cast/') || req.path === '/iptv/vod/web-stream',
 });
 app.use('/api/', limiter);
 
@@ -158,6 +158,8 @@ app.use('/api/payments', paymentsRouter);
 app.use('/api/suggestions', suggestionsRouter);
 app.use('/api/streams', streamsRouter);
 app.use('/api/likes', likesRouter);
+// antes do /api/iptv: o repasse de vídeo não passa pelas regras das outras rotas
+app.use('/api/iptv/vod', require('./routes/iptvVod'));
 app.use('/api/iptv', iptvRouter);
 app.use('/api/remux', remuxRouter);
 app.use('/api/subtitle', subtitleRouter);

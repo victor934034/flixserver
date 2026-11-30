@@ -1,13 +1,15 @@
 import { useEffect } from 'react';
-import { View, TouchableOpacity, StyleSheet, AppState } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, AppState } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import { useAuth } from '../../contexts/AuthContext';
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { token, loading } = useAuth();
 
   // Rede de segurança: as abas principais são sempre retrato. Se o player
   // deixou a orientação travada em paisagem (ex: app morto em background),
@@ -91,6 +93,19 @@ export default function TabsLayout() {
         />
       </Tabs>
 
+      {/* Visitante: atalho para entrar, sem travar a navegação */}
+      {!token && !loading && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.guest, { bottom: 52 + insets.bottom + 22 }]}
+          onPress={() => router.push('/(auth)/login')}
+          activeOpacity={0.9}
+        >
+          <Ionicons name="person-circle-outline" size={20} color="#111" />
+          <Text style={styles.guestText}>Entrar ou criar conta</Text>
+        </TouchableOpacity>
+      )}
+
       {/* FAB de sugestão — canto inferior direito, acima da tab bar */}
       <TouchableOpacity
         style={[styles.fab, { bottom: 52 + insets.bottom + 16 }]}
@@ -104,6 +119,8 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
+  guest: { position: 'absolute', left: 16, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 7, elevation: 8 },
+  guestText: { color: '#111', fontWeight: '800', fontSize: 13 },
   fab: {
     position: 'absolute',
     right: 18,

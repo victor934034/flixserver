@@ -3,7 +3,7 @@ const { replaceMediaUrl } = require('../services/mediaLinks');
 const { LAYOUTS, parseTrack, needsAudioFix, audioArgs, mapArgs } = require('../services/aacRepair');
 const { inspect } = require('../services/mediaInspect');
 const { takeTurn, runFfmpeg, downloadFile } = require('../services/mediaWork');
-const ffprobePath = require('ffprobe-static').path;
+const { ffmpegPath, ffprobePath } = require('../services/ffbin');
 const { fetchAll } = require('../services/supabase');
 const multer = require('multer');
 const { execFile } = require('child_process');
@@ -11,7 +11,6 @@ const { promisify } = require('util');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
 const { uploadFile, getDirectDownloadInfo, getUploadUrl, sanitizeFilename } = require('../services/backblaze');
 const { adminMiddleware } = require('../middleware/admin');
 

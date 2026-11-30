@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'react-native';
 import api from '../../lib/api';
 import { setQueue, loadFavs, saveFavs, streamUrl } from '../../lib/iptvStore';
+import { useAuth } from '../../contexts/AuthContext';
 
 const CACHE_KEY = 'iptv_categories_cache';
 let _memCache = null;
@@ -46,6 +47,7 @@ export default function IptvScreen() {
   const [trial, setTrial] = useState(null);
   const [trialBusy, setTrialBusy] = useState(false);
   const [trialErr, setTrialErr] = useState('');
+  const { token } = useAuth();
 
   const appStateRef = useRef(AppState.currentState);
   const statusRef   = useRef(status);
@@ -82,6 +84,15 @@ export default function IptvScreen() {
       }
     } catch {}
   }, []);
+
+  useEffect(() => {
+    if (token) return;
+    _memCache = null;
+    AsyncStorage.removeItem(CACHE_KEY).catch(() => {});
+    setCategories([]);
+    setTrial(null);
+    setStatus('none');
+  }, [token]);
 
   // Main load effect — re-runs on loadKey change
   useEffect(() => {
@@ -248,6 +259,11 @@ export default function IptvScreen() {
       {trial?.available ? (
         <TouchableOpacity style={styles.bigBtn} onPress={startTrial} disabled={trialBusy} activeOpacity={0.9}>
           {trialBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.bigBtnTxt}>Testar grátis por {trial.hours} horas</Text>}
+        </TouchableOpacity>
+      ) : null}
+      {!token ? (
+        <TouchableOpacity style={styles.ghostBtn} onPress={() => router.push('/(auth)/login')} activeOpacity={0.9}>
+          <Text style={styles.bigBtnTxt}>Entrar para usar o IPTV</Text>
         </TouchableOpacity>
       ) : null}
       <TouchableOpacity style={trial?.available ? styles.ghostBtn : styles.bigBtn} onPress={() => router.push('/iptv-plans')} activeOpacity={0.9}>

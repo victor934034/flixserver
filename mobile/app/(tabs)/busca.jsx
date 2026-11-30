@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import MovieCard from '../../components/MovieCard';
 import api from '../../lib/api';
+import { useIptvVod } from '../../lib/iptvVod';
 
 // Módulo nativo — não existe no Expo Go (só em builds com dev-client/AAB/APK).
 // O require() em si não falha (só quebra quando o hook/método é realmente
@@ -150,7 +151,16 @@ export default function BuscaScreen() {
     if (query.trim()) search(query);
   };
 
-  const hasResults = results.movies.length + results.series.length + results.episodes.length > 0;
+  // IPTV: pesquisa depois de a pessoa parar de digitar
+  const [iptvQuery, setIptvQuery] = useState('');
+  useEffect(() => { const t = setTimeout(() => setIptvQuery(query.trim()), 600); return () => clearTimeout(t); }, [query]);
+  const wantsIptv = iptvQuery.length >= 2 && !selectedGenre;
+  const iptvMovies = useIptvVod('movies', { search: iptvQuery, enabled: wantsIptv });
+  const iptvSeries = useIptvVod('series', { search: iptvQuery, enabled: wantsIptv });
+  const iptvSections = query.trim().length >= 2 && !selectedGenre
+    ? [['Filmes no IPTV', 'movie', iptvMovies], ['Séries no IPTV', 'series', iptvSeries]].filter(x => x[2].items.length) : [];
+
+  const hasResults = results.movies.length + results.series.length + results.episodes.length + iptvSections.length > 0;
   const showGenreContent = !query.trim() && selectedGenre && genreContent.length > 0;
   const genreMovies = genreContent.filter(i => i._type === 'movie');
   const genreSeries = genreContent.filter(i => i._type === 'series');
@@ -267,7 +277,7 @@ export default function BuscaScreen() {
           )}
         </ScrollView>
 
-      ) : !hasResults && query.length > 0 ? (
+      ) : !hasResults && query.length > 0 && !iptvMovies.loading && !iptvSeries.loading ? (
         /* Sem resultados */
         <View style={styles.noResults}>
           <Ionicons name="search-outline" size={52} color="#222" />
@@ -311,6 +321,22 @@ export default function BuscaScreen() {
               </View>
             </View>
           )}
+          {iptvSections.map(([label, type, vod]) => (
+            <View key={label} style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionLabel}>{label}</Text>
+              </View>
+              <View style={styles.grid}>
+                {vod.items.map(item => <MovieCard key={`iptv-${item.id}`} item={item} type={type} cardWidth={cardW} />)}
+              </View>
+              {vod.hasMore && (
+                <TouchableOpacity onPress={vod.loadMore} style={{ paddingVertical: 14, alignItems: 'center' }}>
+                  <Text style={{ color: '#4ADE80', fontWeight: '800' }}>Ver mais do IPTV</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          ))}
+          {(iptvMovies.loading || iptvSeries.loading) && <ActivityIndicator color="#E50914" style={{ marginVertical: 20 }} />}
         </ScrollView>
       )}
     </View>

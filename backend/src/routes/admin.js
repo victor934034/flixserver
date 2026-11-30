@@ -1254,8 +1254,7 @@ const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const { spawn: spawnProc } = require('child_process');
-const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
-const ffprobePath = require('ffprobe-static').path;
+const { ffmpegPath, ffprobePath } = require('../services/ffbin');
 const { audioArgs, needsAudioFix, probe } = require('../services/aacRepair');
 const { inspect } = require('../services/mediaInspect');
 const { takeTurn, runFfmpeg, downloadFile } = require('../services/mediaWork');
@@ -2615,6 +2614,25 @@ router.get('/sigma/packages', async (req, res) => {
     res.json({ packages: pk.filter(p => p.is_trial !== 'YES'), servers: sv });
   } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
+// Liga/desliga o catálogo do IPTV (a gravação usa PUT /settings/iptv_vod_enabled)
+router.get('/iptv/vod-settings', async (req, res) => {
+  try { res.json({ enabled: await require('../services/iptvCatalog').enabled() }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Verifica o que o servidor IPTV entrega de filmes e séries (usa a conta do admin ou a mais recente ativa)
+router.get('/iptv/vod-check', async (req, res) => {
+  try {
+    const catalog = require('../services/iptvCatalog');
+    const { data, error } = await supabase.from('iptv_credentials')
+      .select('user_id, xc_username, xc_password').eq('active', true).order('updated_at', { ascending: false }).limit(50);
+    if (error) throw error;
+    const cred = (data || []).find(c => c.user_id === req.user?.id) || data?.[0];
+    if (!cred) return res.status(400).json({ error: 'Nenhuma conta IPTV ativa para testar. Vincule uma na aba Credenciais.' });
+    res.json({ account: cred.xc_username, enabled: await catalog.enabled(), ...(await catalog.diagnose(cred)) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // tenta (ou refaz) a criação automática de um pedido já pago
 router.post('/iptv/orders/:id/provision', async (req, res) => {
   try {

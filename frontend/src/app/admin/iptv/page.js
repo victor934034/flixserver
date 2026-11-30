@@ -107,6 +107,8 @@ function PlansTab() {
         )}
       </div>
 
+      <VodCard />
+
       <div style={s.card}>
         <h2 style={s.h2}>{editing ? 'Editar plano' : 'Novo plano IPTV'}</h2>
         <div style={s.row}>
@@ -181,6 +183,53 @@ function PlansTab() {
           {plans.length === 0 && <p style={{ color: '#555' }}>Nenhum plano cadastrado.</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+/* Filmes e séries do IPTV dentro do catálogo */
+function VodCard() {
+  const [data, setData] = useState(null);
+  const [on, setOn] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api.get('/admin/iptv/vod-settings').then(r => setOn(!!r.data.enabled)).catch(e => setError(e.response?.data?.error || e.message));
+  }, []);
+  async function check() {
+    setBusy(true); setError('');
+    try { setData((await api.get('/admin/iptv/vod-check', { timeout: 200000 })).data); }
+    catch (e) { setError(e.response?.data?.error || e.message); }
+    setBusy(false);
+  }
+  async function toggle() {
+    setBusy(true); setError('');
+    try {
+      await api.put('/settings/iptv_vod_enabled', { value: on ? 'false' : 'true' });
+      setOn(!on);
+    } catch (e) { setError(e.response?.data?.error || e.message); }
+    setBusy(false);
+  }
+  return (
+    <div style={s.card}>
+      <h2 style={s.h2}>Filmes e séries do IPTV no catálogo</h2>
+      <p style={{ color: '#aaa', fontSize: 13, marginTop: 0 }}>Aparecem para quem tem IPTV. O que já existe no FlixHome fica escondido, e conteúdo adulto não entra.</p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+        <span style={on ? s.badgeGreen : s.badgeRed}>{on === null ? '…' : on ? 'FUNCIONANDO' : 'DESLIGADO'}</span>
+        <button style={on ? s.btnSecondary : s.btnPrimary} onClick={toggle} disabled={busy || on === null} aria-pressed={!!on}>
+          {on ? 'Desligar' : 'Ligar no catálogo'}
+        </button>
+      </div>
+      {data && [['movies', 'Filmes'], ['series', 'Séries']].map(([k, label]) => (
+        <p key={k} style={{ color: data[k].error ? '#f44336' : '#ddd', fontSize: 13 }}>
+          <b>{label}:</b> {data[k].error ? data[k].error : <>
+            {data[k].received} recebidos · {data[k].visible} aparecem · {data[k].hidden_ours} escondidos por já existirem aqui · {data[k].with_tmdb} com código TMDB
+            {data[k].sample.length > 0 && <><br /><span style={{ color: '#777' }}>Ex.: {data[k].sample.join(' · ')}</span></>}
+          </>}
+        </p>
+      ))}
+      {error && <p style={{ color: '#f44336', fontSize: 13 }}>{error}</p>}
+      <button style={s.btnSecondary} onClick={check} disabled={busy}>{busy ? 'Aguarde… a verificação pode levar 2 minutos' : 'Verificar o que o servidor IPTV entrega'}</button>
     </div>
   );
 }

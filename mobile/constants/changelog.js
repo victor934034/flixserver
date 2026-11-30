@@ -5,6 +5,13 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
+    version: '1.6.0',
+    items: [
+      '👀 Agora dá para explorar o app sem conta: o login só é pedido na hora de assistir, baixar ou salvar.',
+      '🎬 Chegando para quem tem IPTV: filmes e séries do IPTV junto do catálogo, com o selo IPTV, assim que forem liberados.',
+    ],
+  },
+  {
     version: '1.5.1',
     items: [
       'Corrigido: em alguns celulares as séries davam “Não foi possível reproduzir” por causa do som 5.1. Agora o app ajusta o áudio sozinho.',

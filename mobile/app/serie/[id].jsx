@@ -16,6 +16,8 @@ import { useWatched } from '../../lib/watched';
 import { useDownloads } from '../../contexts/DownloadContext';
 import { useParental } from '../../contexts/ParentalContext';
 import { useProfile } from '../../contexts/ProfileContext';
+import { useRequireLogin } from '../../lib/guest';
+import { IptvExtraEpisodes } from '../../components/IptvEpisodeList';
 
 export default function SerieDetail() {
   const { id, startAt, episodeId, seasonNum } = useLocalSearchParams();
@@ -37,6 +39,7 @@ export default function SerieDetail() {
   const { getStatus, startDownload, cancelDownload, deleteDownload } = useDownloads();
   const { checkAccess } = useParental();
   const { activeProfile } = useProfile();
+  const requireLogin = useRequireLogin();
   const [epSeconds, setEpSeconds] = useState({});
   const [epMarks, setEpMarks] = useState({}); // visto / pela metade, por episódio
   const [lastEp, setLastEp] = useState(null); // último episódio assistido desta série
@@ -47,7 +50,7 @@ export default function SerieDetail() {
     Promise.all([
       api.get(`/series/${id}`),
       api.get(`/series/${id}/episodes`),
-      api.get('/watchlist'),
+      api.get('/watchlist').catch(() => ({ data: [] })),
     ]).then(async ([sRes, eRes, wRes]) => {
       setSerie(sRes.data);
       const eps = Array.isArray(eRes.data) ? eRes.data : (eRes.data?.data ?? []);
@@ -90,6 +93,7 @@ export default function SerieDetail() {
   }, [id]));
 
   const handleVote = async (vote) => {
+    if (!requireLogin('Entre para curtir esta série.')) return;
     if (likeLoading) return;
     setLikeLoading(true);
     try {
@@ -101,6 +105,7 @@ export default function SerieDetail() {
   };
 
   const toggleList = async () => {
+    if (!requireLogin('Entre para salvar na sua lista.')) return;
     setListLoading(true);
     try {
       if (listItem) {
@@ -189,6 +194,7 @@ export default function SerieDetail() {
   const seasonQueueAbort = useRef(false);
   const [seasonQueueRunning, setSeasonQueueRunning] = useState(false);
   const handleSeasonDownload = async () => {
+    if (!requireLogin('Entre para baixar e assistir sem internet.')) return;
     if (seasonQueueRunning) { seasonQueueAbort.current = true; return; }
     const pending = currentEps.filter(ep => {
       const url = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
@@ -226,6 +232,7 @@ export default function SerieDetail() {
   };
 
   const handleEpDownload = (ep) => {
+    if (!requireLogin('Entre para baixar e assistir sem internet.')) return;
     const version = ep.file_dubbing ? 'dubbing' : ep.file_subtitled ? 'subtitled' : ep.file_cinema ? 'cinema' : ep.file_color ? 'color' : 'bw';
     const url = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
     if (!url) return;
@@ -255,6 +262,7 @@ export default function SerieDetail() {
   };
 
   const playEp = async (ep, preferredVersion, resumeSec, replace = false) => {
+    if (!requireLogin('Entre ou crie sua conta para assistir.')) return;
     const version = preferredVersion || (ep.file_dubbing ? 'dubbing' : ep.file_subtitled ? 'subtitled' : ep.file_cinema ? 'cinema' : ep.file_color ? 'color' : 'bw');
     const remoteUrl = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
     if (!remoteUrl) return;
@@ -533,7 +541,7 @@ export default function SerieDetail() {
               {hasFile && (
                 <TouchableOpacity
                   style={styles.epDlBtn}
-                  onPress={() => setTogetherEp(ep)}
+                  onPress={() => { if (requireLogin('Entre para assistir junto com os amigos.')) setTogetherEp(ep); }}
                 >
                   <Ionicons name="people-outline" size={16} color="#888" />
                 </TouchableOpacity>
@@ -559,6 +567,9 @@ export default function SerieDetail() {
             </View>
           );
         })}
+      </View>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+        <IptvExtraEpisodes seriesId={id} seriesTitle={serie.title} posterUrl={serie.poster_url} />
       </View>
       <TogetherChooser
         visible={!!togetherEp}

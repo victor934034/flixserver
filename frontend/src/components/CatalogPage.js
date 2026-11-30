@@ -4,6 +4,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Navbar from './Navbar';
 import MovieCard from './MovieCard';
 import api from '../lib/api';
+import { useIptvVod, IptvGrid } from './IptvVod';
 import s from './CatalogPage.module.css';
 
 const YEAR = new Date().getFullYear();
@@ -42,6 +43,13 @@ function Content({ kind, title, base, genres }) {
   const totalPages = Math.ceil(total / 24);
   const isNew = sort === 'release_date' || /^(30d|180d|year)$/.test(date);
 
+  // IPTV junto do catálogo: os nossos primeiro; os dele depois da última página.
+  // Os filtros são do nosso catálogo, então com eles ligados o IPTV sai.
+  const unfiltered = !genre && !date && !(min > 0) && sort === 'created_at';
+  const iptv = useIptvVod(kind, { enabled: unfiltered });
+  const onlyIptv = sp.get('src') === 'iptv' && unfiltered;
+  const showIptv = onlyIptv || (!loading && page >= totalPages);
+
   const load = useCallback(() => {
     setLoading(true);
     const p = new URLSearchParams({ page, sort, limit: 24 });
@@ -79,6 +87,10 @@ function Content({ kind, title, base, genres }) {
       </div>
 
       <div className={s.chips}>
+        {iptv.available && <>
+          <button onClick={() => set({ src: '' })} aria-pressed={!onlyIptv}>{onlyIptv ? 'Tudo' : '✓ Tudo'}</button>
+          <button onClick={() => set({ src: 'iptv' })} aria-pressed={onlyIptv}>{onlyIptv ? '✓ Só IPTV' : 'Só IPTV'}</button>
+        </>}
         {sel.map(g => <button key={g} onClick={() => toggleG(g)}>{g} <i>×</i></button>)}
         {date && <button onClick={() => set({ date: '' })}>{dateLabel(date)} <i>×</i></button>}
         {min > 0 && <button onClick={() => set({ min: '' })}>Nota {min},0+ <i>×</i></button>}
@@ -106,7 +118,7 @@ function Content({ kind, title, base, genres }) {
         </aside>
 
         <section>
-          {loading ? <p className={s.msg}>Carregando…</p> : items.length === 0 ? <p className={s.msg}>Nada encontrado com esses filtros.</p> : (
+          {onlyIptv ? (iptv.loading && !iptv.items.length ? <p className={s.msg}>Carregando o catálogo do IPTV…</p> : !iptv.items.length ? <p className={s.msg}>Nada do IPTV por aqui.</p> : null) : loading ? <p className={s.msg}>Carregando…</p> : items.length === 0 ? <p className={s.msg}>Nada encontrado com esses filtros.</p> : (
             <div className={s.grid}>
               {items.map(m => (
                 <div key={m.id} className={s.cell}>
@@ -119,7 +131,8 @@ function Content({ kind, title, base, genres }) {
               ))}
             </div>
           )}
-          {totalPages > 1 && (
+          {showIptv && <IptvGrid kind={kind} vod={iptv} heading={onlyIptv ? '' : 'Também no IPTV'} />}
+          {!onlyIptv && totalPages > 1 && (
             <div className={s.pager}>
               <button disabled={page <= 1} onClick={() => goPage(page - 1)}>‹ Anterior</button>
               <span>{page} / {totalPages}</span>

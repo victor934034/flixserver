@@ -4,11 +4,16 @@ const { spawn, execFile } = require('child_process');
 
 const CDN_BASE = (process.env.CDN_BASE_URL || '').replace(/\/+$/, '');
 
-// Só arquivos do nosso CDN (evita SSRF e leitura de arquivo local pelo ffmpeg)
+// Só arquivos do nosso CDN ou filmes/séries do nosso servidor IPTV
+// (evita SSRF e leitura de arquivo local pelo ffmpeg)
 function allowedUrl(url) {
-  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false;
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || url.includes('..')) return false;
+  const iptv = (process.env.IPTV_SERVER_URL || '').split(',').map(u => u.trim().replace(/\/+$/, '')).filter(Boolean);
+  if (iptv.some(s => url.startsWith(`${s}/movie/`) || url.startsWith(`${s}/series/`))) return true;
   return !CDN_BASE || url.startsWith(CDN_BASE + '/');
 }
+// mensagens do ffmpeg/ffprobe trazem o endereço, que no IPTV tem usuário e senha
+const safeMessage = (e) => String(e?.message || '').replace(/https?:\/\/\S+/g, '[url]').slice(0, 200);
 const startOf = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, 24 * 3600) : 0; };
 
 function ffprobe(args) {
@@ -35,11 +40,11 @@ router.get('/info', authMiddleware, async (req, res) => {
           '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', url]);
         const key = parseFloat(out);
         if (Number.isFinite(key) && key >= 0 && key <= wanted + 1) start = key;
-      } catch (e) { console.warn('[remux] quadro-chave:', e.message?.slice(0, 200)); }
+      } catch (e) { console.warn('[remux] quadro-chave:', safeMessage(e)); }
     }
     res.json({ duration, start });
   } catch (e) {
-    console.warn('[remux] info:', e.message?.slice(0, 200));
+    console.warn('[remux] info:', safeMessage(e));
     res.status(502).json({ error: 'Não foi possível ler o vídeo' });
   }
 });

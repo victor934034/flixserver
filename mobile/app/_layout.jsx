@@ -14,6 +14,7 @@ import { ProfileProvider, useProfile } from '../contexts/ProfileContext';
 import WhatsNewModal from '../components/WhatsNewModal';
 import TutorialHost from '../components/TutorialHost';
 import api from '../lib/api';
+import { isGuestRoute, promptLogin } from '../lib/guest';
 
 const isExpoGo = Constants.executionEnvironment === 'storeClient';
 
@@ -130,8 +131,9 @@ function handleNotificationTap(data, router) {
 }
 
 function AppGate() {
+  const hadTokenRef = useRef(false);
   const { token, user, loading } = useAuth();
-  const { activeProfile, restoreSavedProfile } = useProfile();
+  const { activeProfile, restoreSavedProfile, clearProfile } = useProfile();
   const segments = useSegments();
   const screen = segments[0];
   const screenRef = useRef(screen);
@@ -196,9 +198,19 @@ function AppGate() {
 
     const inAuth = segments[0] === '(auth)';
     if (!token) {
-      if (!inAuth) router.replace('/(auth)/login');
+      // Sem conta a pessoa navega à vontade; só as telas de ação pedem login
+      const justLoggedOut = hadTokenRef.current;
+      hadTokenRef.current = false;
+      checkedRef.current = false;
+      if (justLoggedOut) clearProfile(); // o perfil era da conta que saiu
+      if (!isGuestRoute(segments)) {
+        if (justLoggedOut || !router.canGoBack()) router.replace('/(tabs)');
+        else router.back();
+        if (!justLoggedOut) promptLogin();
+      }
       return;
     }
+    hadTokenRef.current = true;
 
     if (!checkedRef.current) {
       checkedRef.current = true;

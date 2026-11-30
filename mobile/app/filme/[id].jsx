@@ -14,6 +14,7 @@ import WatchedButton from '../../components/WatchedButton';
 import { useDownloads } from '../../contexts/DownloadContext';
 import { useParental } from '../../contexts/ParentalContext';
 import { useProfile } from '../../contexts/ProfileContext';
+import { useRequireLogin } from '../../lib/guest';
 
 async function checkInList(contentId) {
   try {
@@ -36,6 +37,7 @@ export default function FilmeDetail() {
   const { getStatus, startDownload, cancelDownload, deleteDownload } = useDownloads();
   const { checkAccess } = useParental();
   const { activeProfile } = useProfile();
+  const requireLogin = useRequireLogin();
   const [movieProgress, setMovieProgress] = useState(0);
   const [togetherOpen, setTogetherOpen] = useState(false);
 
@@ -71,6 +73,7 @@ export default function FilmeDetail() {
   }, [id, activeProfile?.id]);
 
   const handleVote = async (vote) => {
+    if (!requireLogin('Entre para curtir este filme.')) return;
     if (likeLoading) return;
     setLikeLoading(true);
     try {
@@ -82,6 +85,7 @@ export default function FilmeDetail() {
   };
 
   const toggleList = async () => {
+    if (!requireLogin('Entre para salvar na sua lista.')) return;
     setListLoading(true);
     try {
       if (listItem) {
@@ -105,6 +109,7 @@ export default function FilmeDetail() {
   };
 
   const play = async (version) => {
+    if (!requireLogin('Entre ou crie sua conta para assistir.')) return;
     const urls = {
       dubbing: movie.file_dubbing,
       subtitled: movie.file_subtitled,
@@ -146,6 +151,7 @@ export default function FilmeDetail() {
   };
 
   const handleDownload = (version, url) => {
+    if (!requireLogin('Entre para baixar e assistir sem internet.')) return;
     const st = getStatus(movie.id, version);
     if (st.state === 'done') {
       Alert.alert(
@@ -251,7 +257,7 @@ export default function FilmeDetail() {
               <Ionicons name="logo-youtube" size={22} color="#fff" />
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={styles.btnList} onPress={async () => { if (await checkAccess(movie)) setTogetherOpen(true); }}>
+          <TouchableOpacity style={styles.btnList} onPress={async () => { if (requireLogin('Entre para assistir junto com os amigos.') && await checkAccess(movie)) setTogetherOpen(true); }}>
             <Ionicons name="people" size={22} color="#fff" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.btnList} onPress={toggleList} disabled={listLoading}>

@@ -5,6 +5,12 @@ export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com
 
 export const CHANGELOG = [
   {
+    version: '1.6.0',
+    items: [
+      '🎬 Chegando para quem tem IPTV: filmes e séries do IPTV junto do catálogo, com o selo IPTV, assim que forem liberados.',
+    ],
+  },
+  {
     version: '1.5.0',
     items: [
       '📺 Teste o IPTV grátis por 4 horas: abra o IPTV e toque em “Testar grátis”. Vale uma vez por pessoa.',

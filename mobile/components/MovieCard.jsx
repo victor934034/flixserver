@@ -28,8 +28,9 @@ function MovieCard({ item, type, compact = false, cardWidth, progress }) {
   const { width: screenWidth } = useWindowDimensions();
   const isSeries = type === 'series' || (type === 'mixed' && (item.total_seasons != null || item.year_start != null));
   const versionBadge = getVersionBadge(item, isSeries);
-  const seen = useWatched().has(isSeries ? 'series' : 'movie', item.id);
-  const route = isSeries ? `/serie/${item.id}` : `/filme/${item.id}`;
+  const seen = useWatched().has(isSeries ? 'series' : 'movie', item.id) && !item.iptv;
+  const route = item.iptv ? `/iptv-titulo?kind=${isSeries ? 'series' : 'movies'}&id=${item.id}`
+    : isSeries ? `/serie/${item.id}` : `/filme/${item.id}`;
   const name = item.title || item.name || '';
 
   const w = cardWidth ?? (compact ? (screenWidth - 40) / 3 : DEFAULT_CARD_W);
@@ -57,6 +58,12 @@ function MovieCard({ item, type, compact = false, cardWidth, progress }) {
         {item.rating > 0 && !compact && (
           <View style={styles.ratingBadge}>
             <Text style={styles.ratingText}>★ {Number(item.rating).toFixed(1)}</Text>
+          </View>
+        )}
+
+        {item.iptv && (
+          <View style={styles.iptvBadge}>
+            <Text style={styles.iptvBadgeText}>IPTV</Text>
           </View>
         )}
 
@@ -101,6 +108,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6,
   },
   ratingText: { color: '#ffa500', fontSize: 10, fontWeight: '700' },
+  iptvBadge: { position: 'absolute', top: 6, left: 6, backgroundColor: '#14532D', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  iptvBadgeText: { color: '#4ADE80', fontSize: 9, fontWeight: '900' },
   verBadge: {
     position: 'absolute', top: 6, right: 6,
     backgroundColor: 'rgba(0,0,0,0.75)',

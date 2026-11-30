@@ -11,6 +11,7 @@ import { getToken } from '../../../lib/auth';
 import { useProfile } from '../../../contexts/ProfileContext';
 import { useParental } from '../../../contexts/ParentalContext';
 import styles from './page.module.css';
+import { IptvExtraEpisodes } from '../../../components/IptvVod';
 import { resumeFrom, episodeMarks } from '../../../lib/skipRules';
 import { useWatched } from '../../../lib/watched';
 
@@ -265,6 +266,7 @@ export default function SeriePage() {
                 </div>
               )}
             </div>
+            <IptvExtraEpisodes seriesId={id} seriesTitle={serie.title} />
           </>
         )}
       </main>

@@ -57,6 +57,14 @@ export default function LoginScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.logo}>FLIXHOME</Text>
 
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.linkBtn}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+        >
+          <Text style={styles.linkText}>← <Text style={styles.linkHighlight}>Continuar sem entrar</Text></Text>
+        </TouchableOpacity>
+
         <View style={styles.tabRow}>
           <TouchableOpacity
             style={[styles.tab, tab === 'password' && styles.tabActive]}

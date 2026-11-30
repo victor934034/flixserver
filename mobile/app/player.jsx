@@ -19,6 +19,7 @@ import api from '../lib/api';
 import { useTogether } from '../lib/together';
 import TogetherOverlay from '../components/TogetherOverlay';
 import { useProfile } from '../contexts/ProfileContext';
+import { useAuth } from '../contexts/AuthContext';
 import { useDownloads } from '../contexts/DownloadContext';
 import NetInfo from '@react-native-community/netinfo';
 import { getPref } from '../lib/prefs';
@@ -157,7 +158,13 @@ function fmtMs(ms) {
   return `${m}:${pad(s)}`;
 }
 
-export default function PlayerScreen() {
+export default function PlayerRoute() {
+  const { token } = useAuth();
+  // sem conta, a trava do _layout volta a tela e pede o login
+  return token ? <PlayerScreen /> : <View style={{ flex: 1, backgroundColor: '#000' }} />;
+}
+
+function PlayerScreen() {
   // Trocar de episódio/filme NÃO recria a tela: só os dados mudam. Recriar o
   // vídeo quebrava a janela flutuante (travava no episódio antigo ou fechava o app).
   const routeParams = useLocalSearchParams();
@@ -563,7 +570,7 @@ export default function PlayerScreen() {
 
   // Para filmes: busca uma recomendação ao entrar nos últimos 60s
   useEffect(() => {
-    if (type === 'episode' || nextEp || !showNextMovieCard || nextMovie) return;
+    if (type === 'episode' || type === 'iptv' || nextEp || !showNextMovieCard || nextMovie) return;
     api.get('/movies?page=1&limit=10&is_active=true').then(r => {
       const list = (r.data?.data || []).filter(m => String(m.id) !== String(id));
       if (list.length) setNextMovie(list[Math.floor(Math.random() * Math.min(list.length, 5))]);

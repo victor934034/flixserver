@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import Navbar from '../../components/Navbar';
 import MovieCard from '../../components/MovieCard';
 import api from '../../lib/api';
+import { useIptvVod, IptvGrid } from '../../components/IptvVod';
 import styles from './page.module.css';
 
 function BuscaResultados() {
@@ -21,6 +22,10 @@ function BuscaResultados() {
       .finally(() => setLoading(false));
   }, [q]);
 
+  const wantsIptv = q.trim().length >= 2;
+  const iptvMovies = useIptvVod('movies', { search: q, enabled: wantsIptv });
+  const iptvSeries = useIptvVod('series', { search: q, enabled: wantsIptv });
+  const iptvTotal = iptvMovies.items.length + iptvSeries.items.length;
   const total = results.movies.length + results.series.length;
 
   return (
@@ -29,7 +34,7 @@ function BuscaResultados() {
         {q ? `Resultados para "${q}"` : 'Busca'}
       </h1>
       {loading && <p className={styles.loading}>Buscando...</p>}
-      {!loading && q && total === 0 && (
+      {!loading && !iptvMovies.loading && !iptvSeries.loading && q && total + iptvTotal === 0 && (
         <p className={styles.empty}>Nenhum resultado encontrado para "{q}"</p>
       )}
       {results.movies.length > 0 && (
@@ -48,6 +53,8 @@ function BuscaResultados() {
           </div>
         </section>
       )}
+      {q && <IptvGrid kind="movies" vod={iptvMovies} heading="Filmes no IPTV" />}
+      {q && <IptvGrid kind="series" vod={iptvSeries} heading="Séries no IPTV" />}
     </>
   );
 }

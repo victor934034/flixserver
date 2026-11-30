@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import { useAuth } from '../../contexts/AuthContext';
+import GuestProfile from '../../components/GuestProfile';
 import { useProfile, getAvatar } from '../../contexts/ProfileContext';
 import { useDownloads, fmtBytes } from '../../contexts/DownloadContext';
 import { useParental } from '../../contexts/ParentalContext';
@@ -51,7 +52,12 @@ function ProfileAvatar({ profile, size = 88 }) {
   );
 }
 
-export default function PerfilScreen() {
+export default function PerfilRoute() {
+  const { token } = useAuth();
+  return token ? <PerfilScreen /> : <GuestProfile />;
+}
+
+function PerfilScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout, refreshUser } = useAuth();
   const { activeProfile, clearProfile } = useProfile();
