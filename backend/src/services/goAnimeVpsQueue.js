@@ -1,6 +1,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const { spawn, execFile } = require('node:child_process');
+const { createInterface } = require('node:readline');
 const { promisify } = require('node:util');
 
 const exec = promisify(execFile);
@@ -44,10 +45,10 @@ async function verifyVideo(file, ffprobe = 'ffprobe') {
   }
 }
 
-function download(binary, item, file, maxBytes, workBytes) {
+function download(binary, item, file, maxBytes, workBytes, onProgress) {
   return new Promise((resolve, reject) => {
     const child = spawn(binary, [], {
-      stdio: ['pipe', 'ignore', 'pipe'], windowsHide: true,
+      stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
       env: { PATH: process.env.PATH, HOME: process.env.HOME, SSL_CERT_FILE: process.env.SSL_CERT_FILE,
         GOANIME_STARTFLIX_URL: process.env.GOANIME_STARTFLIX_URL,
         GOANIME_STARTFLIX_PANEL_URL: process.env.GOANIME_STARTFLIX_PANEL_URL,
@@ -55,6 +56,13 @@ function download(binary, item, file, maxBytes, workBytes) {
         GOANIME_POBREFLIX_URL: process.env.GOANIME_POBREFLIX_URL },
     });
     const timer = setTimeout(() => child.kill('SIGKILL'), 2 * 60 * 60_000 + 30_000);
+    const progress = createInterface({ input: child.stdout, crlfDelay: Infinity });
+    progress.on('line', line => {
+      const match = /^FLIXHOME_PROGRESS (download|converting|validating) (-1|100|\d{1,2})$/.exec(line);
+      if (!match) return;
+      const percent = Number(match[2]);
+      onProgress(match[1], percent === -1 ? null : percent);
+    });
     let errorText = '';
     child.stderr.setEncoding('utf8');
     child.stderr.on('data', value => { errorText = (errorText + value).slice(-900); });
@@ -92,6 +100,7 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
   fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   const activeJobs = new Set();
   const diskReservations = new Map();
+  const liveProgress = new Map();
   let timer;
 
   function save(item) {
@@ -171,12 +180,14 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
   }
 
   async function process(item, onStage) {
+    const setProgress = (phase, percent = null) => liveProgress.set(item.id, { phase, percent });
     const folder = path.join(root, item.media_type === 'movie' ? 'movies' : 'series');
     fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
     const file = path.join(folder, item.id + '.mp4');
     const part = file + '.part';
     const hlsPart = file + '.hls.part';
     if (fs.existsSync(file)) {
+      save({ ...item, status: 'validating', message: 'Verificando o arquivo da tentativa anterior.' });
       onStage('verify');
       try { await verify(file); }
       catch (error) {
@@ -195,7 +206,8 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
       try {
         save({ ...item, status: 'downloading', message: 'Baixando pelo GoAnime na VPS.' });
         onStage('download');
-        await fetchVideo(binary, item, part, available, workBytes);
+        await fetchVideo(binary, item, part, available, workBytes, setProgress);
+        liveProgress.delete(item.id);
         save({ ...item, status: 'validating', message: 'Verificando se o vídeo está completo.' });
         onStage('verify');
         try { await verify(part); }
@@ -215,11 +227,15 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
       if (next === lastStage) return;
       onStage(next);
       lastStage = next;
+      if (next === 'backblazeUpload') setProgress('upload', 0);
+      else liveProgress.delete(item.id);
       save({ ...item, status: 'publishing', message: `Publicação em andamento · ${stageText[next]}.` });
     }
     publishStage('file');
     const result = await publish({ ...item, root, file, size: stat.size, modified_ms: stat.mtimeMs },
-      { onStage: publishStage, resumeUploads: true });
+      { onStage: publishStage, resumeUploads: true, onUploadProgress: (loaded, total) => {
+        if (total > 0) setProgress('upload', Math.min(100, Math.floor(100 * loaded / total)));
+      } });
     if (!blockedForEnqueue.has(result.status)) throw new QueueError('O envio ao catálogo não foi confirmado.');
     const published = result.status === 'published';
     const addedMessage = item.media_type === 'movie' ? 'Filme adicionado ao catálogo.' : 'Episódio adicionado ao catálogo.';
@@ -240,7 +256,10 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
       const attempts = item.attempts + 1;
       save({ ...item, attempts, status: 'retrying', nextAt: clock() + retryDelay(attempts),
         message: error instanceof QueueError ? error.message : stageFailure(error, stage, item.id) });
-    } finally { activeJobs.delete(item.id); }
+    } finally {
+      liveProgress.delete(item.id);
+      activeJobs.delete(item.id);
+    }
   }
 
   async function tick() {
@@ -264,7 +283,8 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
   function list() {
     return [...jobs.values()].sort((a, b) => (b.finishedAt ?? b.createdAt) - (a.finishedAt ?? a.createdAt)).slice(0, 500)
       .map(({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name }) =>
-        ({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name }));
+        ({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name,
+          progress: liveProgress.get(id) }));
   }
   return { enqueue, tick, retry, list, start() {
     if (!timer) timer = setInterval(() => tick().catch(() => console.error('[goanime-vps] Falha ao gravar a fila.')), 2000).unref();

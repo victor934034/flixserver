@@ -29,12 +29,13 @@ func downloadMedia(ctx context.Context, client *http.Client, media mediaLink, it
 	if media.hls || strings.HasSuffix(strings.ToLower(link.Path), ".m3u8") {
 		err = downloadHLS(ctx, client, media, item)
 	} else {
-		err = transfer(ctx, client, media.url, media.referer, item.File, item.MaxBytes)
+		err = transfer(ctx, client, media.url, media.referer, item)
 		if errors.Is(err, errPlaylist) {
 			err = downloadHLS(ctx, client, media, item)
 		}
 	}
 	if err == nil {
+		item.progress("validating", -1)
 		err = validateMedia(ctx, item.File)
 	}
 	if err != nil {
@@ -66,9 +67,19 @@ func downloadHLS(ctx context.Context, client *http.Client, media mediaLink, item
 	downloadCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	downloader := hls.NewCompleteDownloader(&hlsClient, maxBytes)
-	if err := downloader.Download(downloadCtx, media.url, temp, headers); err != nil {
+	lastPercent := -1
+	if err := downloader.DownloadWithProgress(downloadCtx, media.url, temp, headers, func(_ int64, segments, total int) {
+		if total > 0 {
+			percent := min(99, 100*segments/total)
+			if percent != lastPercent {
+				lastPercent = percent
+				item.progress("download", percent)
+			}
+		}
+	}); err != nil {
 		return err
 	}
+	item.progress("converting", -1)
 	cmd := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-y",
 		"-protocol_whitelist", "file", "-format_whitelist", "mpegts,mov",
 		"-i", temp, "-map", "0:v:0", "-map", "0:a", "-c", "copy", "-f", "mp4",

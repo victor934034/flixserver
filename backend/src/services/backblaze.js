@@ -49,7 +49,7 @@ async function getUploadUrl() {
   return data;
 }
 
-async function uploadFile(buffer, filename, contentType = 'video/mp4', timeout) {
+async function uploadFile(buffer, filename, contentType = 'video/mp4', timeout, onUploadProgress) {
   const clean = sanitizeFilename(filename);
   const uploadData = await getUploadUrl();
 
@@ -66,6 +66,7 @@ async function uploadFile(buffer, filename, contentType = 'video/mp4', timeout) 
     maxContentLength: Infinity,
     maxBodyLength: Infinity,
     timeout,
+    onUploadProgress,
   });
 
   return {
@@ -305,7 +306,7 @@ async function setupCors() {
 
 // Upload de arquivo local para B2 usando multipart (100 MB por parte)
 // Não carrega o arquivo inteiro na memória — ideal para remux de grandes vídeos
-async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4', { onRetry, resume = false } = {}) {
+async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4', { onRetry, resume = false, onProgress } = {}) {
   const crypto = require('crypto');
   const PART_SIZE = (resume ? 32 : 100) * 1024 * 1024;
 
@@ -315,7 +316,10 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4',
   // Arquivos pequenos: upload direto (sem multipart)
   if (fileSize <= PART_SIZE) {
     const buffer = fs.readFileSync(filePath);
-    return retryMediaRequest(() => uploadFile(buffer, filename, contentType, 15 * 60_000), { onRetry });
+    const result = await retryMediaRequest(() => uploadFile(buffer, filename, contentType, 15 * 60_000,
+      onProgress && (({ loaded }) => onProgress(Math.min(loaded, fileSize - 1), fileSize))), { onRetry });
+    onProgress?.(fileSize, fileSize);
+    return result;
   }
 
   // Arquivos grandes: multipart
@@ -349,6 +353,7 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4',
       const existing = reusable.get(i + 1);
       if (existing?.contentLength === length && existing.contentSha1 === sha1) {
         partSha1Array.push(sha1);
+        onProgress?.(offset + length, fileSize);
         continue;
       }
 
@@ -370,6 +375,7 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4',
       }, { onRetry });
 
       partSha1Array.push(sha1);
+      onProgress?.(offset + length, fileSize);
       console.log(`[B2] parte ${i + 1}/${partCount} enviada (${Math.round(length / 1024 / 1024)} MB)`);
     }
     try {

@@ -59,8 +59,12 @@ test('keeps and resumes a partial Backblaze upload after a transient failure', a
     assert.fail('Unexpected Backblaze request: ' + url);
   });
 
-  const upload = () => uploadFileFromPath(file, name, 'video/mp4', { resume: true });
+  const progress = [];
+  const upload = () => uploadFileFromPath(file, name, 'video/mp4', {
+    resume: true, onProgress: (loaded, total) => progress.push([loaded, total]),
+  });
   await assert.rejects(upload(), /temporary interruption/);
   assert.equal((await upload()).fileId, 'file-1');
   assert.deepEqual(sent, [1, 2, 2]);
+  assert.deepEqual(progress, [[partSize, partSize + 1], [partSize, partSize + 1], [partSize + 1, partSize + 1]]);
 });

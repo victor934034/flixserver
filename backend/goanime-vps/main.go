@@ -32,6 +32,13 @@ type request struct {
 	MaxBytes       int64
 	WorkBytes      int64
 	Year           string
+	report         func(string, int)
+}
+
+func (item request) progress(phase string, percent int) {
+	if item.report != nil {
+		item.report(phase, percent)
+	}
 }
 
 var imdbID = regexp.MustCompile("^tt[0-9]+$")
@@ -162,7 +169,24 @@ func episodePage(ctx context.Context, client *startflix.Client, panel startflix.
 	return "", errors.New("Temporada, episódio ou áudio indisponível na fonte do GoAnime.")
 }
 
-func transfer(ctx context.Context, client *http.Client, link, referer, file string, max int64) error {
+type transferProgress struct {
+	item    request
+	total   int64
+	written int64
+	percent int
+}
+
+func (p *transferProgress) Write(data []byte) (int, error) {
+	p.written += int64(len(data))
+	percent := min(99, int(100*p.written/p.total))
+	if percent != p.percent {
+		p.percent = percent
+		p.item.progress("download", percent)
+	}
+	return len(data), nil
+}
+
+func transfer(ctx context.Context, client *http.Client, link, referer string, item request) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
 		return err
@@ -181,21 +205,24 @@ func transfer(ctx context.Context, client *http.Client, link, referer, file stri
 		return errPlaylist
 	}
 	length := res.ContentLength
-	if res.StatusCode != http.StatusOK || length <= 0 || length > max ||
+	if res.StatusCode != http.StatusOK || length <= 0 || length > item.MaxBytes ||
 		(contentType != "video/mp4" && contentType != "application/octet-stream") {
 		return errors.New("o provedor não forneceu um MP4 com tamanho verificável")
 	}
-	out, err := os.OpenFile(file, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600)
+	out, err := os.OpenFile(item.File, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600)
 	if err != nil {
 		return err
 	}
-	written, copyErr := io.Copy(out, io.LimitReader(res.Body, length+1))
+	item.progress("download", 0)
+	progress := &transferProgress{item: item, total: length}
+	written, copyErr := io.Copy(io.MultiWriter(out, progress), io.LimitReader(res.Body, length+1))
 	if err := out.Close(); err != nil {
 		return err
 	}
 	if copyErr != nil || written != length {
 		return errors.New("arquivo incompleto")
 	}
+	item.progress("download", 100)
 	return nil
 }
 
@@ -210,7 +237,11 @@ func run(ctx context.Context, item request) error {
 	defer client.CloseIdleConnections()
 	sources := newSources(client, item)
 	return trySources(ctx, item, sources, func(ctx context.Context, media mediaLink) error {
-		return downloadMedia(ctx, client, media, item)
+		err := downloadMedia(ctx, client, media, item)
+		if err != nil {
+			item.progress("download", -1)
+		}
+		return err
 	})
 }
 
@@ -227,6 +258,9 @@ func main() {
 	if err := decoder.Decode(&item); err != nil {
 		fmt.Fprintln(os.Stderr, "Pedido de download inválido.")
 		os.Exit(1)
+	}
+	item.report = func(phase string, percent int) {
+		fmt.Printf("FLIXHOME_PROGRESS %s %d\n", phase, percent)
 	}
 	if err := run(ctx, item); err != nil {
 		fmt.Fprintln(os.Stderr, err.Error())

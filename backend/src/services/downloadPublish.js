@@ -104,7 +104,7 @@ function publisher(db, cdnBase, dependencies = {}) {
     return inserted;
   }
 
-  return async function publish(item, { onStage = () => {}, resumeUploads = false } = {}) {
+  return async function publish(item, { onStage = () => {}, resumeUploads = false, onUploadProgress } = {}) {
     onStage('file');
     if (!['dubbing', 'subtitled'].includes(item.version)) throw new Error('Versão do catálogo inválida.');
     const type = item.media_type === 'movie' ? 'movie' : 'tv';
@@ -156,7 +156,7 @@ function publisher(db, cdnBase, dependencies = {}) {
     }
     if (!remote) {
       onStage('backblazeUpload');
-      await upload(file, name, mediaTypes[ext], { resume: resumeUploads });
+      await upload(file, name, mediaTypes[ext], { resume: resumeUploads, onProgress: onUploadProgress });
     }
     onStage('catalog');
     const url = cdnBase.replace(/\/+$/, '') + '/' + name.split('/').map(encodeURIComponent).join('/');

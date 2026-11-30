@@ -149,6 +149,35 @@ test('reports the failing service and keeps the validated file for retry', async
   assert.equal(fs.existsSync(path.join(f.root, 'movies', 'movie-10-0-1-dubbing.mp4')), true);
 });
 
+test('exposes progress for the current stage and clears it when a retry is scheduled', async t => {
+  const f = fixture(t);
+  const download = f.config.fetchVideo;
+  let finishDownload, uploadStarted, failUpload;
+  const uploading = new Promise(resolve => { uploadStarted = resolve; });
+  f.config.fetchVideo = async (binary, item, file, maxBytes, workBytes, onProgress) => {
+    onProgress('download', 42);
+    await new Promise(resolve => { finishDownload = resolve; });
+    await download(binary, item, file, maxBytes, workBytes);
+  };
+  f.config.publish = async (_item, { onStage, onUploadProgress }) => {
+    onStage('backblazeUpload');
+    onUploadProgress(3, 4);
+    uploadStarted();
+    await new Promise((_resolve, reject) => { failUpload = reject; });
+  };
+  const queue = f.create();
+  await f.enqueue(queue);
+  const active = queue.tick();
+  assert.deepEqual(queue.list()[0].progress, { phase: 'download', percent: 42 });
+  finishDownload();
+  await uploading;
+  assert.deepEqual(queue.list()[0].progress, { phase: 'upload', percent: 75 });
+  failUpload(new Error('upload interrupted'));
+  await active;
+  assert.equal(queue.list()[0].status, 'retrying');
+  assert.equal(queue.list()[0].progress, undefined);
+});
+
 test('keeps retrying automatically with capped delays and accepts a manual retry', async t => {
   const f = fixture(t);
   const queue = f.create();

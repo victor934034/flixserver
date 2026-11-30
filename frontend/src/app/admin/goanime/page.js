@@ -12,6 +12,29 @@ const states = {
   retrying: 'Retentativa automática', failed: 'Falhou', published: 'Adicionado ao catálogo', already_published: 'Já cadastrado',
 };
 const processingStates = new Set(['downloading', 'validating', 'publishing']);
+const queueProgress = {
+  queued: { phase: 'queued', percent: 0 },
+  downloading: { phase: 'download' },
+  validating: { phase: 'validating' },
+  publishing: { phase: 'publishing' },
+  published: { phase: 'completed', percent: 100 },
+  already_published: { phase: 'completed', percent: 100 },
+};
+const progressLabels = {
+  queued: 'Aguardando', download: 'Download', converting: 'Convertendo para MP4',
+  validating: 'Validando arquivo', upload: 'Envio ao Backblaze', publishing: 'Publicação', completed: 'Concluído',
+};
+
+function JobProgress({ job }) {
+  const progress = job.progress || queueProgress[job.status];
+  if (!progress) return null;
+  const { percent } = progress;
+  const label = progressLabels[progress.phase];
+  return <div className={styles.progress}>
+    <progress max={100} value={percent ?? undefined} aria-label={label} />
+    <span>{label}{percent != null && ` · ${percent}%`}</span>
+  </div>;
+}
 
 function publicationMessage(job) {
   const version = versionLabel[job.version];
@@ -220,22 +243,29 @@ export default function GoAnimeVps() {
         {publications.map(job => <p key={job.id}>{publicationMessage(job)}</p>)}
       </div>
       {jobs.length ? <ul className={styles.jobs}>
-        {jobs.map(job => <li key={job.id} className={styles.job}>
-          <Cover url={job.cover} />
-          <div className={styles.jobInfo}>
-            <div className={styles.jobHeading}>
-              <h3>{job.title}</h3><span className={styles[job.status === 'published' ? 'completed' : job.status]}>{states[job.status]}</span>
+        {jobs.map(job => {
+          const workerStage = job.progress?.phase;
+          const workerFinishing = job.status === 'downloading' && ['converting', 'validating'].includes(workerStage);
+          return <li key={job.id} className={styles.job}>
+            <Cover url={job.cover} />
+            <div className={styles.jobInfo}>
+              <div className={styles.jobHeading}>
+                <h3>{job.title}</h3><span className={styles[job.status === 'published' ? 'completed' : job.status]}>
+                  {workerFinishing ? progressLabels[workerStage] : states[job.status]}
+                </span>
+              </div>
+              <p>{job.media_type === 'movie' ? 'Filme completo' : 'Temporada ' + job.season + ' · Episódio ' + job.episode} · {versionLabel[job.version]}</p>
+              <JobProgress job={job} />
+              {job.status !== 'published' && !workerFinishing && <p>{job.message}</p>}
+              {job.status === 'retrying' && <p>{job.nextAt
+                ? `Próxima tentativa automática em ${new Date(job.nextAt).toLocaleString('pt-BR')} · ${job.attempts} tentativa(s) com erro`
+                : 'Aguardando uma vaga para tentar novamente.'}</p>}
+              {job.name && <code>{job.name}</code>}
             </div>
-            <p>{job.media_type === 'movie' ? 'Filme completo' : 'Temporada ' + job.season + ' · Episódio ' + job.episode} · {versionLabel[job.version]}</p>
-            {job.status !== 'published' && <p>{job.message}</p>}
-            {job.status === 'retrying' && <p>{job.nextAt
-              ? `Próxima tentativa automática em ${new Date(job.nextAt).toLocaleString('pt-BR')} · ${job.attempts} tentativa(s) com erro`
-              : 'Aguardando uma vaga para tentar novamente.'}</p>}
-            {job.name && <code>{job.name}</code>}
-          </div>
-          {['retrying', 'failed'].includes(job.status) && <button type="button" disabled={busy}
-            onClick={() => update('/jobs/' + job.id + '/retry', {})}>Tentar agora</button>}
-        </li>)}
+            {['retrying', 'failed'].includes(job.status) && <button type="button" disabled={busy}
+              onClick={() => update('/jobs/' + job.id + '/retry', {})}>Tentar agora</button>}
+          </li>;
+        })}
       </ul> : <p className={styles.muted}>Nenhum item na fila.</p>}
     </section>
   </div>;

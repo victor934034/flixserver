@@ -112,6 +112,8 @@ func TestDownloadHLSProducesMP4OnlyForCompletePlaylists(t *testing.T) {
 			}))
 			defer server.Close()
 			item := request{File: filepath.Join(t.TempDir(), "video.mp4.part"), MaxBytes: 2 << 20, WorkBytes: 4 << 20}
+			var progress []string
+			item.report = func(phase string, percent int) { progress = append(progress, fmt.Sprintf("%s %d", phase, percent)) }
 			err := downloadMedia(context.Background(), server.Client(), mediaLink{url: server.URL + "/watch?token=sample"}, item)
 			if (err == nil) != tc.ok {
 				t.Fatalf("download returned %v, success expected %t", err, tc.ok)
@@ -121,6 +123,9 @@ func TestDownloadHLSProducesMP4OnlyForCompletePlaylists(t *testing.T) {
 			}
 			if _, err := os.Stat(item.File); !tc.ok && !os.IsNotExist(err) {
 				t.Fatalf("failed download left an output file: %v", err)
+			}
+			if tc.ok && !reflect.DeepEqual(progress, []string{"download 0", "download 99", "converting -1", "validating -1"}) {
+				t.Fatalf("unexpected HLS progress: %v", progress)
 			}
 		})
 	}
@@ -156,15 +161,23 @@ func TestTransferRequiresFullResponseAndExpectedContentType(t *testing.T) {
 			}))
 			defer server.Close()
 			file := filepath.Join(t.TempDir(), "film.mp4.part")
-			err := transfer(context.Background(), server.Client(), server.URL, "", file, 10)
+			var progress []int
+			err := transfer(context.Background(), server.Client(), server.URL, "", request{
+				File: file, MaxBytes: 10, report: func(_ string, percent int) { progress = append(progress, percent) },
+			})
 			if (err == nil) != tt.ok {
 				t.Fatalf("transfer returned %v, success expected %t", err, tt.ok)
 			}
 			if tt.ok {
+				if !reflect.DeepEqual(progress, []int{0, 99, 100}) {
+					t.Fatalf("unexpected MP4 progress: %v", progress)
+				}
 				got, err := os.ReadFile(file)
 				if err != nil || string(got) != tt.body {
 					t.Fatalf("unexpected file %q (%v)", got, err)
 				}
+			} else if len(progress) > 0 && progress[len(progress)-1] == 100 {
+				t.Fatalf("invalid transfer reported completion: %v", progress)
 			}
 		})
 	}
