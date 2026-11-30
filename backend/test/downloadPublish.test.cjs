@@ -77,11 +77,12 @@ test('renames a movie, stores the chosen variant and preserves an existing versi
   f.rows.movies.push({ id: 'existing', tmdb_id: 91, title: 'Catálogo editado', file_dubbing: null, file_subtitled: 'keep' });
   const result = await f.publish(media);
   assert.equal(result.status, 'published');
+  assert.deepEqual(result.notification, { type: 'movie', title: 'Ação / Filme', id: 'existing' });
   assert.match(result.name, /^movies\/Acao\.Filme\.2022\.TMDB-91\.Dublado\.[a-f0-9]{20}\.mp4$/);
   assert.equal(f.rows.movies[0].file_dubbing, 'https://cdn.example.test/' + result.name);
   assert.equal(f.rows.movies[0].file_subtitled, 'keep');
   assert.equal(f.rows.movies[0].title, 'Catálogo editado');
-  assert.equal((await f.publish(media)).status, 'already_published');
+  assert.deepEqual(await f.publish(media), { status: 'already_published' });
   assert.equal(f.transfers.length, 1);
 });
 
@@ -91,6 +92,9 @@ test('maps absolute anime episode and creates a season entry with canonical B2 n
   assert.equal(result.status, 'published');
   assert.equal(result.catalog_season, 2);
   assert.equal(result.catalog_episode, 4);
+  assert.deepEqual(result.notification, {
+    type: 'series', title: 'Série de Áção', seriesId: f.rows.series[0].id, season: 2, episode: 4,
+  });
   assert.match(result.name, /^series\/Serie\.de\.Acao\.2020\.TMDB-23\/Temporada02\/.*\.S02E04\.Legendado\..*\.mp4$/);
   assert.equal(f.rows.episodes[0].tmdb_episode_id, 104);
   assert.equal(f.rows.episodes[0].episode_number, 4);

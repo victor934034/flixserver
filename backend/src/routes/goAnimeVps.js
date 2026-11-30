@@ -6,6 +6,7 @@ const { adminMiddleware } = require('../middleware/admin');
 const { supabase } = require('../services/supabase');
 const { getDetails } = require('../services/tmdb');
 const { publisher } = require('../services/downloadPublish');
+const { notifyImportReport } = require('../services/importNotify');
 const { createQueue, QueueError } = require('../services/goAnimeVpsQueue');
 
 router.use(adminMiddleware);
@@ -13,6 +14,7 @@ router.use(adminMiddleware);
 const enabled = process.env.GOANIME_VPS_ENABLED === '1';
 const root = process.env.GOANIME_VPS_DIR || '/var/lib/flixhome-goanime';
 const binary = process.env.GOANIME_VPS_BIN || '/usr/local/bin/flixhome-goanime';
+const concurrency = Number(process.env.GOANIME_VPS_CONCURRENCY || 3);
 const required = ['TMDB_API_KEY', 'BACKBLAZE_KEY_ID', 'BACKBLAZE_APP_KEY', 'BACKBLAZE_BUCKET_ID', 'CDN_BASE_URL'];
 let queue;
 let reason = enabled ? 'Fila GoAnime da VPS indisponível.' : 'A fila GoAnime ainda não está habilitada no servidor.';
@@ -32,10 +34,14 @@ if (enabled) {
     fs.accessSync(binary, fs.constants.X_OK);
     const max = Number(process.env.GOANIME_VPS_MAX_FILE_GB || 25);
     if (!Number.isFinite(max) || max < 1 || max > 100) throw new QueueError('Limite por arquivo da VPS inválido.');
+    if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 6) {
+      throw new QueueError('O limite de tarefas simultâneas da VPS deve estar entre 1 e 6.');
+    }
     queue = createQueue({
-      root, binary, getDetails, maxBytes: Math.floor(max * 1024 ** 3),
+      root, binary, getDetails, concurrency, maxBytes: Math.floor(max * 1024 ** 3),
       getSeason: (id, season) => tmdb('tv/' + id + '/season/' + season),
       publish: publisher(supabase, process.env.CDN_BASE_URL),
+      notifyPublished: item => notifyImportReport(supabase, { success: [item] }),
     });
     queue.start();
   } catch (error) {
@@ -44,7 +50,7 @@ if (enabled) {
   }
 }
 
-router.get('/status', (_req, res) => res.json({ ready: Boolean(queue), message: queue ? 'Fila da VPS disponível.' : reason }));
+router.get('/status', (_req, res) => res.json({ ready: Boolean(queue), concurrency, message: queue ? 'Fila da VPS disponível.' : reason }));
 router.use((_req, res, next) => queue ? next() : res.status(503).json({ error: reason }));
 
 const action = fn => async (req, res) => {

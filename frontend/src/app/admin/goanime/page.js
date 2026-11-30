@@ -9,8 +9,16 @@ const base = '/admin/goanime';
 const versionLabel = { dubbing: 'Dublado', subtitled: 'Legendado' };
 const states = {
   queued: 'Na fila', downloading: 'Baixando', validating: 'Validando arquivo', publishing: 'Publicando',
-  retrying: 'Nova tentativa agendada', failed: 'Falhou', published: 'Publicado', already_published: 'Já cadastrado',
+  retrying: 'Retentativa automática', failed: 'Falhou', published: 'Adicionado ao catálogo', already_published: 'Já cadastrado',
 };
+const processingStates = new Set(['downloading', 'validating', 'publishing']);
+
+function publicationMessage(job) {
+  const version = versionLabel[job.version];
+  return job.media_type === 'movie'
+    ? `Filme adicionado ao catálogo · ${job.title} · ${version}`
+    : `Episódio adicionado ao catálogo · ${job.title} · Temporada ${job.season}, episódio ${job.episode} · ${version}`;
+}
 
 const errorMessage = error => error.response?.data?.error || 'Não foi possível conectar à fila da VPS.';
 
@@ -104,10 +112,13 @@ export default function GoAnimeVps() {
   const [busy, setBusy] = useState(false);
   const [alert, setAlert] = useState('');
   const [notice, setNotice] = useState('');
+  const [publications, setPublications] = useState([]);
   const [pollError, setPollError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
+    const seenPublications = new Set();
+    let initialQueue = true;
     let timer;
     async function poll() {
       try {
@@ -116,7 +127,14 @@ export default function GoAnimeVps() {
         setService(data);
         if (data.ready) {
           const { data: queue } = await api.get(base + '/jobs', { signal: controller.signal });
-          if (!controller.signal.aborted) setJobs(queue);
+          if (controller.signal.aborted) return;
+          const added = queue.filter(job => job.status === 'published' && !seenPublications.has(job.id));
+          added.forEach(job => seenPublications.add(job.id));
+          if (!initialQueue && added.length) {
+            setPublications(previous => [...added, ...previous].slice(0, 5));
+          }
+          initialQueue = false;
+          setJobs(queue);
         }
         if (!controller.signal.aborted) setPollError('');
       } catch (error) {
@@ -152,12 +170,11 @@ export default function GoAnimeVps() {
     try {
       const result = await api.post(base + url, data);
       setNotice(url === '/jobs' ? result.data.count + ' item(ns) na fila da VPS.' : 'Item recolocado na fila.');
-      const { data: updated } = await api.get(base + '/jobs');
-      setJobs(updated);
     } catch (error) { setAlert(errorMessage(error)); }
     finally { setBusy(false); }
   }
 
+  const processing = jobs.filter(job => processingStates.has(job.status)).length;
   return <div className={styles.vpsLayout}>
     <header className={styles.heading}>
       <h1>GoAnime · Filmes e séries</h1>
@@ -195,7 +212,13 @@ export default function GoAnimeVps() {
         submit={data => update('/jobs', data)} />}
     </div>
     <section className={styles.panel}>
-      <h2>Fila da VPS</h2>
+      <div className={styles.sectionTitle}>
+        <h2>Fila da VPS</h2>
+        {service?.ready && service.concurrency && <span>{processing} de {service.concurrency} em processamento</span>}
+      </div>
+      <div className={styles.feedback} role="status">
+        {publications.map(job => <p key={job.id}>{publicationMessage(job)}</p>)}
+      </div>
       {jobs.length ? <ul className={styles.jobs}>
         {jobs.map(job => <li key={job.id} className={styles.job}>
           <Cover url={job.cover} />
@@ -204,8 +227,10 @@ export default function GoAnimeVps() {
               <h3>{job.title}</h3><span className={styles[job.status === 'published' ? 'completed' : job.status]}>{states[job.status]}</span>
             </div>
             <p>{job.media_type === 'movie' ? 'Filme completo' : 'Temporada ' + job.season + ' · Episódio ' + job.episode} · {versionLabel[job.version]}</p>
-            <p>{job.message}</p>
-            {job.status === 'retrying' && <p>Próxima tentativa {new Date(job.nextAt).toLocaleString('pt-BR')}</p>}
+            {job.status !== 'published' && <p>{job.message}</p>}
+            {job.status === 'retrying' && <p>{job.nextAt
+              ? `Próxima tentativa automática em ${new Date(job.nextAt).toLocaleString('pt-BR')} · ${job.attempts} tentativa(s) com erro`
+              : 'Aguardando uma vaga para tentar novamente.'}</p>}
             {job.name && <code>{job.name}</code>}
           </div>
           {['retrying', 'failed'].includes(job.status) && <button type="button" disabled={busy}

@@ -120,6 +120,12 @@ function publisher(db, cdnBase, dependencies = {}) {
     const variant = 'file_' + item.version;
     const projection = 'id,' + variant;
     const mapped = episode ? { catalog_season: episode.season, catalog_episode: episode.episode } : {};
+    function published(name, id, series) {
+      const notification = episode
+        ? { type: 'series', title: details.name, seriesId: series.id, season: episode.season, episode: episode.episode }
+        : { type: 'movie', title: details.title, id };
+      return { status: 'published', name, ...mapped, notification };
+    }
     const seriesKey = { tmdb_id: tmdbId };
     onStage('catalog');
     let table = 'movies', key = seriesKey, data;
@@ -161,14 +167,14 @@ function publisher(db, cdnBase, dependencies = {}) {
     }
     if (!record) {
       record = await ensure(table, key, { ...data, ...key, [variant]: url }, projection);
-      if (record[variant] === url) return { status: 'published', name, ...mapped };
+      if (record[variant] === url) return published(name, record.id, series);
     }
     if (record[variant]) return { status: 'already_published', ...mapped };
     const fill = db.from(table).update({ [variant]: url }).eq('id', record.id);
     const condition = record[variant] === '' ? fill.eq(variant, '') : fill.is(variant, null);
     const updated = await condition.select('id').maybeSingle();
     if (updated.error) throw updated.error;
-    return updated.data ? { status: 'published', name, ...mapped } : { status: 'already_published', ...mapped };
+    return updated.data ? published(name, updated.data.id, series) : { status: 'already_published', ...mapped };
   };
 }
 

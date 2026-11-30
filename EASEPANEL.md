@@ -127,6 +127,7 @@ Na aplicação que executa a API, monte um volume persistente em
 GOANIME_VPS_ENABLED=1
 GOANIME_VPS_DIR=/var/lib/flixhome-goanime
 GOANIME_VPS_MAX_FILE_GB=25
+GOANIME_VPS_CONCURRENCY=3
 ```
 
 Use uma instância da API para esse volume de fila. Dimensione o volume para os
@@ -137,9 +138,13 @@ na API. Para instalações com frontend e API em apps separados, passe
 frontend. O Docker Compose já aponta o frontend para o serviço da API.
 
 Marque uma ou mais temporadas completas ou selecione uma faixa de episódios
-em uma temporada. Para filmes, o item é o filme inteiro. A fila tenta de novo
-após 30 segundos, 2 minutos e 10 minutos. Depois, o painel oferece **Tentar agora**.
-Um erro de upload pode ser tentado de novo usando o arquivo já validado no volume.
+em uma temporada. Para filmes, o item é o filme inteiro. A VPS processa até
+três itens em paralelo por padrão. O limite aceita de 1 a 6 itens.
+A fila tenta de novo automaticamente após 30 segundos, 2 minutos e 10 minutos,
+e depois a cada 30 minutos enquanto houver erro. O painel também oferece
+**Tentar agora**. Em caso de erro de upload, a fila reutiliza o arquivo validado
+no volume. Após a confirmação no catálogo, o GoAnime usa o aviso de conteúdo
+novo do upload e registra a publicação na fila.
 
 A fila consulta StartFlix, TopCine, PobreFlix e Pluto TV até obter o vídeo
 completo no idioma solicitado. Se a fonte servir um HLS compatível e completo,

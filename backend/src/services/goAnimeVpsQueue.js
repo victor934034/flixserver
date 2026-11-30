@@ -5,7 +5,8 @@ const { promisify } = require('node:util');
 
 const exec = promisify(execFile);
 const MiB = 1024 * 1024;
-const retryDelays = [30_000, 120_000, 600_000];
+const retryDelays = [30_000, 120_000, 600_000, 1_800_000];
+const retryDelay = attempts => retryDelays[Math.min(attempts, retryDelays.length) - 1];
 class QueueError extends Error {}
 
 const stageText = {
@@ -80,7 +81,8 @@ const statesReady = new Set(['queued', 'retrying']);
 const recoveredStates = new Set(['downloading', 'validating', 'publishing']);
 const blockedForEnqueue = new Set(['published', 'already_published']);
 
-function createQueue({ root, binary, publish, getDetails, getSeason, clock = Date.now,
+function createQueue({ root, binary, publish, notifyPublished = () => {}, getDetails, getSeason,
+  concurrency = 3, clock = Date.now,
   fetchVideo = download, verify = verifyVideo, freeSpace = directory => {
     const usage = fs.statfsSync(directory);
     return usage.bavail * usage.bsize;
@@ -88,7 +90,8 @@ function createQueue({ root, binary, publish, getDetails, getSeason, clock = Dat
   const jobs = new Map();
   const stateDir = path.join(root, 'queue');
   fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
-  let running = false;
+  const activeJobs = new Set();
+  const diskReservations = new Map();
   let timer;
 
   function save(item) {
@@ -105,6 +108,8 @@ function createQueue({ root, binary, publish, getDetails, getSeason, clock = Dat
     if (name !== item.id + '.json') throw new Error('Estado da fila GoAnime inválido.');
     if (recoveredStates.has(item.status)) {
       save({ ...item, status: 'retrying', nextAt: 0, message: 'Retomando após reinício da VPS.' });
+    } else if (item.status === 'failed') {
+      save({ ...item, status: 'retrying', nextAt: clock() + retryDelay(Math.max(1, item.attempts || 0)) });
     } else jobs.set(item.id, item);
   }
 
@@ -174,24 +179,34 @@ function createQueue({ root, binary, publish, getDetails, getSeason, clock = Dat
     if (fs.existsSync(file)) {
       onStage('verify');
       try { await verify(file); }
-      catch {
+      catch (error) {
+        if (error instanceof QueueError || Number.isInteger(error?.code)) fs.rmSync(file, { force: true });
         throw new QueueError('O vídeo validado foi alterado ou perdeu a integridade no volume da VPS.');
       }
     } else {
       fs.rmSync(part, { force: true });
       fs.rmSync(hlsPart, { force: true });
-      const workBytes = freeSpace(folder) - 1024 * MiB;
+      const reserved = [...diskReservations.values()].reduce((total, bytes) => total + bytes, 0);
+      const unreserved = freeSpace(folder) - 1024 * MiB - reserved;
+      const workBytes = Math.min(maxBytes * 2, Math.floor(unreserved / (concurrency - diskReservations.size)));
       const available = Math.min(maxBytes, workBytes);
       if (available < MiB) throw new QueueError('Espaço insuficiente no volume de downloads da VPS.');
-      save({ ...item, status: 'downloading', message: 'Baixando pelo GoAnime na VPS.' });
-      onStage('download');
-      await fetchVideo(binary, item, part, available, workBytes);
-      save({ ...item, status: 'validating', message: 'Verificando se o vídeo está completo.' });
-      onStage('verify');
-      try { await verify(part); }
-      catch { throw new QueueError('O arquivo baixado está incompleto, inválido ou protegido.'); }
-      onStage('volume');
-      fs.renameSync(part, file);
+      diskReservations.set(item.id, workBytes);
+      try {
+        save({ ...item, status: 'downloading', message: 'Baixando pelo GoAnime na VPS.' });
+        onStage('download');
+        await fetchVideo(binary, item, part, available, workBytes);
+        save({ ...item, status: 'validating', message: 'Verificando se o vídeo está completo.' });
+        onStage('verify');
+        try { await verify(part); }
+        catch { throw new QueueError('O arquivo baixado está incompleto, inválido ou protegido.'); }
+        onStage('volume');
+        fs.renameSync(part, file);
+      } finally {
+        diskReservations.delete(item.id);
+        fs.rmSync(part, { force: true });
+        fs.rmSync(hlsPart, { force: true });
+      }
     }
     onStage('volume');
     const stat = fs.statSync(file);
@@ -206,36 +221,48 @@ function createQueue({ root, binary, publish, getDetails, getSeason, clock = Dat
     const result = await publish({ ...item, root, file, size: stat.size, modified_ms: stat.mtimeMs },
       { onStage: publishStage, resumeUploads: true });
     if (!blockedForEnqueue.has(result.status)) throw new QueueError('O envio ao catálogo não foi confirmado.');
-    save({ ...item, status: result.status, name: result.name, nextAt: 0,
-      message: result.status === 'published' ? 'Publicado no catálogo.' : 'Essa versão já existe no catálogo.' });
+    const published = result.status === 'published';
+    const addedMessage = item.media_type === 'movie' ? 'Filme adicionado ao catálogo.' : 'Episódio adicionado ao catálogo.';
+    save({ ...item, status: result.status, name: result.name, nextAt: 0, finishedAt: clock(),
+      message: published ? addedMessage : 'Essa versão já existe no catálogo.' });
+    if (published && result.notification) {
+      Promise.resolve().then(() => notifyPublished(result.notification))
+        .catch(() => console.warn('[goanime-vps]', item.id, 'Falha ao notificar a publicação.'));
+    }
   }
 
-  async function tick() {
-    if (running) return;
-    const item = [...jobs.values()].filter(job => statesReady.has(job.status) && job.nextAt <= clock())
-      .sort((a, b) => a.nextAt - b.nextAt || a.createdAt - b.createdAt)[0];
-    if (!item) return;
-    running = true;
+  async function run(item) {
+    activeJobs.add(item.id);
     let stage = 'volume';
     try {
       await process(item, next => { stage = next; });
     } catch (error) {
       const attempts = item.attempts + 1;
-      const delay = retryDelays[attempts - 1];
-      save({ ...item, attempts, status: delay ? 'retrying' : 'failed',
-        nextAt: delay ? clock() + delay : 0,
+      save({ ...item, attempts, status: 'retrying', nextAt: clock() + retryDelay(attempts),
         message: error instanceof QueueError ? error.message : stageFailure(error, stage, item.id) });
-    } finally { running = false; }
+    } finally { activeJobs.delete(item.id); }
+  }
+
+  async function tick() {
+    const slots = concurrency - activeJobs.size;
+    if (!slots) return;
+    const now = clock();
+    const ready = [...jobs.values()].filter(job => statesReady.has(job.status) && job.nextAt <= now && !activeJobs.has(job.id));
+    ready.sort((a, b) => Number(b.status === 'retrying') - Number(a.status === 'retrying') ||
+      a.nextAt - b.nextAt || a.createdAt - b.createdAt);
+    await Promise.all(ready.slice(0, slots).map(run));
   }
 
   function retry(id) {
     const item = jobs.get(id);
-    if (!item || !['retrying', 'failed'].includes(item.status)) throw new QueueError('O item não está disponível para nova tentativa.');
-    return save({ ...item, status: 'queued', attempts: 0, nextAt: 0, message: 'Nova tentativa na fila da VPS.' });
+    if (!item || activeJobs.has(id) || !['retrying', 'failed'].includes(item.status)) {
+      throw new QueueError('O item não está disponível para nova tentativa.');
+    }
+    return save({ ...item, status: 'retrying', attempts: 0, nextAt: 0, message: 'Nova tentativa na fila da VPS.' });
   }
 
   function list() {
-    return [...jobs.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, 500)
+    return [...jobs.values()].sort((a, b) => (b.finishedAt ?? b.createdAt) - (a.finishedAt ?? a.createdAt)).slice(0, 500)
       .map(({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name }) =>
         ({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name }));
   }

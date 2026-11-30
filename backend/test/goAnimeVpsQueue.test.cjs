@@ -86,6 +86,7 @@ test('never uploads interrupted or invalid files, then retries without losing th
 
 test('only resends a complete file after upload failure and preserves other completed items', async t => {
   const f = fixture(t);
+  f.config.concurrency = 1;
   let queue = f.create();
   await f.enqueue(queue);
   await f.enqueue(queue, { tmdbId: 11 });
@@ -101,23 +102,36 @@ test('only resends a complete file after upload failure and preserves other comp
   assert.equal(f.calls.filter(call => call[0] === 'download').length, 2);
 });
 
-test('keeps other downloads queued until the active attempt exits', async t => {
+test('fills three slots, reserves disk space and starts a ready retry as soon as a slot opens', async t => {
   const f = fixture(t);
   const download = f.config.fetchVideo;
-  let finish;
-  f.config.fetchVideo = async (...args) => {
-    await new Promise(resolve => { finish = resolve; });
-    return download(...args);
+  const pending = new Map();
+  const budgets = [];
+  f.config.fetchVideo = async (binary, item, file, available, workBytes) => {
+    budgets.push(workBytes);
+    await new Promise((resolve, reject) => pending.set(item.tmdbId, { resolve, reject }));
+    return download(binary, item, file, available, workBytes);
   };
   const queue = f.create();
-  await f.enqueue(queue);
-  await f.enqueue(queue, { tmdbId: 11 });
+  for (const tmdbId of [10, 11, 12, 13]) await f.enqueue(queue, { tmdbId });
   const active = queue.tick();
   await queue.tick();
-  assert.equal(queue.list().filter(item => item.status === 'downloading').length, 1);
+  assert.deepEqual([...pending.keys()], [10, 11, 12]);
+  assert.ok(budgets.reduce((sum, bytes) => sum + bytes, 0) <= 9 * 1024 ** 3);
   assert.equal(queue.list().filter(item => item.status === 'queued').length, 1);
-  finish();
+  pending.get(10).reject(new Error('source interrupted'));
+  await new Promise(resolve => setImmediate(resolve));
+  f.forward(30_000);
+  const retry = queue.tick();
+  assert.equal(budgets.length, 4);
+  assert.equal(pending.has(13), false);
+  pending.get(10).resolve();
+  await retry;
+  const next = queue.tick();
+  [11, 12, 13].forEach(id => pending.get(id).resolve());
+  await next;
   await active;
+  assert.equal(queue.list().filter(item => item.status === 'published').length, 4);
 });
 
 test('reports the failing service and keeps the validated file for retry', async t => {
@@ -135,18 +149,44 @@ test('reports the failing service and keeps the validated file for retry', async
   assert.equal(fs.existsSync(path.join(f.root, 'movies', 'movie-10-0-1-dubbing.mp4')), true);
 });
 
-test('stops automatic retries after the configured delays and accepts a manual retry', async t => {
+test('keeps retrying automatically with capped delays and accepts a manual retry', async t => {
   const f = fixture(t);
   const queue = f.create();
   await f.enqueue(queue);
   f.scenarios.short = true;
   await queue.tick();
-  for (const delay of [30_000, 120_000, 600_000]) { f.forward(delay); await queue.tick(); }
+  for (const delay of [30_000, 120_000, 600_000, 1_800_000, 1_800_000]) {
+    f.forward(delay);
+    await queue.tick();
+  }
   const [job] = queue.list();
-  assert.equal(job.status, 'failed');
-  assert.equal(job.attempts, 4);
-  assert.equal(queue.retry(job.id).status, 'queued');
+  assert.equal(job.status, 'retrying');
+  assert.equal(job.attempts, 6);
+  assert.equal(queue.retry(job.id).nextAt, 0);
   assert.equal(queue.list()[0].attempts, 0);
+});
+
+test('resumes items that exhausted retries in an older queue and notifies after publication', async t => {
+  const f = fixture(t);
+  const [job] = await f.enqueue(f.create());
+  fs.writeFileSync(path.join(f.root, 'queue', job.id + '.json'), JSON.stringify({ ...job, status: 'failed', attempts: 4 }));
+  const notices = [];
+  const notification = { type: 'movie', id: 'catalog-id', title: 'Filme' };
+  f.config.publish = async item => item.tmdbId === 10
+    ? { status: 'published', notification }
+    : { status: 'already_published' };
+  const queue = createQueue({ ...f.config, notifyPublished: item => {
+    assert.equal(queue.list().find(entry => entry.id === job.id).status, 'published');
+    notices.push(item);
+  } });
+  assert.equal(queue.list()[0].status, 'retrying');
+  await f.enqueue(queue, { tmdbId: 11 });
+  await queue.tick();
+  assert.deepEqual(notices, []);
+  f.forward(1_800_000);
+  await queue.tick();
+  await queue.tick();
+  assert.deepEqual(notices, [notification]);
 });
 
 test('ffprobe validates a complete MP4 and rejects an MP4 cut halfway', async t => {
