@@ -97,7 +97,7 @@ export default function ProfileSelectScreen() {
       }
       const saved = await loadSavedProfile(data);
       if (saved) router.replace('/(tabs)');
-    });
+    }).catch(() => {}); // o app pode estar reabrindo: a nova tela refaz a escolha
   }, [fetchProfiles]);
 
   useEffect(() => { init(); }, []);

@@ -12,12 +12,13 @@ import * as KeepAwake from 'expo-keep-awake';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { iptvQueue, streamUrl } from '../lib/iptvStore';
 import api from '../lib/api';
+import { makeSafeCastHooks } from '../lib/castSafe';
 
 // Chromecast: o módulo nativo só existe em build (não no Expo Go) — sem ele o botão some e o player segue normal.
 const isExpoGo = require('expo-constants').default?.executionEnvironment === 'storeClient';
 let CastButton = () => null;
 let CastState = {};
-let SessionManager = { endCurrentSession: async () => {} };
+let endCastSession = async () => {};
 let useCastDevice = () => null;
 let useCastState = () => null;
 let useRemoteMediaClient = () => null;
@@ -26,8 +27,9 @@ if (!isExpoGo) {
     const cast = require('react-native-google-cast');
     CastButton = cast.CastButton;
     CastState = cast.CastState;
-    SessionManager = cast.SessionManager;
-    useCastDevice = cast.useCastDevice;
+    // encerra e para o vídeo na TV
+    endCastSession = () => cast.default.getSessionManager().endCurrentSession(true);
+    ({ useCastDevice } = makeSafeCastHooks(cast));
     useCastState = cast.useCastState;
     useRemoteMediaClient = cast.useRemoteMediaClient;
   } catch {}
@@ -118,12 +120,12 @@ export default function IptvPlayerScreen() {
 
   useEffect(() => {
     StatusBar.setHidden(true, 'fade');
-    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
     KeepAwake.activateKeepAwakeAsync('iptv-player');
     schedHide();
     return () => {
       StatusBar.setHidden(false, 'fade');
-      ScreenOrientation.unlockAsync();
+      ScreenOrientation.unlockAsync().catch(() => {});
       KeepAwake.deactivateKeepAwake('iptv-player');
       clearTimeout(hideT.current); clearTimeout(hintT.current);
     };
@@ -249,7 +251,7 @@ export default function IptvPlayerScreen() {
           <Text style={s.castTitle}>Transmitindo para {(castDevice && castDevice.friendlyName) || 'a TV'}</Text>
           <Text style={s.castSub} numberOfLines={1}>{cur.name}</Text>
           {castErr ? <Text style={s.castErr}>{castErr}</Text> : null}
-          <TouchableOpacity style={[s.redBtn, { marginTop: 8 }]} onPress={() => SessionManager.endCurrentSession()}><Text style={s.btnTxt}>Parar transmissão</Text></TouchableOpacity>
+          <TouchableOpacity style={[s.redBtn, { marginTop: 8 }]} onPress={() => { Promise.resolve().then(endCastSession).catch(() => {}); }}><Text style={s.btnTxt}>Parar transmissão</Text></TouchableOpacity>
           {q.length > 1 && <Text style={s.swipe}>Deslize ↑↓ para trocar de canal na TV</Text>}
         </View>
       )}

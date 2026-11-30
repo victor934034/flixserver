@@ -172,7 +172,7 @@ function AppGate() {
     (async () => {
       if (!activeProfile) await restoreSavedProfile();
       if (screenRef.current === seg0) router.replace('/(tabs)/downloads');
-    })();
+    })().catch(() => {}); // a tela principal pode ainda não estar montada
   }, [isOnline, token, loading, activeProfile, segments, navState?.key]);
 
   // Handle notification tap navigation (once nav is ready and user is logged in)

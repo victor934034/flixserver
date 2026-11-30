@@ -8,6 +8,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEvent, useEventListener } from 'expo';
 import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router';
 import { introVisible, creditsStart } from '../lib/skipRules';
+import { makeSafeCastHooks } from '../lib/castSafe';
 import { isAudioCodecError, compatSource, NO_COMPAT } from '../lib/compatAudio';
 import { Ionicons } from '@expo/vector-icons';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -38,7 +39,7 @@ let CastButton = () => null;
 let CastState = {};
 let MediaPlayerState = {};
 let MediaPlayerIdleReason = {};
-let SessionManager = { endCurrentSession: async () => {} };
+let endCastSession = async () => {};
 let useCastDevice = () => null;
 let useCastState = () => null;
 let useMediaStatus = () => null;
@@ -51,12 +52,11 @@ if (!isExpoGo) {
     CastState = cast.CastState;
     MediaPlayerState = cast.MediaPlayerState;
     MediaPlayerIdleReason = cast.MediaPlayerIdleReason;
-    SessionManager = cast.SessionManager;
-    useCastDevice = cast.useCastDevice;
+    // encerra e para o vídeo na TV
+    endCastSession = () => cast.default.getSessionManager().endCurrentSession(true);
     useCastState = cast.useCastState;
-    useMediaStatus = cast.useMediaStatus;
     useRemoteMediaClient = cast.useRemoteMediaClient;
-    useStreamPosition = cast.useStreamPosition;
+    ({ useCastDevice, useMediaStatus, useStreamPosition } = makeSafeCastHooks(cast));
   } catch {}
 }
 
@@ -207,6 +207,24 @@ function PlayerScreen() {
   const startAt = params.startAt && params.startAt !== 'undefined' ? Number(params.startAt) : 0;
 
   const initialSource = useRef({ uri: versions[initVer] }).current;
+
+  // Precisa ficar ANTES do useVideoPlayer: ao sair, o React desfaz os efeitos na ordem em
+  // que foram criados, e o hook do vídeo libera o player. Salvar depois disso dava erro
+  // ("cannot be cast to type VideoPlayer") e perdia a posição final.
+  const saveProgressRef = useRef(null);
+  const aliveRef = useRef(true);
+  // A notificação de reprodução precisa sair ANTES de o player ser liberado: ao liberar, o
+  // lado Android apaga o canal dela, e um aviso ainda a caminho derruba o app
+  // ("Bad notification for startForeground")
+  const hideNowPlaying = () => { try { player.showNowPlayingNotification = false; } catch {} };
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      saveProgressRef.current?.();
+      hideNowPlaying();
+    };
+  }, []);
 
   // ─── expo-video player ────────────────────────────────────────────────────
   const player = useVideoPlayer(initialSource, p => {
@@ -438,7 +456,7 @@ function PlayerScreen() {
     if (castMuted && delta > 0) castClient.setStreamMuted(false).catch(() => {});
   };
   const toggleCastMute = () => { if (isCasting) castClient.setStreamMuted(!castMuted).catch(() => {}); };
-  const stopCasting = () => { SessionManager.endCurrentSession(true).catch(() => {}); };
+  const stopCasting = () => { Promise.resolve().then(endCastSession).catch(() => {}); };
 
   const displayTime     = dragProgress !== null ? dragProgress * durSec : posSec;
   const sessionId = useRef(`${Date.now()}_${Math.random().toString(36).substr(2, 9)}`).current;
@@ -458,7 +476,7 @@ function PlayerScreen() {
   // ─── Setup ────────────────────────────────────────────────────────────────
   useEffect(() => {
     StatusBar.setHidden(true, 'fade');
-    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
     KeepAwake.activateKeepAwakeAsync('player');
     if (Platform.OS === 'android') {
       // 'overlay-swipe': some sozinha e some por cima do vídeo (sem empurrar
@@ -490,7 +508,7 @@ function PlayerScreen() {
         NavigationBar.setVisibilityAsync('visible').catch(() => {});
         NavigationBar.setPositionAsync('relative').catch(() => {});
       }
-      ScreenOrientation.unlockAsync();
+      ScreenOrientation.unlockAsync().catch(() => {});
       KeepAwake.deactivateKeepAwake('player');
       clearTimeout(hideTimerRef.current);
       clearInterval(sleepRef.current);
@@ -719,12 +737,14 @@ function PlayerScreen() {
   };
 
   // Ref holds the latest save function so the interval never needs to restart
-  const saveProgressRef = useRef(null);
   saveProgressRef.current = async () => {
     if (switchingRef.current) return;
     lastSaveRef.current = Date.now();
-    const ct = isCasting ? lastRemotePosRef.current : getPos();
-    const dur = isCasting ? (durRef.current || 0) : getDur();
+    let ct, dur;
+    try {
+      ct = isCasting ? lastRemotePosRef.current : getPos();
+      dur = isCasting ? (durRef.current || 0) : getDur();
+    } catch { return; } // player já liberado
     if (!id || ct < 5) return;
     try {
       await api.post('/history', {
@@ -742,10 +762,7 @@ function PlayerScreen() {
 
   useEffect(() => {
     const t = setInterval(() => saveProgressRef.current?.(), 15000);
-    return () => {
-      clearInterval(t);
-      saveProgressRef.current?.();
-    };
+    return () => clearInterval(t); // o salvamento ao sair fica lá em cima
   }, []);
 
   const switchVer = (v, fromRemote = false) => {
@@ -857,6 +874,7 @@ function PlayerScreen() {
       next = altMediaUrl(versions[activeVer]) || next;
     } else {
       const fresh = await freshUrlFor();
+      if (!aliveRef.current) return;
       if (fresh) {
         versions[activeVer] = fresh;
         next = retryCountRef.current % 2 === 0 ? fresh : (altMediaUrl(fresh) || fresh);
@@ -1155,6 +1173,7 @@ function PlayerScreen() {
     if (exitingRef.current) return;
     exitingRef.current = true;
     saveProgress();
+    hideNowPlaying();
     setScreenActive(false);
     setPipOn(false);
     // dá um instante pro Android receber o "sem janela flutuante" antes de a tela sumir
