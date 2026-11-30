@@ -4,6 +4,7 @@ const path = require('path');
 const axios = require('axios');
 const { buildMovieData, buildSeriesData, getDetails } = require('./tmdb');
 const { uploadFileFromPath, getLatestFileVersion, sanitizeFilename } = require('./backblaze');
+const { retryMediaRequest } = require('./mediaWork');
 
 const mediaTypes = { '.mp4': 'video/mp4', '.mkv': 'video/x-matroska', '.webm': 'video/webm' };
 const pad = number => String(number).padStart(2, '0');
@@ -103,21 +104,25 @@ function publisher(db, cdnBase, dependencies = {}) {
     return inserted;
   }
 
-  return async function publish(item) {
+  return async function publish(item, { onStage = () => {}, resumeUploads = false } = {}) {
+    onStage('file');
     if (!['dubbing', 'subtitled'].includes(item.version)) throw new Error('Versão do catálogo inválida.');
     const type = item.media_type === 'movie' ? 'movie' : 'tv';
     const match = /^tmdb-(movie|tv)-([1-9]\d{0,9})$/.exec(item.catalog_id);
     if (!match || match[1] !== type) throw new Error('Selecione um título identificado pelo TMDB.');
     const { file, ext, size } = validateFile(item);
     const tmdbId = Number(match[2]);
-    const details = await detailsFor(tmdbId, type);
+    onStage('tmdb');
+    const details = await retryMediaRequest(() => detailsFor(tmdbId, type));
     if (details?.id !== tmdbId) throw new Error('O título não foi confirmado no TMDB.');
-    const episode = type === 'movie' ? null : await resolveEpisode(details, item, loadSeason);
+    const episode = type === 'movie' ? null : await resolveEpisode(details, item,
+      (id, season) => retryMediaRequest(() => loadSeason(id, season)));
     const variant = 'file_' + item.version;
     const projection = 'id,' + variant;
     const mapped = episode ? { catalog_season: episode.season, catalog_episode: episode.episode } : {};
     const seriesKey = { tmdb_id: tmdbId };
-    let table = 'movies', key = seriesKey, data = buildMovieData(details);
+    onStage('catalog');
+    let table = 'movies', key = seriesKey, data;
     let series = null;
     if (episode) {
       table = 'episodes';
@@ -130,16 +135,24 @@ function publisher(db, cdnBase, dependencies = {}) {
         thumbnail_url: row.still_path ? 'https://image.tmdb.org/t/p/w500' + row.still_path : null,
         air_date: row.air_date || null,
       };
+    } else {
+      data = buildMovieData(details);
     }
     let record = !episode || series ? await read(table, key, projection) : null;
     if (record?.[variant]) return { status: 'already_published', ...mapped };
 
+    onStage('file');
     const name = objectName(details, item, ext, await fingerprint(file), episode);
-    const remote = await latest(name);
+    onStage('backblazeLookup');
+    const remote = await retryMediaRequest(() => latest(name));
     if (remote && Number(remote.contentLength) !== size) {
       throw new Error('Já existe um objeto incompatível com o nome calculado no Backblaze.');
     }
-    if (!remote) await upload(file, name, mediaTypes[ext]);
+    if (!remote) {
+      onStage('backblazeUpload');
+      await upload(file, name, mediaTypes[ext], { resume: resumeUploads });
+    }
+    onStage('catalog');
     const url = cdnBase.replace(/\/+$/, '') + '/' + name.split('/').map(encodeURIComponent).join('/');
 
     if (episode && !series) {

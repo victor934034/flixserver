@@ -120,6 +120,21 @@ test('keeps other downloads queued until the active attempt exits', async t => {
   await active;
 });
 
+test('reports the failing service and keeps the validated file for retry', async t => {
+  const f = fixture(t);
+  f.config.publish = async (_item, { onStage, resumeUploads }) => {
+    assert.equal(resumeUploads, true);
+    onStage('backblazeUpload');
+    throw Object.assign(new Error('private endpoint detail'), { code: 'ECONNRESET' });
+  };
+  const queue = f.create();
+  await f.enqueue(queue);
+  await queue.tick();
+  assert.equal(queue.list()[0].status, 'retrying');
+  assert.equal(queue.list()[0].message, 'Falha enviando o vídeo ao Backblaze (ECONNRESET).');
+  assert.equal(fs.existsSync(path.join(f.root, 'movies', 'movie-10-0-1-dubbing.mp4')), true);
+});
+
 test('stops automatic retries after the configured delays and accepts a manual retry', async t => {
   const f = fixture(t);
   const queue = f.create();

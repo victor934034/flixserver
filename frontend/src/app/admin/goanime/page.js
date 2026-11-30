@@ -8,7 +8,7 @@ import styles from '../../downloads/downloads.module.css';
 const base = '/admin/goanime';
 const versionLabel = { dubbing: 'Dublado', subtitled: 'Legendado' };
 const states = {
-  queued: 'Na fila', downloading: 'Baixando', validating: 'Validando arquivo', publishing: 'Enviando ao Backblaze',
+  queued: 'Na fila', downloading: 'Baixando', validating: 'Validando arquivo', publishing: 'Publicando',
   retrying: 'Nova tentativa agendada', failed: 'Falhou', published: 'Publicado', already_published: 'Já cadastrado',
 };
 

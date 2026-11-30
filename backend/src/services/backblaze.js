@@ -132,15 +132,19 @@ async function listFiles(prefix = '', limit = 1000) {
   return allFiles;
 }
 
-async function startLargeFile(filename, contentType) {
-  const clean = sanitizeFilename(filename);
+async function startLargeUpload(filename, contentType) {
   const auth = await authorize();
   const { data } = await axios.post(
     `${auth.apiUrl}/b2api/v2/b2_start_large_file`,
-    { bucketId: process.env.BACKBLAZE_BUCKET_ID, fileName: clean, contentType: contentType || 'video/mp4' },
+    { bucketId: process.env.BACKBLAZE_BUCKET_ID, fileName: filename, contentType: contentType || 'video/mp4' },
     { headers: { Authorization: auth.authorizationToken }, timeout: B2_API_TIMEOUT }
   );
-  return { ...data, sanitizedFileName: clean };
+  return data;
+}
+
+async function startLargeFile(filename, contentType) {
+  const clean = sanitizeFilename(filename);
+  return { ...await startLargeUpload(clean, contentType), sanitizedFileName: clean };
 }
 
 async function getUploadPartUrl(fileId) {
@@ -178,6 +182,16 @@ async function finishLargeFile(fileId, partSha1Array) {
     { headers: { Authorization: auth.authorizationToken }, timeout: B2_API_TIMEOUT }
   );
   return data;
+}
+
+async function findUnfinishedUpload(name, contentType) {
+  const auth = await authorize();
+  const { data } = await axios.post(
+    `${auth.apiUrl}/b2api/v2/b2_list_unfinished_large_files`,
+    { bucketId: process.env.BACKBLAZE_BUCKET_ID, namePrefix: name, maxFileCount: 10 },
+    { headers: { Authorization: auth.authorizationToken }, timeout: B2_API_TIMEOUT }
+  );
+  return data.files?.find(file => file.fileName === name && file.contentType === contentType);
 }
 
 // Retorna a versão mais recente de um arquivo específico (para pegar o fileId antes de re-upload)
@@ -291,9 +305,9 @@ async function setupCors() {
 
 // Upload de arquivo local para B2 usando multipart (100 MB por parte)
 // Não carrega o arquivo inteiro na memória — ideal para remux de grandes vídeos
-async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4', { onRetry } = {}) {
+async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4', { onRetry, resume = false } = {}) {
   const crypto = require('crypto');
-  const PART_SIZE = 100 * 1024 * 1024; // 100 MB
+  const PART_SIZE = (resume ? 32 : 100) * 1024 * 1024;
 
   const stat = fs.statSync(filePath);
   const fileSize = stat.size;
@@ -305,22 +319,21 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4',
   }
 
   // Arquivos grandes: multipart
-  const auth = await retryMediaRequest(authorize, { onRetry });
-  const startRes = await axios.post(
-    `${auth.apiUrl}/b2api/v2/b2_start_large_file`,
-    { bucketId: process.env.BACKBLAZE_BUCKET_ID, fileName: filename, contentType },
-    { headers: { Authorization: auth.authorizationToken }, timeout: B2_API_TIMEOUT }
-  );
-  const fileId = startRes.data.fileId;
+  const start = await retryMediaRequest(async () => {
+    const existing = resume ? await findUnfinishedUpload(filename, contentType) : null;
+    return existing ? { ...existing, reused: true } : startLargeUpload(filename, contentType);
+  }, { onRetry });
+  const fileId = start.fileId;
 
   const partCount = Math.ceil(fileSize / PART_SIZE);
   const partSha1Array = [];
   let fd;
 
   try {
+    const parts = start.reused ? await retryMediaRequest(() => listParts(fileId), { onRetry }) : [];
+    const reusable = new Map(parts.map(part => [part.partNumber, part]));
     fd = fs.openSync(filePath, 'r');
-    // Um único espaço de memória para todas as partes. Antes cada parte ganhava
-    // 100 MB novos e o envio de um filme podia derrubar o servidor.
+    // Reutiliza o mesmo buffer durante o envio.
     const buffer = Buffer.allocUnsafe(Math.min(PART_SIZE, fileSize));
     for (let i = 0; i < partCount; i++) {
       const offset = i * PART_SIZE;
@@ -333,6 +346,11 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4',
       const chunk = buffer.subarray(0, length);
 
       const sha1 = crypto.createHash('sha1').update(chunk).digest('hex');
+      const existing = reusable.get(i + 1);
+      if (existing?.contentLength === length && existing.contentSha1 === sha1) {
+        partSha1Array.push(sha1);
+        continue;
+      }
 
       await retryMediaRequest(async () => {
         const { uploadUrl, authorizationToken } = await getUploadPartUrl(fileId);
@@ -362,9 +380,11 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4',
       if (uploaded?.fileId !== fileId) throw error;
     }
   } catch (error) {
-    try { await cancelLargeFile(fileId); }
-    catch (cancelError) {
-      if (isTemporaryHttpError(cancelError)) console.warn('[B2] Não confirmou cancelamento do envio', fileId);
+    if (!resume || !isTemporaryHttpError(error)) {
+      try { await cancelLargeFile(fileId); }
+      catch (cancelError) {
+        if (isTemporaryHttpError(cancelError)) console.warn('[B2] Não confirmou cancelamento do envio', fileId);
+      }
     }
     throw error;
   } finally {

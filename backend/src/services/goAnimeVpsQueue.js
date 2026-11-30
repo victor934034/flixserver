@@ -8,6 +8,27 @@ const MiB = 1024 * 1024;
 const retryDelays = [30_000, 120_000, 600_000];
 class QueueError extends Error {}
 
+const stageText = {
+  volume: 'acessando o volume da VPS',
+  download: 'baixando o vídeo',
+  verify: 'verificando o vídeo',
+  file: 'lendo o arquivo validado',
+  tmdb: 'consultando os metadados no TMDB',
+  catalog: 'gravando ou consultando o catálogo no Supabase',
+  backblazeLookup: 'consultando o arquivo no Backblaze',
+  backblazeUpload: 'enviando o vídeo ao Backblaze',
+};
+
+function stageFailure(error, stage, jobId) {
+  const status = error?.response?.status;
+  const code = error?.response?.data?.code || error?.code;
+  const detail = [Number.isInteger(status) && `HTTP ${status}`,
+    typeof code === 'string' && /^[a-z\d_]{1,48}$/i.test(code) && code].filter(Boolean).join(', ');
+  const message = `Falha ${stageText[stage]}${detail ? ` (${detail})` : ''}.`;
+  console.warn('[goanime-vps]', jobId, message);
+  return message;
+}
+
 async function verifyVideo(file, ffprobe = 'ffprobe') {
   const { stdout, stderr } = await exec(ffprobe, [
     '-v', 'error', '-count_packets', '-show_entries',
@@ -144,13 +165,14 @@ function createQueue({ root, binary, publish, getDetails, getSeason, clock = Dat
     return submitted;
   }
 
-  async function process(item) {
+  async function process(item, onStage) {
     const folder = path.join(root, item.media_type === 'movie' ? 'movies' : 'series');
     fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
     const file = path.join(folder, item.id + '.mp4');
     const part = file + '.part';
     const hlsPart = file + '.hls.part';
     if (fs.existsSync(file)) {
+      onStage('verify');
       try { await verify(file); }
       catch {
         throw new QueueError('O vídeo validado foi alterado ou perdeu a integridade no volume da VPS.');
@@ -162,15 +184,27 @@ function createQueue({ root, binary, publish, getDetails, getSeason, clock = Dat
       const available = Math.min(maxBytes, workBytes);
       if (available < MiB) throw new QueueError('Espaço insuficiente no volume de downloads da VPS.');
       save({ ...item, status: 'downloading', message: 'Baixando pelo GoAnime na VPS.' });
+      onStage('download');
       await fetchVideo(binary, item, part, available, workBytes);
       save({ ...item, status: 'validating', message: 'Verificando se o vídeo está completo.' });
+      onStage('verify');
       try { await verify(part); }
       catch { throw new QueueError('O arquivo baixado está incompleto, inválido ou protegido.'); }
+      onStage('volume');
       fs.renameSync(part, file);
     }
+    onStage('volume');
     const stat = fs.statSync(file);
-    save({ ...item, status: 'publishing', message: 'Enviando ao Backblaze e cadastrando no catálogo.' });
-    const result = await publish({ ...item, root, file, size: stat.size, modified_ms: stat.mtimeMs });
+    let lastStage;
+    function publishStage(next) {
+      if (next === lastStage) return;
+      onStage(next);
+      lastStage = next;
+      save({ ...item, status: 'publishing', message: `Publicação em andamento · ${stageText[next]}.` });
+    }
+    publishStage('file');
+    const result = await publish({ ...item, root, file, size: stat.size, modified_ms: stat.mtimeMs },
+      { onStage: publishStage, resumeUploads: true });
     if (!blockedForEnqueue.has(result.status)) throw new QueueError('O envio ao catálogo não foi confirmado.');
     save({ ...item, status: result.status, name: result.name, nextAt: 0,
       message: result.status === 'published' ? 'Publicado no catálogo.' : 'Essa versão já existe no catálogo.' });
@@ -182,14 +216,15 @@ function createQueue({ root, binary, publish, getDetails, getSeason, clock = Dat
       .sort((a, b) => a.nextAt - b.nextAt || a.createdAt - b.createdAt)[0];
     if (!item) return;
     running = true;
+    let stage = 'volume';
     try {
-      await process(item);
+      await process(item, next => { stage = next; });
     } catch (error) {
       const attempts = item.attempts + 1;
       const delay = retryDelays[attempts - 1];
       save({ ...item, attempts, status: delay ? 'retrying' : 'failed',
         nextAt: delay ? clock() + delay : 0,
-        message: error instanceof QueueError ? error.message : 'Falha no armazenamento, Backblaze ou cadastro. Confira a configuração.' });
+        message: error instanceof QueueError ? error.message : stageFailure(error, stage, item.id) });
     } finally { running = false; }
   }
 
