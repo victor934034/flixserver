@@ -37,23 +37,27 @@ export function useIptvVod(kind, { search = '', enabled = true } = {}) {
   return { ...state, loadMore: () => { if (!state.loading && state.hasMore) fetchPage(state.page + 1); } };
 }
 
+export function IptvCard({ kind, item }) {
+  return (
+    <Link href={`/iptv/titulo?kind=${kind}&id=${item.id}`} className={s.card}>
+      <div className={s.poster}>
+        <span className={s.noImage}>{item.title}</span>
+        {/* capas do IPTV vêm de vários endereços; sem capa, fica o nome */}
+        {item.poster_url && <img src={item.poster_url} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = 'none'; }} />}
+        <span className={s.badge}>IPTV</span>
+      </div>
+      <div className={s.label}>{item.title}{item.year ? ` (${item.year})` : ''}</div>
+    </Link>
+  );
+}
+
 export function IptvGrid({ kind, vod, heading }) {
   if (!vod.items.length) return null;
   return (
     <section className={s.section}>
       {heading && <h2>{heading}</h2>}
       <div className={s.grid}>
-        {vod.items.map(item => (
-          <Link key={item.id} href={`/iptv/titulo?kind=${kind}&id=${item.id}`} className={s.card}>
-            <div className={s.poster}>
-              <span className={s.noImage}>{item.title}</span>
-              {/* capas do IPTV vêm de vários endereços; sem capa, fica o nome */}
-              {item.poster_url && <img src={item.poster_url} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = 'none'; }} />}
-              <span className={s.badge}>IPTV</span>
-            </div>
-            <div className={s.label}>{item.title}{item.year ? ` (${item.year})` : ''}</div>
-          </Link>
-        ))}
+        {vod.items.map(item => <IptvCard key={item.id} kind={kind} item={item} />)}
       </div>
       {vod.hasMore && <button type="button" className={s.more} onClick={vod.loadMore} disabled={vod.loading}>{vod.loading ? 'Carregando…' : 'Ver mais do IPTV'}</button>}
     </section>

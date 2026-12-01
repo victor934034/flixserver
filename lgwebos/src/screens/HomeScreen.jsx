@@ -10,6 +10,7 @@ import Surprise from '../components/Surprise.jsx';
 import { useWatched } from '../lib/watched.js';
 import { fetchHomeBase, fetchHomeProfile, fetchCatalog, assembleHome, filterCatalog } from '../lib/homeData.js';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
+import { useTvCatalog, searchIptv } from '../lib/iptvCatalog.js';
 
 const NAV       = ['home', 'movies', 'series', 'minha-lista', 'search', 'iptv'];
 const ACCENT    = '#c91c2c';
@@ -40,7 +41,7 @@ const SORTS = [
   { key: 'oldest',  label: 'Mais antigos',     q: { sort: 'release_date', order: 'asc' } },
   { key: 'rating',  label: 'Melhor avaliados', q: { sort: 'rating', order: 'desc' } },
 ];
-const MENU_LABEL = { genre: 'Categoria', date: 'Data', rating: 'Nota', sort: 'Ordem' };
+const MENU_LABEL = { genre: 'Categoria', date: 'Data', rating: 'Nota', sort: 'Ordem', source: 'Mostrar' };
 
 // ── RAF smooth scroll ─────────────────────────────────────────────────────────
 function smoothScroll(el, prop, target, rafRef) {
@@ -126,6 +127,10 @@ const PortraitCard = React.memo(function PortraitCard({ item, focused, onClick, 
             width: '100%', height: '100%',
             background: 'linear-gradient(135deg,#1c1c1c,#2a2a2a)',
           }} />
+        )}
+
+        {item.iptv && (
+          <div style={{ position: 'absolute', left: 8, top: 8, background: '#14532D', color: '#4ADE80', borderRadius: 4, padding: '3px 7px', fontSize: 11, fontWeight: 900 }}>IPTV</div>
         )}
 
         {seen && (
@@ -519,6 +524,13 @@ function SearchPanel({ onSelect, onBack, typeFilter }) {
           typeFilter !== 'movie'  ? seriesAPI.search(query).then(r => (r.data || []).slice(0, 18)) : Promise.resolve([]),
         ]);
         setResults({ movies: mv, series: sr });
+        // o IPTV chega depois, sem atrasar o resultado do nosso catálogo
+        const asked = query;
+        const types = typeFilter === 'movie' ? ['movies'] : typeFilter === 'series' ? ['series'] : ['movies', 'series'];
+        searchIptv(asked, types).then(extra => {
+          if (stRef.current.query !== asked) return;
+          setResults({ movies: mv.concat(extra.movies), series: sr.concat(extra.series) });
+        });
       } catch { setResults({ movies: [], series: [] }); }
       finally { setLoading(false); }
     }, 250);
@@ -863,19 +875,28 @@ export default function HomeScreen() {
   const [minRating, setMinRating] = useState(0);
   const [sortKey,   setSortKey]   = useState('az');
   const [openMenu, setOpenMenu] = useState(null); // qual dropdown está aberto
+  const [onlyIptv, setOnlyIptv] = useState(false);
+  // Quem tem IPTV: os dois catálogos juntos, vindos do servidor
+  const vod = useTvCatalog({
+    nav: activeNav, profile: activeProfile, genre: genreFilter, date: dateKey, rating: minRating,
+    sortQuery: (SORTS.find(x => x.key === sortKey) || SORTS[0]).q, onlyIptv,
+  });
+  const hasVod = !!vod.merged || onlyIptv;
   const genres = catalogGenres[activeNav] || [];
-  const toolbarItems = [...(genres.length > 0 ? ['genre'] : []), 'date', 'rating', 'sort', 'search'];
+  const toolbarItems = [...(hasVod ? ['source'] : []), ...(genres.length > 0 ? ['genre'] : []), 'date', 'rating', 'sort', 'search'];
   // Dropdowns da toolbar (categoria, data, nota, ordem) — mesma lógica para todos
   const menuOptions = (key) => (
+    key === 'source' ? [{ label: 'Tudo', value: false }, { label: 'Só IPTV', value: true }] :
     key === 'genre'  ? [{ label: 'Todos', value: null }, ...genres.map(g => ({ label: g, value: g }))] :
     key === 'date'   ? DATE_PRESETS.map(p => ({ label: p.label, value: p.key })) :
     key === 'rating' ? RATINGS.map(x => ({ label: x ? '★ ' + x + '+' : 'Todas', value: x })) :
                        SORTS.map(p => ({ label: p.label, value: p.key }))
   );
-  const menuValue  = (key) => (key === 'genre' ? genreFilter : key === 'date' ? dateKey : key === 'rating' ? minRating : sortKey);
-  const menuActive = (key) => (key === 'genre' ? !!genreFilter : key === 'date' ? !!dateKey : key === 'rating' ? minRating > 0 : sortKey !== 'az');
+  const menuValue  = (key) => (key === 'source' ? onlyIptv : key === 'genre' ? genreFilter : key === 'date' ? dateKey : key === 'rating' ? minRating : sortKey);
+  const menuActive = (key) => (key === 'source' ? onlyIptv : key === 'genre' ? !!genreFilter : key === 'date' ? !!dateKey : key === 'rating' ? minRating > 0 : sortKey !== 'az');
   const menuText   = (key) => { const o = menuOptions(key).find(x => x.value === menuValue(key)); return o ? o.label : ''; };
   const applyMenu  = (key, value) => {
+    if (key === 'source') setOnlyIptv(value);
     if (key === 'genre')  setGenreFilter(value);
     if (key === 'date')   setDateKey(value);
     if (key === 'rating') setMinRating(value);
@@ -895,10 +916,17 @@ export default function HomeScreen() {
     const k = sec && sec.key;
     // Troca de aba: por um quadro ainda vale a lista da aba anterior — não mostra
     if (!isCat) return k === 'all' ? [] : baseSections;
+    // lista junta: já vem buscada, filtrada e ordenada do servidor
+    if (vod.merged) return [{ key: 'all', title: activeNav === 'movies' ? 'Filmes' : 'Séries', data: vod.merged.items }];
     if (!sec) return baseSections;
     if (k !== 'all') return [];
     return [{ ...sec, data: filterCatalog(sec.data, { genre: genreFilter, date: dateKey, rating: minRating, sort: sortKey }) }];
-  }, [baseSections, activeNav, genreFilter, dateKey, minRating, sortKey]);
+  }, [baseSections, activeNav, genreFilter, dateKey, minRating, sortKey, vod.merged]);
+
+  // perto do fim da grade, busca a próxima página
+  useEffect(() => {
+    if (vod.merged && focusArea === 'content' && rowFocus > 0 && colFocus >= vod.merged.items.length - CATALOG_COLS * 3) vod.loadMore();
+  }, [colFocus, rowFocus, focusArea, vod.merged]);
 
   const dataCache     = useRef({});
 
@@ -934,6 +962,7 @@ export default function HomeScreen() {
 
   const openDetail = useCallback((item) => {
     if (!item) return;
+    if (item.iptv) { navigate('/iptv-titulo?kind=' + item.kind + '&id=' + item.id); return; }
     if (item.content_type === 'movie' || item.content_type === 'episode') {
       const id   = item.series_id || item.content_id || item.id; // recomendados e Top 10 só têm id
       const type = item.content_type === 'episode' ? 'series' : 'movie';
@@ -952,6 +981,7 @@ export default function HomeScreen() {
 
   const openWatch = useCallback((item) => {
     if (!item) return;
+    if (item.iptv) { navigate('/iptv-titulo?kind=' + item.kind + '&id=' + item.id); return; }
     const type = item.total_seasons !== undefined ? 'series' : 'movie';
     navigate('/detail?type=' + type + '&id=' + item.id);
   }, [navigate]);

@@ -5,6 +5,12 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
+    version: '1.6.1',
+    items: [
+      'Filmes e séries do IPTV agora aparecem misturados com os do FlixHome, e a busca e os filtros valem para os dois.',
+    ],
+  },
+  {
     version: '1.6.0',
     items: [
       '👀 Agora dá para explorar o app sem conta: o login só é pedido na hora de assistir, baixar ou salvar.',

@@ -13,6 +13,7 @@ import { useWatched } from '../lib/watched';
 import ArrivedNotice from '../components/ArrivedNotice';
 import { useAuth } from '../contexts/AuthContext';
 import { useProfile } from '../contexts/ProfileContext';
+import { useTvCatalog, searchIptv, itemKey } from '../lib/iptvCatalog';
 
 // ─── Screen scale ─────────────────────────────────────────────────────────────
 const { width: W, height: H } = Dimensions.get('window');
@@ -321,6 +322,11 @@ const GridCard = React.forwardRef(function GridCard({ item, onPress, onFocus: no
               </View>
             )
           }
+          {item.iptv && (
+            <View style={s.iptvBadge}>
+              <Text style={s.iptvBadgeTxt}>IPTV</Text>
+            </View>
+          )}
           {versionBadge && (
             <View style={s.cardVerBadge}>
               <Text style={s.cardVerBadgeTxt}>{versionBadge}</Text>
@@ -386,7 +392,7 @@ function SearchPanel({ query, onKey, results, defaultItems = [], placeholder, lo
               <Text style={s.spSugLabel}>Sugestões</Text>
               {suggestions.map(item => (
                 <SugItem
-                  key={item.id}
+                  key={itemKey(item)}
                   item={item}
                   onPress={() => { onSelect(item); notifyFocus?.(); }}
                 />
@@ -411,7 +417,7 @@ function SearchPanel({ query, onKey, results, defaultItems = [], placeholder, lo
             key="grid"
             data={allItems}
             numColumns={GRID_COLS}
-            keyExtractor={it => String(it.id)}
+            keyExtractor={itemKey}
             showsVerticalScrollIndicator={false}
             removeClippedSubviews={false}
             columnWrapperStyle={{ gap: GRID_GAP, marginBottom: GRID_GAP }}
@@ -582,6 +588,14 @@ export default function HomeScreen({ navigation }) {
   const [minRating, setMinRating]     = useState(0);
   const [sortKey, setSortKey]         = useState('az');
   const [genreOpen, setGenreOpen]         = useState(false);
+  const [onlyIptv, setOnlyIptv]           = useState(false);
+  // Quem tem IPTV: os dois catálogos juntos, vindos do servidor
+  const vod = useTvCatalog({
+    kind: activeNav === 1 ? 'movies' : activeNav === 2 ? 'series' : null, profile: activeProfile,
+    genre: catalogGenre, date: dateKey, rating: minRating, sortKey, onlyIptv,
+  });
+  const hasVod = !!vod.merged || onlyIptv;
+  const sourceBtnRef = useRef(null);
   const [searchTypeFilter, setSearchTypeFilter] = useState(null); // 'movie' | 'series' | null
   const [recommendations, setRecommendations] = useState([]);
   const [surprise, setSurprise] = useState(false);
@@ -594,6 +608,7 @@ export default function HomeScreen({ navigation }) {
   const sidebarVisited = useRef(false);
   const blurTimer = useRef(null);
   const searchTimer = useRef(null);
+  const latestSearch = useRef('');
 
   // Refs da barra lateral — cadeia de foco explicita (nextFocusUp/Down/Right).
   // Sem isso o algoritmo automatico do Android TV se perde nessa lista vertical
@@ -663,6 +678,7 @@ export default function HomeScreen({ navigation }) {
   useEffect(() => {
     if (activeNav !== 4) return;
     clearTimeout(searchTimer.current);
+    latestSearch.current = ''; // descarta o IPTV de uma busca anterior
     if (!searchQuery.trim()) {
       setSearchResults({ movies: [], series: [] });
       setSearchLoading(false);
@@ -677,7 +693,15 @@ export default function HomeScreen({ navigation }) {
           searchTypeFilter === 'series' ? { data: [] } : api.get(`/movies/search?q=${q}`).catch(() => ({ data: [] })),
           searchTypeFilter === 'movie' ? { data: [] } : api.get(`/series/search?q=${q}`).catch(() => ({ data: [] })),
         ]);
-        setSearchResults({ movies: Array.isArray(mr.data) ? mr.data : [], series: Array.isArray(sr.data) ? sr.data : [] });
+        const own = { movies: Array.isArray(mr.data) ? mr.data : [], series: Array.isArray(sr.data) ? sr.data : [] };
+        setSearchResults(own);
+        const asked = searchQuery;
+        latestSearch.current = asked;
+        searchIptv(asked, searchTypeFilter === 'movie' ? ['movies'] : searchTypeFilter === 'series' ? ['series'] : ['movies', 'series'])
+          .then(extra => {
+            if (latestSearch.current !== asked) return;
+            setSearchResults({ movies: own.movies.concat(extra.movies), series: own.series.concat(extra.series) });
+          });
       } finally {
         setSearchLoading(false);
       }
@@ -916,6 +940,7 @@ export default function HomeScreen({ navigation }) {
   useEffect(() => onSurprise(() => setSurprise(true)), []);
 
   function openDetail(item, type) {
+    if (item?.iptv) { navigation.navigate('IptvTitle', { kind: item.kind, id: item.id }); return; }
     navigation.navigate('Detail', { item, type: type || item.content_type || 'movie' });
   }
 
@@ -928,7 +953,7 @@ export default function HomeScreen({ navigation }) {
   // estejam preenchidos na hora de calcular o wiring de foco.
   useEffect(() => {
     if (heroItem) forceFocusRewire(v => v + 1);
-  }, [heroItem, sections, filteredCatalog, catalogGenres]);
+  }, [heroItem, sections, filteredCatalog, catalogGenres, vod.merged]);
 
   function playFeatured() {
     if (!heroItem) return;
@@ -1123,7 +1148,7 @@ export default function HomeScreen({ navigation }) {
                 : undefined
               }
               loading={searchLoading}
-              onSelect={item => openDetail(item, item.total_seasons !== undefined ? 'series' : 'movie')}
+              onSelect={item => openDetail(item, item.total_seasons !== undefined || item.kind === 'series' ? 'series' : 'movie')}
               onFocus={onContentFoc}
             />
           ) : (
@@ -1197,7 +1222,7 @@ export default function HomeScreen({ navigation }) {
                           onPress={() => setGenreOpen(o => !o)}
                           nextFocusUp={findNodeHandle(assistirRef.current)}
                           nextFocusDown={findNodeHandle(getRowRef(0).current)}
-                          nextFocusRight={findNodeHandle(dateBtnRef.current)}
+                          nextFocusRight={findNodeHandle(hasVod ? sourceBtnRef.current : dateBtnRef.current)}
                         />
 
                         {genreOpen && (
@@ -1214,6 +1239,19 @@ export default function HomeScreen({ navigation }) {
                     ) : <View />}
 
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: r(10) }}>
+                    {hasVod && (
+                      <FilterBtn
+                        ref={sourceBtnRef}
+                        label={'Mostrar: ' + (onlyIptv ? 'Só IPTV' : 'Tudo')}
+                        active={onlyIptv}
+                        onPress={() => setOnlyIptv(v => !v)}
+                        onFocus={onContentFoc}
+                        nextFocusUp={findNodeHandle(assistirRef.current)}
+                        nextFocusDown={findNodeHandle(getRowRef(0).current)}
+                        nextFocusLeft={catalogGenres.length > 0 ? findNodeHandle(genreBtnRef.current) : undefined}
+                        nextFocusRight={findNodeHandle(dateBtnRef.current)}
+                      />
+                    )}
                     <FilterBtn
                       ref={dateBtnRef}
                       label={'Data: ' + (DATE_PRESETS.find(p => p.key === dateKey) || DATE_PRESETS[0]).label}
@@ -1222,7 +1260,7 @@ export default function HomeScreen({ navigation }) {
                       onFocus={onContentFoc}
                       nextFocusUp={findNodeHandle(assistirRef.current)}
                       nextFocusDown={findNodeHandle(getRowRef(0).current)}
-                      nextFocusLeft={catalogGenres.length > 0 ? findNodeHandle(genreBtnRef.current) : undefined}
+                      nextFocusLeft={hasVod ? findNodeHandle(sourceBtnRef.current) : catalogGenres.length > 0 ? findNodeHandle(genreBtnRef.current) : undefined}
                       nextFocusRight={findNodeHandle(ratingBtnRef.current)}
                     />
                     <FilterBtn
@@ -1266,14 +1304,18 @@ export default function HomeScreen({ navigation }) {
                   ) : (
                     <FlatList
                       key={`catalog-${activeNav}`}
-                      data={filteredCatalog}
+                      data={vod.merged ? vod.merged.items : filteredCatalog}
                       numColumns={CATALOG_COLS}
-                      keyExtractor={it => String(it.id)}
+                      keyExtractor={itemKey}
+                      onEndReached={vod.loadMore}
+                      onEndReachedThreshold={1.5}
+                      initialNumToRender={CATALOG_COLS * 3}
                       showsVerticalScrollIndicator={false}
                       removeClippedSubviews={false}
                       columnWrapperStyle={{ gap: GRID_GAP }}
                       contentContainerStyle={{ paddingBottom: r(40), gap: GRID_GAP }}
-                      ListEmptyComponent={!catalogLoading ? (
+                      ListFooterComponent={vod.loading && vod.merged ? <ActivityIndicator color="#E50914" style={{ margin: r(20) }} /> : null}
+                      ListEmptyComponent={!catalogLoading && !vod.loading ? (
                         <EmptyState
                           icon={activeNav === 1 ? 'film-outline' : 'tv-outline'}
                           title={activeNav === 1 ? 'Nenhum filme encontrado' : 'Nenhuma série encontrada'}
@@ -1536,6 +1578,8 @@ const s = StyleSheet.create({
   },
   cardOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
   cardRank: { position: 'absolute', left: r(8), bottom: r(2), color: '#fff', fontSize: r(72), fontWeight: '900', textShadowColor: '#000', textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 10, zIndex: 2 },
+  iptvBadge: { position: 'absolute', top: r(6), left: r(6), backgroundColor: '#14532D', borderRadius: r(5), paddingHorizontal: r(7), paddingVertical: r(2) },
+  iptvBadgeTxt: { color: '#4ADE80', fontSize: r(11), fontWeight: '900' },
   cardVerBadge: {
     position: 'absolute', top: r(6), right: r(6),
     backgroundColor: 'rgba(0,0,0,0.75)', borderRadius: r(4),

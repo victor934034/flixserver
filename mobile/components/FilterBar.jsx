@@ -14,7 +14,7 @@ export const sortQuery = (k) => (SORTS.find(x => x.key === k) || SORTS[0]).q;
 const RATINGS = [0, 5, 6, 7, 8, 9];
 
 // Cabeçalho + folha de filtros do design (ano, gênero, nota mínima, ordenar) com chips removíveis
-export default function FilterBar({ kind = 'movies', title, genres = [], genre, onGenre, dateKey, onDate, minRating = 0, onMinRating, sortKey = 'recent', onSort }) {
+export default function FilterBar({ kind = 'movies', countPath, countExtra = '', title, genres = [], genre, onGenre, dateKey, onDate, minRating = 0, onMinRating, sortKey = 'recent', onSort }) {
   const [open, setOpen] = useState(false);
   const [g, setG] = useState([]);
   const [d, setD] = useState('');
@@ -45,16 +45,17 @@ export default function FilterBar({ kind = 'movies', title, genres = [], genre, 
     let alive = true;
     const t = setTimeout(async () => {
       try {
-        let url = `/${kind}?page=1&limit=1`;
+        // com IPTV a contagem vem da lista junta
+        let url = `${countPath || `/${kind}`}?page=1&limit=1${countExtra}`;
         if (g.length) url += `&genre=${encodeURIComponent(g.join(','))}`;
         url += presetQuery(d);
         if (r > 0) url += `&min_rating=${r}`;
-        const res = await api.get(url);
+        const res = await api.get(url, { timeout: 100000 });
         if (alive) setTotal(res.data?.total ?? null);
       } catch { if (alive) setTotal(null); }
     }, 350);
     return () => { alive = false; clearTimeout(t); };
-  }, [open, g, d, r, kind]);
+  }, [open, g, d, r, kind, countPath, countExtra]);
 
   return (
     <View>

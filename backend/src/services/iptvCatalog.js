@@ -62,6 +62,7 @@ const yearOf = (v) => { const m = /\b(19|20)\d{2}\b/.exec(String(v || '')); retu
 const closeYears = (a, b) => !a || !b || Math.abs(a - b) <= 1;
 const safeExt = (v) => (/^[a-z0-9]{2,5}$/i.test(String(v || '')) ? String(v).toLowerCase() : 'mp4');
 const tmdbOf = (o) => { const n = Number(o?.tmdb_id || o?.tmdb); return Number.isInteger(n) && n > 0 ? n : null; };
+const dateOf = (v) => (/^(19|20)\d{2}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : null);
 const httpUrl = (v) => (/^https?:\/\//i.test(String(v || '')) ? String(v) : null);
 
 // Lista crua do painel → um item por título (versões juntas), sem adultos, mais novos primeiro
@@ -82,15 +83,21 @@ function buildItems(kind, rows, categories) {
     const key = tmdb ? `t${tmdb}` : `n${norm}|${year || ''}`;
     const variant = { id, ext: safeExt(row.container_extension), legendado: p.legendado || /legendad/i.test(catName.get(cat) || '') };
     const added = Number(row.added || row.last_modified) || 0;
+    // no painel o gênero vem no campo "genre" (séries) ou só no nome da categoria (filmes)
+    const genreText = normalize(`${row.genre || ''} ${catName.get(cat) || ''}`);
+    const release = dateOf(row.releaseDate || row.release_date || row.releasedate);
     const g = groups.get(key);
     if (g) {
+      if (!g.genreText.includes(genreText)) g.genreText += ` ${genreText}`;
+      g.release = g.release || release;
+      g.rating = g.rating || Number(row.rating) || null;
       g.variants.push(variant);
       g.added = Math.max(g.added, added);
       g.year = g.year || year;
       g.poster = g.poster || httpUrl(row.stream_icon || row.cover);
     } else {
       groups.set(key, {
-        title: p.title, norm, year, tmdb, added, variants: [variant],
+        title: p.title, norm, year, tmdb, added, genreText, release, variants: [variant],
         poster: httpUrl(row.stream_icon || row.cover),
         rating: Number(row.rating) || null,
       });
@@ -126,17 +133,19 @@ function findOurs(index, item) {
 
 // Releitura a cada minuto: o título adicionado no admin esconde o do IPTV logo em seguida
 const oursCache = {};
-async function ours(kind) {
+async function loadOurs(kind) {
   const hit = oursCache[kind];
-  if (hit && Date.now() - hit.at < 60000) return hit.index;
+  if (hit && Date.now() - hit.at < 60000) return hit;
   const { table, yearField } = KINDS[kind];
   const { data, error } = await fetchAll(() => supabase.from(table)
-    .select(`id, tmdb_id, title, original_title, ${yearField}`).eq('is_active', true).order('id'));
+    .select(`id, tmdb_id, title, original_title, ${yearField}, rating, genres, release_date, created_at, views`)
+    .eq('is_active', true).order('id'));
   if (error) throw error;
-  const index = indexOurs(data, yearField);
-  oursCache[kind] = { at: Date.now(), index };
-  return index;
+  const rows = data || [];
+  oursCache[kind] = { at: Date.now(), index: indexOurs(rows, yearField), entries: rows.map(r => ourEntry(r, yearField)) };
+  return oursCache[kind];
 }
+const ours = async (kind) => (await loadOurs(kind)).index;
 
 // ───────────── cache do catálogo ─────────────
 // Contas com o mesmo pacote veem as mesmas categorias, então dividem o mesmo catálogo.
@@ -184,13 +193,129 @@ const publicItem = (kind, it) => ({
   dubbing: it.variants.some(v => !v.legendado), subtitled: it.variants.some(v => v.legendado),
 });
 
-async function list(cred, kind, { search = '', page = 1, limit = 21 } = {}) {
+async function list(cred, kind, query = {}) {
+  const { page = 1, limit = 21 } = query;
   const [items, index] = await Promise.all([catalog(cred, kind), ours(kind)]);
-  const words = normalize(search).split(' ').filter(Boolean);
+  const filters = readFilters(query);
   const size = Math.min(60, Math.max(1, Number(limit) || 21));
   const at = (Math.max(1, Number(page) || 1) - 1) * size;
-  const visible = items.filter(it => !findOurs(index, it) && words.every(w => it.norm.includes(w)));
+  const visible = items.filter(it => !findOurs(index, it) && matches(iptvEntry(it), filters));
   return { data: visible.slice(at, at + size).map(it => publicItem(kind, it)), total: visible.length, has_more: at + size < visible.length };
+}
+
+// Nomes que o painel costuma usar para os gêneros do FlixHome
+const GENRE_ALIASES = [
+  ['acao', 'action'], ['aventura', 'adventure'], ['animacao', 'animation', 'desenho', 'desenhos', 'anime', 'animes'],
+  ['comedia', 'comedy'], ['crime', 'policial'], ['documentario', 'documentarios', 'docs', 'documentary'], ['drama', 'dramas'],
+  ['fantasia', 'fantasy'], ['ficcao cientifica', 'ficcao', 'sci fi', 'scifi', 'science fiction'], ['terror', 'horror'],
+  ['misterio', 'mystery'], ['romance', 'romances'], ['suspense', 'thriller'], ['familia', 'family', 'infantil', 'kids'],
+  ['guerra', 'war'], ['faroeste', 'western'], ['musica', 'musical', 'music'], ['historia', 'history'],
+];
+function genreWords(name) {
+  const n = normalize(name);
+  const group = GENRE_ALIASES.find(g => g.includes(n));
+  // "Action & Adventure" e parecidos: vale qualquer uma das partes
+  return group || n.split(/ e | /).filter(w => w.length > 3).flatMap(w => GENRE_ALIASES.find(g => g.includes(w)) || [w]);
+}
+const hasWord = (text, word) => ` ${text} `.includes(` ${word} `);
+
+function ourEntry(r, yearField) {
+  return {
+    ours: true, id: r.id, title: r.title || '', norm: normalize(`${r.title || ''} ${r.original_title || ''}`),
+    year: Number(r[yearField]) || null, rating: Number(r.rating) || 0, release: dateOf(r.release_date),
+    added: Date.parse(r.created_at) || 0, views: Number(r.views) || 0,
+    genres: (r.genres || []).map(normalize),
+  };
+}
+const iptvEntry = (it) => ({
+  ours: false, item: it, title: it.title, norm: it.norm, year: it.year || null, rating: it.rating || 0,
+  release: it.release || null, added: it.added * 1000, views: 0, genreText: it.genreText,
+});
+
+function readFilters(q = {}) {
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
+  const days = num(q.released_days);
+  return {
+    words: normalize(String(q.search || '').slice(0, 100)).split(' ').filter(Boolean),
+    genres: String(q.genre || '').split(',').map(g => g.trim()).filter(Boolean),
+    yearFrom: num(q.year) || num(q.year_from), yearTo: num(q.year) || num(q.year_to),
+    minRating: num(q.min_rating),
+    since: days ? new Date(Date.now() - days * 86400000).toISOString().slice(0, 10) : null,
+    sort: ['created_at', 'release_date', 'year', 'year_start', 'rating', 'views', 'title'].includes(q.sort) ? q.sort : 'created_at',
+    asc: q.order === 'asc',
+  };
+}
+
+function matches(e, f) {
+  if (!f.words.every(w => e.norm.includes(w))) return false;
+  if (f.genres.length) {
+    const ok = f.genres.some(g => (e.ours ? e.genres.includes(normalize(g)) : genreWords(g).some(w => hasWord(e.genreText, w))));
+    if (!ok) return false;
+  }
+  if (f.yearFrom && !(e.year >= f.yearFrom)) return false;
+  if (f.yearTo && !(e.year && e.year <= f.yearTo)) return false;
+  if (f.minRating && !(e.rating >= f.minRating)) return false;
+  if (f.since && !(e.release && e.release >= f.since && e.release <= new Date().toISOString().slice(0, 10))) return false;
+  return true;
+}
+
+const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
+function sorter(f) {
+  const value = {
+    created_at: e => e.added, views: e => e.views, rating: e => e.rating,
+    year: e => e.year || 0, year_start: e => e.year || 0,
+    release_date: e => e.release || (e.year ? `${e.year}-01-01` : ''),
+  }[f.sort];
+  const dir = f.asc ? 1 : -1;
+  return (a, b) => {
+    if (f.sort === 'title') return dir * collator.compare(a.title, b.title) || Number(b.ours) - Number(a.ours);
+    const x = value(a), y = value(b);
+    // quem não tem o dado vai para o fim nos dois sentidos
+    if (!x !== !y) return x ? -1 : 1;
+    if (x !== y) return (x < y ? -1 : 1) * dir;
+    return Number(b.ours) - Number(a.ours) || b.added - a.added; // empate: os nossos primeiro
+  };
+}
+
+// Mesma regra do catálogo público
+const OUR_FIELDS = {
+  movies: 'id, tmdb_id, title, original_title, synopsis, year, duration, rating, genres, poster_url, backdrop_url, trailer_url, age_rating, file_dubbing, file_subtitled, file_cinema, file_4k, file_color, file_bw, subtitle_pt, subtitle_en, subtitle_es, is_featured, views, release_date',
+  series: 'id, tmdb_id, title, original_title, synopsis, year_start, year_end, total_seasons, rating, genres, poster_url, backdrop_url, trailer_url, age_rating, status, is_featured, views, release_date',
+};
+
+// Filmes ou séries dos dois catálogos numa lista só: busca, filtra e ordena ANTES de paginar.
+//   source = 'all' (padrão) | 'iptv'
+async function browse(cred, kind, query = {}) {
+  const f = readFilters(query);
+  const size = Math.min(60, Math.max(1, Number(query.limit) || 24));
+  const page = Math.max(1, Number(query.page) || 1);
+  const onlyIptv = query.source === 'iptv';
+  const mine = await loadOurs(kind);
+  let iptvFailed = false;
+  const items = await catalog(cred, kind).catch(e => { if (onlyIptv) throw e; iptvFailed = true; return []; });
+
+  const ourList = onlyIptv ? [] : mine.entries.filter(e => matches(e, f));
+  const iptvList = [];
+  for (const it of items) {
+    if (findOurs(mine.index, it)) continue;
+    const e = iptvEntry(it);
+    if (matches(e, f)) iptvList.push(e);
+  }
+  const all = ourList.concat(iptvList).sort(sorter(f));
+  const slice = all.slice((page - 1) * size, page * size);
+
+  const ids = slice.filter(e => e.ours).map(e => e.id);
+  const full = new Map();
+  if (ids.length) {
+    const { data, error } = await supabase.from(KINDS[kind].table).select(OUR_FIELDS[kind]).in('id', ids);
+    if (error) throw error;
+    for (const row of data || []) full.set(row.id, row);
+  }
+  return {
+    data: slice.map(e => (e.ours ? full.get(e.id) : { ...publicItem(kind, e.item), iptv: true })).filter(Boolean),
+    page, total: all.length, total_pages: Math.ceil(all.length / size), has_more: page * size < all.length,
+    ours_total: ourList.length, iptv_total: iptvList.length, iptv_failed: iptvFailed,
+  };
 }
 
 // Só ids que estão no catálogo filtrado (nunca um adulto digitado à mão)
@@ -324,6 +449,6 @@ async function diagnose(cred) {
 }
 
 module.exports = {
-  KINDS, servers, list, movieDetail, seriesDetail, extraEpisodes, diagnose, enabled, mediaUrl,
+  KINDS, servers, list, browse, movieDetail, seriesDetail, extraEpisodes, diagnose, enabled, mediaUrl,
   parseName, normalize, buildItems, indexOurs, findOurs,
 };

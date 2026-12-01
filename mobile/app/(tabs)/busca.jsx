@@ -154,14 +154,17 @@ export default function BuscaScreen() {
   // IPTV: pesquisa depois de a pessoa parar de digitar
   const [iptvQuery, setIptvQuery] = useState('');
   useEffect(() => { const t = setTimeout(() => setIptvQuery(query.trim()), 600); return () => clearTimeout(t); }, [query]);
-  const wantsIptv = iptvQuery.length >= 2 && !selectedGenre;
-  const iptvMovies = useIptvVod('movies', { search: iptvQuery, enabled: wantsIptv });
-  const iptvSeries = useIptvVod('series', { search: iptvQuery, enabled: wantsIptv });
-  const iptvSections = query.trim().length >= 2 && !selectedGenre
+  // vale com texto, com categoria escolhida ou com os dois
+  const wantsIptv = iptvQuery.length >= 2 || (!!selectedGenre && !query.trim());
+  const iptvMovies = useIptvVod('movies', { search: iptvQuery, genre: selectedGenre || '', enabled: wantsIptv });
+  const iptvSeries = useIptvVod('series', { search: iptvQuery, genre: selectedGenre || '', enabled: wantsIptv });
+  const iptvSections = query.trim().length >= 2
     ? [['Filmes no IPTV', 'movie', iptvMovies], ['Séries no IPTV', 'series', iptvSeries]].filter(x => x[2].items.length) : [];
 
   const hasResults = results.movies.length + results.series.length + results.episodes.length + iptvSections.length > 0;
-  const showGenreContent = !query.trim() && selectedGenre && genreContent.length > 0;
+  const iptvByGenre = !query.trim() && selectedGenre
+    ? [['Filmes no IPTV', 'movie', iptvMovies], ['Séries no IPTV', 'series', iptvSeries]].filter(x => x[2].items.length) : [];
+  const showGenreContent = !query.trim() && selectedGenre && (genreContent.length > 0 || iptvByGenre.length > 0);
   const genreMovies = genreContent.filter(i => i._type === 'movie');
   const genreSeries = genreContent.filter(i => i._type === 'series');
 
@@ -270,11 +273,19 @@ export default function BuscaScreen() {
               </View>
             </View>
           )}
-          {genreContent.length === 0 && (
-            <View style={styles.noResults}>
-              <Text style={styles.noResultsText}>Nenhum conteúdo em "{selectedGenre}"</Text>
+          {iptvByGenre.map(([label, type, vod]) => (
+            <View key={label} style={styles.section}>
+              <View style={styles.sectionHeader}><Text style={styles.sectionLabel}>{label}</Text></View>
+              <View style={styles.grid}>
+                {vod.items.map(item => <MovieCard key={`iptv-${item.id}`} item={item} type={type} cardWidth={cardW} />)}
+              </View>
+              {vod.hasMore && (
+                <TouchableOpacity onPress={vod.loadMore} style={{ paddingVertical: 14, alignItems: 'center' }}>
+                  <Text style={{ color: '#4ADE80', fontWeight: '800' }}>Ver mais do IPTV</Text>
+                </TouchableOpacity>
+              )}
             </View>
-          )}
+          ))}
         </ScrollView>
 
       ) : !hasResults && query.length > 0 && !iptvMovies.loading && !iptvSeries.loading ? (

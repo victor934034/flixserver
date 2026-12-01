@@ -26,6 +26,7 @@ import DetailScreen from './src/screens/DetailScreen';
 import PlayerScreen from './src/screens/PlayerScreen';
 import SubscriptionScreen from './src/screens/SubscriptionScreen';
 import IptvScreen from './src/screens/IptvScreen';
+import IptvTitleScreen from './src/screens/IptvTitleScreen';
 import ProfileSelectScreen from './src/screens/ProfileSelectScreen';
 
 const Stack = createStackNavigator();
@@ -83,6 +84,7 @@ function AppNavigator() {
         <Stack.Screen name="Player" component={PlayerScreen} />
         <Stack.Screen name="Subscription" component={SubscriptionScreen} />
         <Stack.Screen name="Iptv" component={IptvScreen} />
+        <Stack.Screen name="IptvTitle" component={IptvTitleScreen} />
       </Stack.Navigator>
     </NavigationContainer>
     <TogetherInvites navigationRef={navRef} />

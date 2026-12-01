@@ -5,6 +5,12 @@ export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com
 
 export const CHANGELOG = [
   {
+    version: '1.6.1',
+    items: [
+      'Filmes e séries do IPTV agora aparecem misturados com os do FlixHome, e a busca e os filtros valem para os dois.',
+    ],
+  },
+  {
     version: '1.6.0',
     items: [
       '🎬 Chegando para quem tem IPTV: filmes e séries do IPTV junto do catálogo, com o selo IPTV, assim que forem liberados.',

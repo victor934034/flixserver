@@ -81,6 +81,9 @@ const withEpisodeUrls = (req, episodes) => episodes.map(e => ({ ...e, versions: 
 router.get('/extra-episodes/:seriesId', handle(async req =>
   withEpisodeUrls(req, await catalog.extraEpisodes(req.iptv, req.params.seriesId))));
 
+// Os dois catálogos juntos, com busca, filtros e ordem (app, site e TVs)
+router.get('/browse/:kind(movies|series)', handle(req => catalog.browse(req.iptv, req.params.kind, req.query)));
+
 router.get('/:kind(movies|series)', handle(req => catalog.list(req.iptv, req.params.kind, req.query)));
 
 router.get('/movies/:id(\\d+)', handle(async req => {

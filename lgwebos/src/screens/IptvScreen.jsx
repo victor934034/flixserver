@@ -168,10 +168,10 @@ export default function IptvScreen() {
       <div style={{ width: 130, height: 130, borderRadius: 32, background: '#1F1F1F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, marginBottom: 26 }}>📺</div>
       <div style={{ fontSize: 56, fontWeight: 900, marginBottom: 12 }}>Canais ao vivo, 24h</div>
       <div style={{ fontSize: 28, color: '#A3A3A3', maxWidth: 820, lineHeight: 1.5, marginBottom: 44 }}>Esportes, notícias, filmes e infantis no mesmo app. Até 2 telas.</div>
-      {trial && trial.used && <div style={{ fontSize: 24, color: '#A3A3A3', marginBottom: 24 }}>Seu teste grátis de 4 horas acabou. Assine para continuar assistindo.</div>}
+      {trial && trial.used && <div style={{ fontSize: 24, color: '#A3A3A3', marginBottom: 24 }}>Seu teste grátis acabou. Assine para continuar assistindo.</div>}
       {trialErr && <div style={{ fontSize: 24, color: '#F87171', marginBottom: 24 }}>{trialErr}</div>}
       <div style={{ display: 'flex', gap: 20 }}>
-        {canTry && <Btn red label={trialBusy ? 'Criando seu acesso…' : 'Testar grátis por ' + trial.hours + ' horas'} focused={btn === 0} onClick={startTrial} />}
+        {canTry && <Btn red label={trialBusy ? 'Criando seu acesso…' : 'Testar grátis por ' + trial.hours + (trial.hours === 1 ? ' hora' : ' horas')} focused={btn === 0} onClick={startTrial} />}
         <Btn red={!canTry} label="Ver planos IPTV" focused={btn === (canTry ? 1 : 0)} onClick={() => navigate('/subscription?tab=iptv')} />
         <Btn label="Voltar" focused={btn === (canTry ? 2 : 1)} onClick={() => navigate('/')} />
       </div>

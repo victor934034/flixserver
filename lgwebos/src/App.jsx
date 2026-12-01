@@ -18,6 +18,7 @@ import api from './api/index.js';
 import IptvScreen         from './screens/IptvScreen.jsx';
 import IptvChannelsScreen from './screens/IptvChannelsScreen.jsx';
 import IptvPlayerScreen   from './screens/IptvPlayerScreen.jsx';
+import IptvTitleScreen    from './screens/IptvTitleScreen.jsx';
 
 // Shared pre-fetch cache — HomeScreen reads from here on first load
 export const prefetchCache = {};
@@ -210,6 +211,7 @@ export default function App() {
                 <Route path="/iptv"           element={<IptvGuard><IptvScreen /></IptvGuard>} />
                 <Route path="/iptv-channels"  element={<IptvGuard><IptvChannelsScreen /></IptvGuard>} />
                 <Route path="/iptv-player"    element={<IptvGuard><IptvPlayerScreen /></IptvGuard>} />
+                <Route path="/iptv-titulo"    element={<Guard><IptvTitleScreen /></Guard>} />
                 <Route path="*"               element={<Navigate to="/" replace />} />
               </Routes>
             </SplashOrchestrator>
