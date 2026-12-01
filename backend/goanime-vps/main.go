@@ -256,8 +256,11 @@ func run(ctx context.Context, item request) error {
 	}
 	client := publicClient()
 	defer client.CloseIdleConnections()
-	unsupported := false
-	item.reportListing = func(status string) { unsupported = unsupported || status == "unsupported" }
+	verificationRequired, unsupported := false, false
+	item.reportListing = func(status string) {
+		verificationRequired = verificationRequired || status == "verification_required"
+		unsupported = unsupported || status == "unsupported"
+	}
 	sources := newSources(client, item)
 	if item.Source != "" || item.Quality != 0 {
 		sources = preferredSources(ctx, item, sources)
@@ -265,8 +268,13 @@ func run(ctx context.Context, item request) error {
 	err := trySources(ctx, item, sources, func(ctx context.Context, media mediaLink) error {
 		return downloadMedia(ctx, client, media, item)
 	})
-	if errors.Is(err, errNoResolvedMedia) && unsupported {
-		return fmt.Errorf("%w O PobreFlix listou um player que a VPS não conseguiu interpretar.", err)
+	if errors.Is(err, errNoResolvedMedia) {
+		if verificationRequired {
+			return fmt.Errorf("%w O player do PobreFlix exige verificação antes de liberar o vídeo.", err)
+		}
+		if unsupported {
+			return fmt.Errorf("%w O PobreFlix listou um player que a VPS não conseguiu interpretar.", err)
+		}
 	}
 	return err
 }

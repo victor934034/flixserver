@@ -143,7 +143,10 @@ func inspectSources(ctx context.Context, hc *http.Client, item request, checkRes
 	sourceNames := newSources(hc, item)
 	return parallelResults(len(sourceNames), func(index int) inspection {
 		result := inspection{Source: sourceNames[index].name, Status: "not_confirmed", Qualities: []int{}}
-		priority := map[string]int{"not_confirmed": 0, "title": 1, "player": 2, "unsupported": 3, "media_error": 4, "resolved": 5}
+		priority := map[string]int{
+			"not_confirmed": 0, "title": 1, "player": 2, "unsupported": 3,
+			"verification_required": 4, "media_error": 5, "resolved": 6,
+		}
 		item := item
 		item.reportListing = func(status string) {
 			if priority[status] > priority[result.Status] {

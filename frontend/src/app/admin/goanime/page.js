@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { FiDownload, FiFilm, FiSearch } from 'react-icons/fi';
 import api from '../../../lib/api';
 import styles from '../../downloads/downloads.module.css';
@@ -10,7 +11,8 @@ const versionLabel = { dubbing: 'Dublado', subtitled: 'Legendado' };
 const sourceNames = ['StartFlix', 'TopCine', 'PobreFlix', 'Pluto TV'];
 const availabilityLabel = {
   resolved: 'Amostra de vídeo ou playlist recebida',
-  unsupported: 'Formato do player incompatível com a VPS',
+  unsupported: 'A VPS não reconheceu a página do player',
+  verification_required: 'O player exige verificação de segurança para liberar o vídeo',
   media_error: 'Player localizado, sem resposta de vídeo válida na VPS',
   player: 'Player listado, sem mídia resolvida na VPS',
   title: 'Título listado, sem player confirmado para esta seleção',
@@ -204,6 +206,9 @@ function Selection({ item, type, busy, submit }) {
             </li>)}
           </ul>
           {availability.some(row => row.status === 'resolved') && <p>A integridade do vídeo é verificada durante o download.</p>}
+          {!availability.some(row => row.status === 'resolved') &&
+            availability.some(row => row.status === 'verification_required') &&
+            <p>Se você já tem o arquivo autorizado, use o <Link href="/admin/upload">envio manual</Link>.</p>}
         </>}
       </div>
     </fieldset>
