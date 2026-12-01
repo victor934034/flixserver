@@ -7,7 +7,7 @@ const { supabase } = require('../services/supabase');
 const { getDetails } = require('../services/tmdb');
 const { publisher } = require('../services/downloadPublish');
 const { notifyImportReport } = require('../services/importNotify');
-const { createQueue, QueueError } = require('../services/goAnimeVpsQueue');
+const { createQueue, QueueError, lookup, workerTarget, catalogTarget, catalogEpisodes } = require('../services/goAnimeVpsQueue');
 
 router.use(adminMiddleware);
 
@@ -62,15 +62,67 @@ const action = fn => async (req, res) => {
   }
 };
 
+const normalizedTitle = value => (value || '').normalize('NFD').toLowerCase()
+  .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 router.get('/search', action(async (req, res) => {
   const { q, type } = req.query;
   if (typeof q !== 'string' || q.trim().length < 2 || q.length > 160 || !['movie', 'series'].includes(type)) {
     throw new QueueError('Informe um título e escolha Filme ou Série.');
   }
-  const data = await tmdb('search/' + (type === 'movie' ? 'movie' : 'tv'), { query: q.trim(), include_adult: false });
-  res.json((data.results || []).slice(0, 15).map(row => ({
-    id: row.id, title: row.title || row.name, year: (row.release_date || row.first_air_date || '').slice(0, 4),
-    cover: row.poster_path ? 'https://image.tmdb.org/t/p/w185' + row.poster_path : '', synopsis: row.overview,
+  const [data, catalog] = await Promise.all([
+    tmdb('search/' + (type === 'movie' ? 'movie' : 'tv'), { query: q.trim(), include_adult: false }),
+    lookup(binary, '--catalog', { Query: q.trim(), Type: type }).catch(() => []),
+  ]);
+  const incomplete = catalog.length !== 4 || catalog.some(source => !source.Complete);
+  const results = (data.results || []).slice(0, 15).map(row => {
+    const title = row.title || row.name;
+    const year = (row.release_date || row.first_air_date || '').slice(0, 4);
+    const titles = [title, row.original_title || row.original_name].filter(Boolean).map(normalizedTitle);
+    const sources = catalog.flatMap(source => {
+      const matches = source.Titles.filter(entry => titles.includes(normalizedTitle(entry.Title)) &&
+        (!year || !entry.Year || year === entry.Year));
+      if (!matches.length) return [];
+      return [{ name: source.Source, versions: [...new Set(matches.map(entry => entry.Version).filter(Boolean))] }];
+    });
+    return {
+      id: row.id, title, year, sources, synopsis: row.overview,
+      cover: row.poster_path ? 'https://image.tmdb.org/t/p/w185' + row.poster_path : '',
+    };
+  });
+  res.json({ results, incomplete });
+}));
+
+router.get('/availability/:id', action(async (req, res) => {
+  const { type, version, season, episode } = req.query;
+  if (!/^[1-9]\d{0,9}$/.test(req.params.id) || !['movie', 'series'].includes(type) ||
+      !['dubbing', 'subtitled'].includes(version) ||
+      (type === 'series' && (typeof season !== 'string' || !/^[1-9]\d{0,3}$/.test(season) ||
+        typeof episode !== 'string' || !/^[1-9]\d{0,4}$/.test(episode)))) {
+    throw new QueueError('Selecione um título, a versão e o episódio que deseja consultar.');
+  }
+  const id = Number(req.params.id);
+  const details = await getDetails(id, type === 'movie' ? 'movie' : 'tv');
+  if (details?.id !== id) throw new QueueError('Título indisponível no TMDB.');
+  let slot = { season: 0, episode: 1, sourceEpisode: 1 };
+  if (type === 'series') {
+    const seasonNumber = Number(season);
+    if (!details.seasons?.some(row => row.season_number === seasonNumber && row.episode_count > 0)) {
+      throw new QueueError('Temporada indisponível no TMDB.');
+    }
+    const data = await tmdb('tv/' + id + '/season/' + seasonNumber);
+    slot = catalogEpisodes(data, seasonNumber)[Number(episode) - 1];
+    if (!slot) throw new QueueError('Episódio indisponível no TMDB.');
+  }
+  let sources;
+  try {
+    sources = await lookup(binary, '--inspect', workerTarget({ ...catalogTarget(details, type, version), ...slot }));
+  } catch (error) {
+    if (error instanceof QueueError) throw error;
+    return res.status(502).json({ error: 'A VPS não conseguiu consultar os players do GoAnime.' });
+  }
+  res.json(sources.map(row => ({
+    name: row.Source, status: row.Status, qualities: row.Qualities, sharedPanel: row.SharedPanel,
   })));
 }));
 

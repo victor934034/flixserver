@@ -30,6 +30,7 @@ const sourceFailures = {
   protected: 'o arquivo está protegido',
   no_video: 'o arquivo veio sem faixa de vídeo',
   no_audio: 'o arquivo veio sem faixa de áudio',
+  player_response: 'o player devolveu uma página ou mensagem em vez do vídeo',
   download_failed: 'o player não entregou o arquivo',
 };
 
@@ -60,20 +61,68 @@ async function verifyVideo(file, ffprobe = 'ffprobe') {
   }
 }
 
+const sourceNames = ['StartFlix', 'TopCine', 'PobreFlix', 'Pluto TV'];
+
+function workerEnv() {
+  return {
+    PATH: process.env.PATH, HOME: process.env.HOME, SSL_CERT_FILE: process.env.SSL_CERT_FILE,
+    GOANIME_STARTFLIX_URL: process.env.GOANIME_STARTFLIX_URL,
+    GOANIME_STARTFLIX_PANEL_URL: process.env.GOANIME_STARTFLIX_PANEL_URL,
+    GOANIME_TOPCINE_URL: process.env.GOANIME_TOPCINE_URL,
+    GOANIME_POBREFLIX_URL: process.env.GOANIME_POBREFLIX_URL,
+    GOANIME_POBREFLIX_PLAYER_URL: process.env.GOANIME_POBREFLIX_PLAYER_URL,
+  };
+}
+
+function workerTarget(item) {
+  return {
+    Titles: item.titles, Type: item.media_type, TMDB: item.tmdbId, IMDb: item.imdb, Year: item.year,
+    Season: item.season, Episode: item.sourceEpisode, CatalogEpisode: item.episode,
+    Version: item.version, Source: item.source, Quality: item.quality ?? (item.attempts > 0 ? -1 : undefined),
+  };
+}
+
+let activeLookups = 0;
+async function lookup(binary, mode, input) {
+  if (activeLookups >= 4) throw new QueueError('Há consultas em andamento. Tente novamente em instantes.');
+  activeLookups++;
+  try {
+    const task = exec(binary, [mode], { env: workerEnv(), timeout: 28_000, maxBuffer: 256 * 1024, windowsHide: true });
+    task.child.stdin.on('error', () => {});
+    task.child.stdin.end(JSON.stringify(input));
+    const { stdout } = await task;
+    return JSON.parse(stdout);
+  } finally {
+    activeLookups--;
+  }
+}
+
+function catalogTarget(details, type, version) {
+  const title = details.title || details.name;
+  return {
+    media_type: type, tmdbId: details.id, imdb: details.imdb_id || '',
+    title, titles: [...new Set([title, details.original_title || details.original_name].filter(Boolean))],
+    version, year: (details.release_date || details.first_air_date || '').slice(0, 4),
+  };
+}
+
+function catalogEpisodes(data, season) {
+  return (data.episodes || []).filter(row => row.id && row.season_number === season && row.episode_number > 0)
+    .sort((a, b) => a.episode_number - b.episode_number)
+    .map((row, index) => ({ season, episode: row.episode_number, sourceEpisode: index + 1 }));
+}
+
 function download(binary, item, file, maxBytes, workBytes, onProgress) {
   return new Promise((resolve, reject) => {
     const child = spawn(binary, [], {
       stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
-      env: { PATH: process.env.PATH, HOME: process.env.HOME, SSL_CERT_FILE: process.env.SSL_CERT_FILE,
-        GOANIME_STARTFLIX_URL: process.env.GOANIME_STARTFLIX_URL,
-        GOANIME_STARTFLIX_PANEL_URL: process.env.GOANIME_STARTFLIX_PANEL_URL,
-        GOANIME_TOPCINE_URL: process.env.GOANIME_TOPCINE_URL,
-        GOANIME_POBREFLIX_URL: process.env.GOANIME_POBREFLIX_URL },
+      env: workerEnv(),
     });
     const timer = setTimeout(() => child.kill('SIGKILL'), 2 * 60 * 60_000 + 30_000);
     const progress = createInterface({ input: child.stdout, crlfDelay: Infinity });
     let player;
     let previousFailure;
+    const playerFailures = [];
     progress.on('line', line => {
       const sourceEvent = /^FLIXHOME_SOURCE (StartFlix|TopCine|PobreFlix|Pluto TV) (\d{1,5}) ([a-z0-9_]+)$/.exec(line);
       if (sourceEvent) {
@@ -83,6 +132,8 @@ function download(binary, item, file, maxBytes, workBytes, onProgress) {
           onProgress('connecting', null, { player, previousFailure });
         } else if (Object.hasOwn(sourceFailures, status)) {
           previousFailure = `Player ${attempt} · ${source} · ${sourceFailures[status]}.`;
+          playerFailures.push(previousFailure);
+          if (playerFailures.length > 5) playerFailures.shift();
           console.warn('[goanime-vps]', item.id, previousFailure);
           player = undefined;
           onProgress('searching', null, { previousFailure });
@@ -104,15 +155,15 @@ function download(binary, item, file, maxBytes, workBytes, onProgress) {
       if (code === 0) resolve();
       else {
         const provided = errorText.trim().split(/\r?\n/).at(-1);
-        const safe = /^(Título não confirmado|Temporada, episódio|A fonte do GoAnime|Nenhum MP4 direto|O GoAnime (?:não entregou um vídeo completo|não encontrou um player|encontrou mídia))/.test(provided || '');
+        const safe = /^(Título não confirmado|Temporada, episódio|A fonte do GoAnime|Nenhum MP4 direto|O GoAnime (?:não entregou um vídeo completo|não encontrou um player|não conseguiu abrir mídia|encontrou mídia))/.test(provided || '');
         const message = safe ? provided : 'A fonte interrompeu o download ou não entregou um arquivo completo.';
-        reject(new QueueError(previousFailure ? `${message} Última falha · ${previousFailure}` : message));
+        const failure = new QueueError(previousFailure ? `${message} Última falha · ${previousFailure}` : message);
+        failure.playerFailures = playerFailures.slice(0, -1);
+        reject(failure);
       }
     });
     child.stdin.end(JSON.stringify({
-      Titles: item.titles, Type: item.media_type, TMDB: item.tmdbId, IMDb: item.imdb,
-      Season: item.season, Episode: item.sourceEpisode, CatalogEpisode: item.episode,
-      Version: item.version, File: file, MaxBytes: maxBytes, WorkBytes: workBytes, Year: item.year,
+      ...workerTarget(item), File: file, MaxBytes: maxBytes, WorkBytes: workBytes,
     }));
   });
 }
@@ -157,9 +208,10 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
   }
 
   async function enqueue(input) {
-    const { type, tmdbId, seasons, version, from, to, authorized } = input || {};
+    const { type, tmdbId, seasons, version, from, to, authorized, source = '', quality = 0 } = input || {};
     if (!['movie', 'series'].includes(type) || !Number.isSafeInteger(tmdbId) || tmdbId < 1 ||
         !['dubbing', 'subtitled'].includes(version) || authorized !== true ||
+        !['', ...sourceNames].includes(source) || !Number.isInteger(quality) || quality < -1 || quality > 4320 ||
         (type === 'series' && (!Array.isArray(seasons) || !seasons.length || seasons.length > 25 ||
           seasons.some(n => !Number.isSafeInteger(n) || n < 1 || n > 9999))) ||
         ((from != null || to != null) && (type !== 'series' || seasons.length !== 1 ||
@@ -169,12 +221,10 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
     const tmdbType = type === 'movie' ? 'movie' : 'tv';
     const details = await getDetails(tmdbId, tmdbType);
     if (details?.id !== tmdbId) throw new QueueError('Título indisponível no TMDB.');
-    const title = details.title || details.name;
-    const titles = [...new Set([title, details.original_title || details.original_name].filter(Boolean))];
     const base = {
-      media_type: type, tmdbId, catalog_id: 'tmdb-' + tmdbType + '-' + tmdbId, imdb: details.imdb_id || '',
-      title, titles, cover: details.poster_path ? 'https://image.tmdb.org/t/p/w185' + details.poster_path : '',
-      version, year: (details.release_date || details.first_air_date || '').slice(0, 4), createdAt: clock(),
+      ...catalogTarget(details, type, version), source, quality,
+      catalog_id: 'tmdb-' + tmdbType + '-' + tmdbId,
+      cover: details.poster_path ? 'https://image.tmdb.org/t/p/w185' + details.poster_path : '', createdAt: clock(),
     };
     const selection = [];
     if (type === 'movie') selection.push({ season: 0, episode: 1, sourceEpisode: 1 });
@@ -184,12 +234,8 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
           throw new QueueError('Temporada indisponível no TMDB.');
         }
         const data = await getSeason(tmdbId, season);
-        const episodes = (data.episodes || []).filter(row => row.id && row.season_number === season && row.episode_number > 0)
-          .sort((a, b) => a.episode_number - b.episode_number);
-        const selected = episodes.flatMap((row, index) => {
-          if (from != null && (index + 1 < from || index + 1 > to)) return [];
-          return [{ season, episode: row.episode_number, sourceEpisode: index + 1 }];
-        });
+        const selected = catalogEpisodes(data, season)
+          .filter(row => from == null || (row.sourceEpisode >= from && row.sourceEpisode <= to));
         if (!selected.length || (from != null && selected.length !== to - from + 1)) {
           throw new QueueError('A faixa contém episódios indisponíveis no TMDB.');
         }
@@ -208,6 +254,13 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
     }
     for (const item of newItems) {
       const current = jobs.get(item.id);
+      if (current && !activeJobs.has(item.id) && (statesReady.has(current.status) || current.status === 'failed') &&
+          (input.source !== undefined || input.quality !== undefined) &&
+          ((current.source || '') !== source || (current.quality || 0) !== quality)) {
+        submitted.push(save({ ...current, source, quality, status: 'queued', nextAt: 0,
+          message: 'Aguardando a VPS com as novas preferências.' }));
+        continue;
+      }
       submitted.push(current || save({ ...item, status: 'queued', attempts: 0, nextAt: 0, message: 'Aguardando a VPS.' }));
     }
     return submitted;
@@ -289,6 +342,7 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
     } catch (error) {
       const attempts = item.attempts + 1;
       save({ ...item, attempts, status: 'retrying', nextAt: clock() + retryDelay(attempts),
+        playerFailures: error instanceof QueueError ? error.playerFailures : undefined,
         message: error instanceof QueueError ? error.message : stageFailure(error, stage, item.id) });
     } finally {
       liveProgress.delete(item.id);
@@ -311,7 +365,8 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
     if (!item || activeJobs.has(id) || !['retrying', 'failed'].includes(item.status)) {
       throw new QueueError('O item não está disponível para nova tentativa.');
     }
-    return save({ ...item, status: 'retrying', attempts: 0, nextAt: 0, message: 'Nova tentativa na fila da VPS.' });
+    return save({ ...item, quality: item.quality ?? -1, status: 'retrying', attempts: 0, nextAt: 0,
+      message: 'Nova tentativa na fila da VPS.' });
   }
 
   function remove(id) {
@@ -329,8 +384,8 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
 
   function list() {
     return [...jobs.values()].sort((a, b) => (b.finishedAt ?? b.createdAt) - (a.finishedAt ?? a.createdAt)).slice(0, 500)
-      .map(({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name }) =>
-        ({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name,
+      .map(({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name, source, quality, playerFailures }) =>
+        ({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name, source, quality, playerFailures,
           progress: liveProgress.get(id) }));
   }
   return { enqueue, tick, retry, remove, list, start() {
@@ -338,4 +393,4 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
   } };
 }
 
-module.exports = { createQueue, QueueError, verifyVideo };
+module.exports = { createQueue, QueueError, verifyVideo, lookup, workerTarget, catalogTarget, catalogEpisodes };

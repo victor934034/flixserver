@@ -60,6 +60,9 @@
 .vpsLayout { display: grid; gap: 18px; }
 .seasonOptions { display: grid; gap: 8px; border: 1px solid var(--border); padding: 12px; border-radius: 8px; }
 .seasonOptions legend { padding: 0 6px; color: var(--text-secondary); font-size: .875rem; }
+.availability { display: grid; gap: 7px; font-size: .875rem; color: var(--text-secondary); }
+.availability ul { display: grid; gap: 5px; padding-left: 18px; }
+.availability strong { color: var(--text-primary); }
 @media (max-width: 800px) { .workspace { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) {
   .main { padding: 24px 14px; }

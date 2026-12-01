@@ -28,6 +28,7 @@ var (
 	errProtected          = errors.New("mídia protegida")
 	errNoVideo            = errors.New("faixa de vídeo ausente")
 	errNoAudio            = errors.New("faixa de áudio ausente")
+	errPlayerResponse     = errors.New("o player devolveu uma página em vez do vídeo")
 )
 
 func mediaFailureCode(err error) string {
@@ -48,6 +49,8 @@ func mediaFailureCode(err error) string {
 		return "no_video"
 	case errors.Is(err, errNoAudio):
 		return "no_audio"
+	case errors.Is(err, errPlayerResponse):
+		return "player_response"
 	default:
 		return "download_failed"
 	}
