@@ -312,12 +312,14 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4',
 
   const stat = fs.statSync(filePath);
   const fileSize = stat.size;
+  const retryOptions = { onRetry, retries: resume ? 4 : 2 };
+  const retryPart = error => isTemporaryHttpError(error) || error.b2UploadTargetExpired === true;
 
   // Arquivos pequenos: upload direto (sem multipart)
   if (fileSize <= PART_SIZE) {
     const buffer = fs.readFileSync(filePath);
     const result = await retryMediaRequest(() => uploadFile(buffer, filename, contentType, 15 * 60_000,
-      onProgress && (({ loaded }) => onProgress(Math.min(loaded, fileSize - 1), fileSize))), { onRetry });
+      onProgress && (({ loaded }) => onProgress(Math.min(loaded, fileSize - 1), fileSize))), retryOptions);
     onProgress?.(fileSize, fileSize);
     return result;
   }
@@ -326,15 +328,16 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4',
   const start = await retryMediaRequest(async () => {
     const existing = resume ? await findUnfinishedUpload(filename, contentType) : null;
     return existing ? { ...existing, reused: true } : startLargeUpload(filename, contentType);
-  }, { onRetry });
+  }, retryOptions);
   const fileId = start.fileId;
 
   const partCount = Math.ceil(fileSize / PART_SIZE);
   const partSha1Array = [];
   let fd;
+  let uploadTarget;
 
   try {
-    const parts = start.reused ? await retryMediaRequest(() => listParts(fileId), { onRetry }) : [];
+    const parts = start.reused ? await retryMediaRequest(() => listParts(fileId), retryOptions) : [];
     const reusable = new Map(parts.map(part => [part.partNumber, part]));
     fd = fs.openSync(filePath, 'r');
     // Reutiliza o mesmo buffer durante o envio.
@@ -357,36 +360,50 @@ async function uploadFileFromPath(filePath, filename, contentType = 'video/mp4',
         continue;
       }
 
-      await retryMediaRequest(async () => {
-        const { uploadUrl, authorizationToken } = await getUploadPartUrl(fileId);
-        await axios.post(uploadUrl, chunk, {
-          headers: {
-            Authorization: authorizationToken,
-            'X-Bz-Part-Number': i + 1,
-            'Content-Length': length,
-            'X-Bz-Content-Sha1': sha1,
-          },
-          maxContentLength: Infinity,
-          maxBodyLength: Infinity,
-          // Evita que a biblioteca guarde uma cópia do envio para redirecionamentos.
-          maxRedirects: 0,
-          timeout: 15 * 60_000,
-        });
-      }, { onRetry });
+      try {
+        await retryMediaRequest(async () => {
+          uploadTarget ??= await getUploadPartUrl(fileId);
+          try {
+            await axios.post(uploadTarget.uploadUrl, chunk, {
+              headers: {
+                Authorization: uploadTarget.authorizationToken,
+                'X-Bz-Part-Number': i + 1,
+                'Content-Length': length,
+                'X-Bz-Content-Sha1': sha1,
+              },
+              maxContentLength: Infinity,
+              maxBodyLength: Infinity,
+              // Evita que a biblioteca guarde uma cópia do envio para redirecionamentos.
+              maxRedirects: 0,
+              timeout: 15 * 60_000,
+            });
+          } catch (error) {
+            uploadTarget = undefined;
+            if (error.response?.status === 401 &&
+                ['bad_auth_token', 'expired_auth_token'].includes(error.response.data?.code)) {
+              error.b2UploadTargetExpired = true;
+            }
+            throw error;
+          }
+        }, { ...retryOptions, shouldRetry: retryPart });
+      } catch (error) {
+        error.b2Part = { number: i + 1, total: partCount };
+        throw error;
+      }
 
       partSha1Array.push(sha1);
       onProgress?.(offset + length, fileSize);
       console.log(`[B2] parte ${i + 1}/${partCount} enviada (${Math.round(length / 1024 / 1024)} MB)`);
     }
     try {
-      await retryMediaRequest(() => finishLargeFile(fileId, partSha1Array), { onRetry });
+      await retryMediaRequest(() => finishLargeFile(fileId, partSha1Array), retryOptions);
     } catch (error) {
       // A resposta pode ter se perdido depois de o B2 concluir o arquivo.
       const uploaded = await getLatestFileVersion(filename).catch(() => null);
       if (uploaded?.fileId !== fileId) throw error;
     }
   } catch (error) {
-    if (!resume || !isTemporaryHttpError(error)) {
+    if (!resume || !retryPart(error)) {
       try { await cancelLargeFile(fileId); }
       catch (cancelError) {
         if (isTemporaryHttpError(cancelError)) console.warn('[B2] Não confirmou cancelamento do envio', fileId);

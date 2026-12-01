@@ -38,7 +38,10 @@ function stageFailure(error, stage, jobId) {
   const code = error?.response?.data?.code || error?.code;
   const detail = [Number.isInteger(status) && `HTTP ${status}`,
     typeof code === 'string' && /^[a-z\d_]{1,48}$/i.test(code) && code].filter(Boolean).join(', ');
-  const message = `Falha ${stageText[stage]}${detail ? ` (${detail})` : ''}.`;
+  const part = error?.b2Part;
+  const location = stage === 'backblazeUpload' && Number.isSafeInteger(part?.number) && Number.isSafeInteger(part?.total)
+    ? ` na parte ${part.number}/${part.total}` : '';
+  const message = `Falha ${stageText[stage]}${location}${detail ? ` (${detail})` : ''}.`;
   console.warn('[goanime-vps]', jobId, message);
   return message;
 }

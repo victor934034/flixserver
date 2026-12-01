@@ -25,12 +25,12 @@ const isTemporaryHttpError = error => {
     || ['ECONNRESET', 'ECONNABORTED', 'ETIMEDOUT', 'EAI_AGAIN', 'EPIPE'].includes(error.code);
 };
 
-async function retryMediaRequest(request, { onRetry, signal, retries = 2 } = {}) {
+async function retryMediaRequest(request, { onRetry, signal, retries = 2, shouldRetry = isTemporaryHttpError } = {}) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await request();
     } catch (error) {
-      if (attempt >= retries || !isTemporaryHttpError(error) || signal?.aborted) throw error;
+      if (attempt >= retries || !shouldRetry(error) || signal?.aborted) throw error;
       const retryAfter = error.response?.headers?.['retry-after'] ?? error.retryAfter;
       const seconds = Number(retryAfter);
       const headerDelay = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now();

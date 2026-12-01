@@ -141,13 +141,15 @@ test('reports the failing service and keeps the validated file for retry', async
   f.config.publish = async (_item, { onStage, resumeUploads }) => {
     assert.equal(resumeUploads, true);
     onStage('backblazeUpload');
-    throw Object.assign(new Error('private endpoint detail'), { code: 'ECONNRESET' });
+    throw Object.assign(new Error('private endpoint detail'), {
+      response: { status: 503, data: { code: 'service_unavailable' } }, b2Part: { number: 26, total: 26 },
+    });
   };
   const queue = f.create();
   await f.enqueue(queue);
   await queue.tick();
   assert.equal(queue.list()[0].status, 'retrying');
-  assert.equal(queue.list()[0].message, 'Falha enviando o vídeo ao Backblaze (ECONNRESET).');
+  assert.equal(queue.list()[0].message, 'Falha enviando o vídeo ao Backblaze na parte 26/26 (HTTP 503, service_unavailable).');
   assert.equal(fs.existsSync(path.join(f.root, 'movies', 'movie-10-0-1-dubbing.mp4')), true);
 });
 
