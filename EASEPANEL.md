@@ -131,7 +131,7 @@ GOANIME_VPS_CONCURRENCY=3
 ```
 
 Use uma instância da API para esse volume de fila. Dimensione o volume para os
-vídeos completos que serão mantidos na VPS. O limite por arquivo é opcional.
+downloads simultâneos e os arquivos que aguardam publicação. O limite por arquivo é opcional.
 O envio reutiliza as credenciais de Backblaze, Supabase e TMDB já configuradas
 na API. Para instalações com frontend e API em apps separados, passe
 `FLIXHOME_API_ORIGIN=https://api.seudominio.com` como argumento de build do
@@ -143,8 +143,9 @@ três itens em paralelo por padrão. O limite aceita de 1 a 6 itens.
 A fila tenta de novo automaticamente após 30 segundos, 2 minutos e 10 minutos,
 e depois a cada 30 minutos enquanto houver erro. O painel também oferece
 **Tentar agora**. Em caso de erro de upload, a fila reutiliza o arquivo validado
-no volume. Após a confirmação no catálogo, o GoAnime usa o aviso de conteúdo
-novo do upload e registra a publicação na fila.
+no volume. Após confirmar que a versão está no catálogo, a fila registra o
+resultado e apaga o arquivo local. Ao iniciar, também limpa cópias de itens
+concluídos em versões anteriores. A publicação nova dispara o aviso de conteúdo.
 
 A fila consulta StartFlix, TopCine, PobreFlix e Pluto TV até obter o vídeo
 completo no idioma solicitado. Se a fonte servir um HLS compatível e completo,

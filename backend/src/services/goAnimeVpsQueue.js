@@ -19,6 +19,7 @@ const stageText = {
   catalog: 'gravando ou consultando o catálogo no Supabase',
   backblazeLookup: 'consultando o arquivo no Backblaze',
   backblazeUpload: 'enviando o vídeo ao Backblaze',
+  cleanup: 'removendo o arquivo local da fila',
 };
 
 const sourceFailures = {
@@ -188,6 +189,18 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
 
   const mediaPath = item => path.join(root, item.media_type === 'movie' ? 'movies' : 'series', item.id + '.mp4');
 
+  function removeMedia(item) {
+    const file = mediaPath(item);
+    for (const suffix of ['', '.part', '.hls.part']) {
+      fs.rmSync(file + suffix, { force: true });
+    }
+  }
+
+  function cleanPublishedMedia(item) {
+    try { removeMedia(item); }
+    catch (error) { stageFailure(error, 'cleanup', item.id); }
+  }
+
   function save(item) {
     const target = path.join(stateDir, item.id + '.json');
     fs.writeFileSync(target + '.tmp', JSON.stringify(item), { encoding: 'utf8', mode: 0o600 });
@@ -200,11 +213,16 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
     if (!/^(movie|series)-\d+-\d+-\d+-(dubbing|subtitled)\.json$/.test(name)) continue;
     const item = JSON.parse(fs.readFileSync(path.join(stateDir, name), 'utf8'));
     if (name !== item.id + '.json') throw new Error('Estado da fila GoAnime inválido.');
+    jobs.set(item.id, item);
+    if (blockedForEnqueue.has(item.status)) cleanPublishedMedia(item);
+  }
+
+  for (const item of jobs.values()) {
     if (recoveredStates.has(item.status)) {
       save({ ...item, status: 'retrying', nextAt: 0, message: 'Retomando após reinício da VPS.' });
     } else if (item.status === 'failed') {
       save({ ...item, status: 'retrying', nextAt: clock() + retryDelay(Math.max(1, item.attempts || 0)) });
-    } else jobs.set(item.id, item);
+    }
   }
 
   async function enqueue(input) {
@@ -328,6 +346,7 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
     const addedMessage = item.media_type === 'movie' ? 'Filme adicionado ao catálogo.' : 'Episódio adicionado ao catálogo.';
     save({ ...item, status: result.status, name: result.name, nextAt: 0, finishedAt: clock(),
       message: published ? addedMessage : 'Essa versão já existe no catálogo.' });
+    cleanPublishedMedia(item);
     if (published && result.notification) {
       Promise.resolve().then(() => notifyPublished(result.notification))
         .catch(() => console.warn('[goanime-vps]', item.id, 'Falha ao notificar a publicação.'));
@@ -375,9 +394,7 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
     if (activeJobs.has(id) || (!statesReady.has(item.status) && item.status !== 'failed')) {
       throw new QueueError('Só é possível remover itens que estão aguardando na fila.');
     }
-    const file = mediaPath(item);
-    fs.rmSync(file + '.part', { force: true });
-    fs.rmSync(file + '.hls.part', { force: true });
+    removeMedia(item);
     fs.rmSync(path.join(stateDir, item.id + '.json'), { force: true });
     jobs.delete(id);
   }

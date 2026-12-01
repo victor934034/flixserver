@@ -84,6 +84,7 @@ test('never uploads interrupted or invalid files, then retries without losing th
   await queue.tick();
   assert.equal(queue.list()[0].status, 'published');
   assert.deepEqual(f.calls.at(-1), ['publish', 'movie-10-0-1-dubbing', '.mp4']);
+  assert.equal(fs.existsSync(path.join(f.root, 'movies', 'movie-10-0-1-dubbing.mp4')), false);
 });
 
 test('only resends a complete file after upload failure and preserves other completed items', async t => {
@@ -102,6 +103,25 @@ test('only resends a complete file after upload failure and preserves other comp
   await queue.tick();
   assert.equal(queue.list().find(job => job.id.startsWith('movie-10')).status, 'published');
   assert.equal(f.calls.filter(call => call[0] === 'download').length, 2);
+  assert.deepEqual(fs.readdirSync(path.join(f.root, 'movies')), []);
+});
+
+test('cleans legacy media for completed jobs during startup and keeps pending downloads', async t => {
+  const f = fixture(t);
+  const queue = f.create();
+  const [published] = await f.enqueue(queue);
+  const [existing] = await f.enqueue(queue, { tmdbId: 11 });
+  const [pending] = await f.enqueue(queue, { tmdbId: 12 });
+  const movies = path.join(f.root, 'movies');
+  fs.mkdirSync(movies);
+  for (const [job, status] of [[published, 'published'], [existing, 'already_published'], [pending, 'publishing']]) {
+    fs.writeFileSync(path.join(f.root, 'queue', job.id + '.json'), JSON.stringify({ ...job, status }));
+    fs.writeFileSync(path.join(movies, job.id + '.mp4'), 'verified');
+  }
+  fs.writeFileSync(path.join(movies, published.id + '.mp4.hls.part'), 'partial');
+  const restarted = f.create();
+  assert.deepEqual(fs.readdirSync(movies), [pending.id + '.mp4']);
+  assert.equal(restarted.list().find(job => job.id === pending.id).status, 'retrying');
 });
 
 test('fills three slots, reserves disk space and starts a ready retry as soon as a slot opens', async t => {
@@ -256,7 +276,10 @@ test('removes queued and retrying jobs across restarts and protects the running 
   failDownload(Error('source unavailable'));
   await active;
   assert.equal(queue.list()[0].status, 'retrying');
+  const file = path.join(f.root, 'movies', current.id + '.mp4');
+  fs.writeFileSync(file, 'verified');
   queue.remove(current.id);
+  assert.equal(fs.existsSync(file), false);
   queue.remove(current.id);
   assert.deepEqual(queue.list(), []);
   assert.deepEqual(f.create().list(), []);
@@ -286,6 +309,7 @@ test('resumes items that exhausted retries in an older queue and notifies after 
   await queue.tick();
   await queue.tick();
   assert.deepEqual(notices, [notification]);
+  assert.deepEqual(fs.readdirSync(path.join(f.root, 'movies')), []);
 });
 
 test('ffprobe validates a complete MP4 and rejects an MP4 cut halfway', async t => {
