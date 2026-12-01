@@ -191,6 +191,7 @@ func TestTransferRequiresFullResponseAndExpectedContentType(t *testing.T) {
 		{"no length", 200, "video/mp4", "", "12345", false},
 		{"access denied", 403, "text/html", "5", "12345", false},
 		{"manifest", 200, "application/vnd.apple.mpegurl", "5", "12345", false},
+		{"HTML mislabeled as MP4", 200, "video/mp4", "7", "<html/>", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -223,6 +224,32 @@ func TestTransferRequiresFullResponseAndExpectedContentType(t *testing.T) {
 				}
 			} else if len(progress) > 0 && progress[len(progress)-1] == 100 {
 				t.Fatalf("invalid transfer reported completion: %v", progress)
+			}
+		})
+	}
+}
+
+func TestMediaResponseRequiresVideoOrPlaylist(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		ok         bool
+	}{
+		{"MP4", "0000ftypisom", true},
+		{"HLS", "#EXTM3U\n#EXT-X-ENDLIST\n", true},
+		{"HTML", "<html>Not a video</html>", false},
+		{"JSON", "{\"error\":\"unavailable\"}", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("Range") != "bytes=0-511" {
+					t.Error("media inspection must request a bounded sample")
+				}
+				w.Header().Set("Content-Type", "video/mp4")
+				_, _ = fmt.Fprint(w, tc.body)
+			}))
+			defer server.Close()
+			if got := mediaResponse(context.Background(), server.Client(), mediaLink{url: server.URL}); got != tc.ok {
+				t.Fatalf("media response accepted = %t, want %t", got, tc.ok)
 			}
 		})
 	}

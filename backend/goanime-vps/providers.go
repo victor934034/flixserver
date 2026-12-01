@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -20,6 +21,8 @@ import (
 type mediaLink struct {
 	url, referer string
 	hls          bool
+	height       int
+	sharedPanel  bool
 }
 
 type tryMedia func(context.Context, mediaLink) error
@@ -30,6 +33,13 @@ type videoSource struct {
 }
 
 var errUnavailable = errors.New("nenhum vídeo completo na versão pedida")
+var errNoResolvedMedia = errors.New("O GoAnime não conseguiu abrir mídia na versão escolhida")
+
+func (item request) listing(status string) {
+	if item.reportListing != nil {
+		item.reportListing(status)
+	}
+}
 
 func trySources(ctx context.Context, item request, sources []videoSource, download tryMedia) error {
 	names := make([]string, 0, len(sources))
@@ -39,12 +49,17 @@ func trySources(ctx context.Context, item request, sources []videoSource, downlo
 		if ctx.Err() != nil {
 			break
 		}
-		names = append(names, source.name)
+		if !slices.Contains(names, source.name) {
+			names = append(names, source.name)
+		}
 		attempt := func(ctx context.Context, media mediaLink) error {
 			if localFailure != nil {
 				return localFailure
 			}
-			if err, seen := attempted[media]; seen {
+			key := media
+			key.height = 0
+			key.sharedPanel = false
+			if err, seen := attempted[key]; seen {
 				return err
 			}
 			number := len(attempted) + 1
@@ -52,7 +67,7 @@ func trySources(ctx context.Context, item request, sources []videoSource, downlo
 				item.reportSource(source.name, number, "trying")
 			}
 			err := download(ctx, media)
-			attempted[media] = err
+			attempted[key] = err
 			if errors.Is(err, errProbeMissing) {
 				localFailure = err
 			}
@@ -69,11 +84,10 @@ func trySources(ctx context.Context, item request, sources []videoSource, downlo
 			break
 		}
 	}
-	message := "O GoAnime não encontrou um player na versão escolhida"
 	if len(attempted) > 0 {
-		message = "O GoAnime encontrou mídia, mas o download ou a validação do arquivo falhou"
+		return fmt.Errorf("O GoAnime encontrou mídia, mas o download ou a validação do arquivo falhou. Fontes consultadas: %s.", strings.Join(names, ", "))
 	}
-	return fmt.Errorf("%s. Fontes consultadas: %s.", message, strings.Join(names, ", "))
+	return fmt.Errorf("%w. Fontes consultadas: %s.", errNoResolvedMedia, strings.Join(names, ", "))
 }
 
 func newSources(hc *http.Client, item request) []videoSource {
@@ -88,8 +102,11 @@ func newSources(hc *http.Client, item request) []videoSource {
 			searchCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
 			panel, err := findPanel(searchCtx, sfx, item)
 			cancel()
-			if err == nil && tryPanel(ctx, sfx, panel, item, audio, download) == nil {
-				return nil
+			if err == nil {
+				item.listing("title")
+				if tryPanel(ctx, sfx, panel, item, audio, download) == nil {
+					return nil
+				}
 			}
 			if fallback, err := catalogPanel(item); err == nil && fallback.URL != panel.URL {
 				return tryPanel(ctx, sfx, fallback, item, audio, download)
@@ -101,6 +118,7 @@ func newSources(hc *http.Client, item request) []videoSource {
 			if err != nil {
 				return err
 			}
+			item.listing("title")
 			return tryPanel(ctx, sfx, panel, item, audio, download)
 		}},
 		{"PobreFlix", func(ctx context.Context, download tryMedia) error {
@@ -167,8 +185,9 @@ func tryPanelAudio(ctx context.Context, client *startflix.Client, panel startfli
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		item.listing("player")
 		if player.IsDirectFile() || strings.Contains(strings.ToLower(player.URL), ".mp4") {
-			if download(ctx, mediaLink{url: player.URL, referer: panel.Origin() + "/"}) == nil {
+			if download(ctx, mediaLink{url: player.URL, referer: panel.Origin() + "/", height: pobreflix.QualityRank(player.Label)}) == nil {
 				return nil
 			}
 		}
@@ -176,7 +195,7 @@ func tryPanelAudio(ctx context.Context, client *startflix.Client, panel startfli
 		stream, err := client.ResolveStreamFor(resolveCtx, []startflix.Player{player}, audio)
 		cancel()
 		if err == nil && stream.Audio == audio &&
-			download(ctx, mediaLink{url: stream.URL, referer: stream.Referer, hls: stream.HLS}) == nil {
+			download(ctx, mediaLink{url: stream.URL, referer: stream.Referer, hls: stream.HLS, height: stream.Height}) == nil {
 			return nil
 		}
 	}
@@ -197,7 +216,7 @@ func topCinePanel(ctx context.Context, client *topcine.Client, item request) (st
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	seen := map[string]bool{}
-	for _, name := range item.Titles {
+	for _, name := range searchTitles(item.Titles) {
 		results, err := client.Search(ctx, name)
 		if err != nil {
 			continue
@@ -223,7 +242,7 @@ func tryPobreflix(ctx context.Context, client *pobreflix.Client, sfx *startflix.
 	want := pobreflix.Audio(audio)
 	seen := map[string]bool{}
 	confirmed := false
-	for _, name := range item.Titles {
+	for _, name := range searchTitles(item.Titles) {
 		results, err := client.Search(searchCtx, name)
 		if err != nil {
 			continue
@@ -234,12 +253,16 @@ func tryPobreflix(ctx context.Context, client *pobreflix.Client, sfx *startflix.
 				continue
 			}
 			seen[result.URL] = true
+			if normalizedTitle(result.Title) == normalizedTitle(name) {
+				item.listing("title")
+			}
 			title, err := client.Title(searchCtx, result.URL)
 			if err != nil || string(title.Kind) != item.Type || title.TMDBID != item.TMDB ||
 				(title.Audio != "" && title.Audio != want) {
 				continue
 			}
 			confirmed = true
+			item.listing("title")
 			inherited := title.Audio
 			if inherited == "" {
 				inherited = result.Audio
@@ -248,20 +271,23 @@ func tryPobreflix(ctx context.Context, client *pobreflix.Client, sfx *startflix.
 				if tryPobreflixEpisode(ctx, searchCtx, client, title, item, want, inherited, download) {
 					return nil
 				}
-			} else if tryPobreflixServers(ctx, client, title.Servers, result.URL, want, inherited, download) {
+			} else if tryPobreflixServers(ctx, client, title.Servers, result.URL, want, inherited, item, download) {
 				return nil
 			}
 		}
 	}
 	if confirmed {
 		if panel, err := catalogPanel(item); err == nil {
-			return tryPanel(ctx, sfx, panel, item, audio, download)
+			return tryPanel(ctx, sfx, panel, item, audio, func(ctx context.Context, media mediaLink) error {
+				media.sharedPanel = true
+				return download(ctx, media)
+			})
 		}
 	}
 	return errUnavailable
 }
 
-func tryPobreflixServers(ctx context.Context, client *pobreflix.Client, servers []pobreflix.Server, referer string, want, inherited pobreflix.Audio, download tryMedia) bool {
+func tryPobreflixServers(ctx context.Context, client *pobreflix.Client, servers []pobreflix.Server, referer string, want, inherited pobreflix.Audio, item request, download tryMedia) bool {
 	for _, server := range servers {
 		if ctx.Err() != nil {
 			return false
@@ -269,9 +295,11 @@ func tryPobreflixServers(ctx context.Context, client *pobreflix.Client, servers 
 		if server.Audio != "" && server.Audio != want {
 			continue
 		}
+		item.listing("player")
+		height := pobreflix.QualityRank(server.Quality)
 		if server.Direct() && (server.Audio == want || inherited == want) {
 			for _, link := range []string{server.Download, server.URL} {
-				if link != "" && download(ctx, mediaLink{url: link, referer: referer}) == nil {
+				if link != "" && download(ctx, mediaLink{url: link, referer: referer, height: height}) == nil {
 					return true
 				}
 			}
@@ -281,9 +309,14 @@ func tryPobreflixServers(ctx context.Context, client *pobreflix.Client, servers 
 			stream, err := client.ResolveRedeflix(resolveCtx, server.URL, want)
 			stop()
 			if err == nil && stream.Audio == want &&
-				download(ctx, mediaLink{url: stream.URL, referer: stream.Referer}) == nil {
+				download(ctx, mediaLink{url: stream.URL, referer: stream.Referer, height: height}) == nil {
 				return true
 			}
+			if errors.Is(err, pobreflix.ErrNotRedeflixPlayer) {
+				item.listing("unsupported")
+			}
+		} else if server.Gated() {
+			item.listing("unsupported")
 		}
 	}
 	return false
@@ -318,7 +351,7 @@ func tryPobreflixEpisode(ctx, searchCtx context.Context, client *pobreflix.Clien
 			if page.Series.Audio != "" {
 				listAudio = page.Series.Audio
 			}
-			if tryPobreflixServers(ctx, client, page.Servers, path, want, listAudio, download) {
+			if tryPobreflixServers(ctx, client, page.Servers, path, want, listAudio, item, download) {
 				return true
 			}
 		}
@@ -342,7 +375,7 @@ func tryPluto(ctx context.Context, client *plutotv.Client, item request, downloa
 	searchCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	var match plutotv.Title
-	for _, name := range item.Titles {
+	for _, name := range searchTitles(item.Titles) {
 		results, err := client.Search(searchCtx, name)
 		if err != nil {
 			continue
@@ -364,6 +397,7 @@ func tryPluto(ctx context.Context, client *plutotv.Client, item request, downloa
 	if match.ID == "" || item.Version != "dubbing" || !strings.EqualFold(match.Language, "PT") {
 		return errUnavailable
 	}
+	item.listing("title")
 	link := match.URL()
 	if item.Type == "series" {
 		show, err := client.Show(searchCtx, link)
@@ -387,6 +421,7 @@ func tryPluto(ctx context.Context, client *plutotv.Client, item request, downloa
 			return errUnavailable
 		}
 	}
+	item.listing("player")
 	stream, err := client.Stream(searchCtx, link, "best")
 	if err != nil {
 		return err

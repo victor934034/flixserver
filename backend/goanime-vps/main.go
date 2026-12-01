@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -32,8 +34,11 @@ type request struct {
 	MaxBytes       int64
 	WorkBytes      int64
 	Year           string
+	Source         string
+	Quality        int
 	report         func(string, int)
 	reportSource   func(string, int, string)
+	reportListing  func(string)
 }
 
 func (item request) progress(phase string, percent int) {
@@ -123,7 +128,7 @@ func publicClient() *http.Client {
 
 func findPanel(ctx context.Context, client *startflix.Client, item request) (startflix.Panel, error) {
 	seen := map[string]bool{}
-	for _, title := range item.Titles {
+	for _, title := range searchTitles(item.Titles) {
 		results, err := client.Search(ctx, title)
 		if err != nil {
 			continue
@@ -200,10 +205,21 @@ func transfer(ctx context.Context, client *http.Client, link, referer string, it
 	}
 	defer res.Body.Close()
 	contentType, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type"))
+	body := bufio.NewReader(res.Body)
 	if res.StatusCode == http.StatusOK && (contentType == "application/vnd.apple.mpegurl" ||
 		contentType == "application/x-mpegurl" || contentType == "audio/mpegurl" ||
 		contentType == "audio/x-mpegurl") {
 		return errPlaylist
+	}
+	if res.StatusCode == http.StatusOK {
+		prefix, _ := body.Peek(16)
+		if bytes.HasPrefix(bytes.TrimSpace(prefix), []byte("#EXTM3U")) {
+			return errPlaylist
+		}
+		if bytes.HasPrefix(bytes.TrimSpace(prefix), []byte("<")) ||
+			(contentType == "application/octet-stream" && bytes.HasPrefix(bytes.TrimSpace(prefix), []byte("{"))) {
+			return errPlayerResponse
+		}
 	}
 	length := res.ContentLength
 	if res.StatusCode != http.StatusOK || length <= 0 || length > item.MaxBytes ||
@@ -216,7 +232,7 @@ func transfer(ctx context.Context, client *http.Client, link, referer string, it
 	}
 	item.progress("download", 0)
 	progress := &transferProgress{item: item, total: length}
-	written, copyErr := io.Copy(io.MultiWriter(out, progress), io.LimitReader(res.Body, length+1))
+	written, copyErr := io.Copy(io.MultiWriter(out, progress), io.LimitReader(body, length+1))
 	if err := out.Close(); err != nil {
 		return err
 	}
@@ -227,24 +243,44 @@ func transfer(ctx context.Context, client *http.Client, link, referer string, it
 	return nil
 }
 
+func validTarget(item request) bool {
+	return len(item.Titles) > 0 && len(item.Titles) <= 2 && item.TMDB > 0 &&
+		(item.Type == "movie" || (item.Type == "series" && item.Season > 0 && item.Episode > 0)) &&
+		(item.Version == "dubbing" || item.Version == "subtitled")
+}
+
 func run(ctx context.Context, item request) error {
-	if len(item.Titles) == 0 || len(item.Titles) > 2 || item.TMDB < 1 ||
-		(item.Type != "movie" && item.Type != "series") ||
-		(item.Version != "dubbing" && item.Version != "subtitled") || item.MaxBytes < 1 ||
+	if !validTarget(item) || item.MaxBytes < 1 ||
 		!strings.HasSuffix(item.File, ".mp4.part") {
 		return errors.New("pedido de download inválido")
 	}
 	client := publicClient()
 	defer client.CloseIdleConnections()
+	unsupported := false
+	item.reportListing = func(status string) { unsupported = unsupported || status == "unsupported" }
 	sources := newSources(client, item)
-	return trySources(ctx, item, sources, func(ctx context.Context, media mediaLink) error {
+	if item.Source != "" || item.Quality != 0 {
+		sources = preferredSources(ctx, item, sources)
+	}
+	err := trySources(ctx, item, sources, func(ctx context.Context, media mediaLink) error {
 		return downloadMedia(ctx, client, media, item)
 	})
+	if errors.Is(err, errNoResolvedMedia) && unsupported {
+		return fmt.Errorf("%w O PobreFlix listou um player que a VPS não conseguiu interpretar.", err)
+	}
+	return err
 }
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--health" {
 		fmt.Println("flixhome-goanime")
+		return
+	}
+	if len(os.Args) == 2 && (os.Args[1] == "--catalog" || os.Args[1] == "--inspect") {
+		if err := lookup(os.Args[1], os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "Não foi possível consultar as fontes do GoAnime.")
+			os.Exit(1)
+		}
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
