@@ -1,6 +1,7 @@
 const axios = require('axios');
 
 const BASE = 'https://api.opensubtitles.com/api/v1';
+const timeout = 30_000;
 
 function getHeaders() {
   const key = process.env.OPENSUBTITLES_API_KEY;
@@ -25,17 +26,17 @@ async function searchSubtitles({ tmdbId, type, lang, seasonNumber, episodeNumber
     params.type = 'movie';
   }
   const qs = new URLSearchParams(params).toString();
-  const { data } = await axios.get(`${BASE}/subtitles?${qs}`, { headers: getHeaders() });
+  const { data } = await axios.get(`${BASE}/subtitles?${qs}`, { headers: getHeaders(), timeout });
   return data.data || [];
 }
 
 async function getDownloadLink(fileId) {
-  const { data } = await axios.post(`${BASE}/download`, { file_id: fileId }, { headers: getHeaders() });
+  const { data } = await axios.post(`${BASE}/download`, { file_id: fileId, sub_format: 'srt' }, { headers: getHeaders(), timeout });
   return data.link;
 }
 
 async function downloadContent(url) {
-  const { data } = await axios.get(url, { responseType: 'arraybuffer' });
+  const { data } = await axios.get(url, { responseType: 'arraybuffer', timeout });
   return Buffer.from(data);
 }
 

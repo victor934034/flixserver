@@ -5,6 +5,7 @@ const { inspect } = require('../services/mediaInspect');
 const { takeTurn, runFfmpeg, downloadFile } = require('../services/mediaWork');
 const { ffmpegPath, ffprobePath } = require('../services/ffbin');
 const { fetchAll } = require('../services/supabase');
+const { convertSrtToVtt, importSubtitle, languages, startCatalogJob, getCatalogJob } = require('../services/catalogSubtitles');
 const multer = require('multer');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
@@ -724,40 +725,17 @@ router.post('/check-audio', async (req, res) => {
 
 // Buscar e importar legendas do OpenSubtitles automaticamente pelo TMDB ID
 router.post('/fetch-subtitles', async (req, res) => {
-  const { tmdbId, movieId, movieType, seasonNumber, episodeNumber } = req.body;
+  const { tmdbId, movieId } = req.body;
   if (!tmdbId || !movieId) return res.status(400).json({ error: 'tmdbId e movieId são obrigatórios' });
 
-  const { searchSubtitles, getDownloadLink, downloadContent } = require('../services/opensubtitles');
-  const { uploadFile } = require('../services/backblaze');
-  const { supabase } = require('../services/supabase');
-
-  const langMap = { pt: 'pt-BR', en: 'en', es: 'es' };
   const results = {};
   const errors = {};
 
-  for (const [dbLang, apiLang] of Object.entries(langMap)) {
+  for (const dbLang of Object.keys(languages)) {
     try {
-      const hits = await searchSubtitles({
-        tmdbId, type: movieType || 'movie', lang: apiLang, seasonNumber, episodeNumber,
-      });
-      if (!hits.length) { errors[dbLang] = 'Não encontrado'; continue; }
-
-      const sorted = hits.sort((a, b) => (b.attributes?.download_count || 0) - (a.attributes?.download_count || 0));
-      const file = sorted[0]?.attributes?.files?.[0];
-      if (!file?.file_id) { errors[dbLang] = 'Arquivo indisponível'; continue; }
-
-      const link = await getDownloadLink(file.file_id);
-      const srtBuffer = await downloadContent(link);
-      const vttBuffer = Buffer.from(convertSrtToVtt(srtBuffer.toString('utf-8')), 'utf-8');
-
-      const filename = `subtitles/${movieId}_${dbLang}.vtt`;
-      const uploaded = await uploadFile(vttBuffer, filename, 'text/vtt');
-
-      const table = movieType === 'episode' ? 'episodes' : 'movies';
-      const { error: dbErr } = await supabase.from(table).update({ [`subtitle_${dbLang}`]: uploaded.cdnUrl }).eq('id', movieId);
-      if (dbErr) throw new Error(`DB: ${dbErr.message}`);
-
-      results[dbLang] = uploaded.cdnUrl;
+      const url = await importSubtitle(req.body, dbLang);
+      if (url) results[dbLang] = url;
+      else errors[dbLang] = url === null ? 'Não encontrado' : 'Conteúdo não encontrado';
     } catch (e) {
       console.warn(`[opensubtitles] ${dbLang}:`, e.message);
       errors[dbLang] = e.message;
@@ -767,12 +745,16 @@ router.post('/fetch-subtitles', async (req, res) => {
   res.json({ results, errors });
 });
 
-function convertSrtToVtt(srt) {
-  return 'WEBVTT\n\n' + srt
-    .replace(/\r\n/g, '\n')
-    .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2')
-    .trim();
-}
+router.post('/catalog-subtitles', (_req, res) => {
+  if (!process.env.OPENSUBTITLES_API_KEY?.trim()) {
+    return res.status(503).json({ error: 'Configure OPENSUBTITLES_API_KEY no servidor para buscar legendas.' });
+  }
+  res.status(202).json(startCatalogJob());
+});
+
+router.get('/catalog-subtitles', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ job: getCatalogJob() });
+});
 
 // stderr do ffmpeg sempre começa com o banner de versão/config (que sozinho
 // já passa de 400 caracteres) — cortar do INÍCIO só mostra esse banner e
