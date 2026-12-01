@@ -6,16 +6,13 @@
 const router = require('express').Router();
 const axios = require('axios');
 const jwt = require('jsonwebtoken');
-const { supabase } = require('../services/supabase');
 const { authMiddleware } = require('../middleware/auth');
 const catalog = require('../services/iptvCatalog');
-const trial = require('../services/iptvTrial');
+const { getCredential } = require('../services/iptvAccess');
 
 async function activeCred(userId) {
-  const { data } = await supabase.from('iptv_credentials').select('xc_username, xc_password, active').eq('user_id', userId).maybeSingle();
-  if (!data) return null;
-  const cred = await trial.expireIfOver(userId, data);
-  return cred.active ? cred : null;
+  const cred = await getCredential(userId);
+  return cred?.active ? cred : null;
 }
 
 // O navegador não abre vídeo http dentro do site https, e a tag <video> não manda o login:

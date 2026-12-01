@@ -21,6 +21,18 @@ const stageText = {
   backblazeUpload: 'enviando o vídeo ao Backblaze',
 };
 
+const sourceFailures = {
+  incomplete_transfer: 'a transferência terminou antes de receber o arquivo inteiro',
+  conversion: 'a VPS não conseguiu converter o vídeo para MP4',
+  invalid_mp4: 'a verificação encontrou um MP4 inválido ou corrompido',
+  probe_timeout: 'a verificação do MP4 excedeu o tempo limite na VPS',
+  probe_missing: 'o ffprobe está indisponível na VPS',
+  protected: 'o arquivo está protegido',
+  no_video: 'o arquivo veio sem faixa de vídeo',
+  no_audio: 'o arquivo veio sem faixa de áudio',
+  download_failed: 'o player não entregou o arquivo',
+};
+
 function stageFailure(error, stage, jobId) {
   const status = error?.response?.status;
   const code = error?.response?.data?.code || error?.code;
@@ -57,11 +69,27 @@ function download(binary, item, file, maxBytes, workBytes, onProgress) {
     });
     const timer = setTimeout(() => child.kill('SIGKILL'), 2 * 60 * 60_000 + 30_000);
     const progress = createInterface({ input: child.stdout, crlfDelay: Infinity });
+    let player;
+    let previousFailure;
     progress.on('line', line => {
+      const sourceEvent = /^FLIXHOME_SOURCE (StartFlix|TopCine|PobreFlix|Pluto TV) (\d{1,5}) ([a-z0-9_]+)$/.exec(line);
+      if (sourceEvent) {
+        const [, source, attempt, status] = sourceEvent;
+        if (status === 'trying') {
+          player = { source, attempt: Number(attempt) };
+          onProgress('connecting', null, { player, previousFailure });
+        } else if (Object.hasOwn(sourceFailures, status)) {
+          previousFailure = `Player ${attempt} · ${source} · ${sourceFailures[status]}.`;
+          console.warn('[goanime-vps]', item.id, previousFailure);
+          player = undefined;
+          onProgress('searching', null, { previousFailure });
+        }
+        return;
+      }
       const match = /^FLIXHOME_PROGRESS (download|converting|validating) (-1|100|\d{1,2})$/.exec(line);
       if (!match) return;
       const percent = Number(match[2]);
-      onProgress(match[1], percent === -1 ? null : percent);
+      onProgress(match[1], percent === -1 ? null : percent, player ? { player, previousFailure } : undefined);
     });
     let errorText = '';
     child.stderr.setEncoding('utf8');
@@ -73,8 +101,9 @@ function download(binary, item, file, maxBytes, workBytes, onProgress) {
       if (code === 0) resolve();
       else {
         const provided = errorText.trim().split(/\r?\n/).at(-1);
-        const safe = /^(Título não confirmado|Temporada, episódio|A fonte do GoAnime|Nenhum MP4 direto|O GoAnime não entregou um vídeo completo)/.test(provided || '');
-        reject(new QueueError(safe ? provided : 'A fonte interrompeu o download ou não entregou um arquivo completo.'));
+        const safe = /^(Título não confirmado|Temporada, episódio|A fonte do GoAnime|Nenhum MP4 direto|O GoAnime (?:não entregou um vídeo completo|não encontrou um player|encontrou mídia))/.test(provided || '');
+        const message = safe ? provided : 'A fonte interrompeu o download ou não entregou um arquivo completo.';
+        reject(new QueueError(previousFailure ? `${message} Última falha · ${previousFailure}` : message));
       }
     });
     child.stdin.end(JSON.stringify({
@@ -102,6 +131,8 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
   const diskReservations = new Map();
   const liveProgress = new Map();
   let timer;
+
+  const mediaPath = item => path.join(root, item.media_type === 'movie' ? 'movies' : 'series', item.id + '.mp4');
 
   function save(item) {
     const target = path.join(stateDir, item.id + '.json');
@@ -180,10 +211,10 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
   }
 
   async function process(item, onStage) {
-    const setProgress = (phase, percent = null) => liveProgress.set(item.id, { phase, percent });
-    const folder = path.join(root, item.media_type === 'movie' ? 'movies' : 'series');
+    const setProgress = (phase, percent = null, details) => liveProgress.set(item.id, { phase, percent, ...details });
+    const file = mediaPath(item);
+    const folder = path.dirname(file);
     fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
-    const file = path.join(folder, item.id + '.mp4');
     const part = file + '.part';
     const hlsPart = file + '.hls.part';
     if (fs.existsSync(file)) {
@@ -280,13 +311,26 @@ function createQueue({ root, binary, publish, notifyPublished = () => {}, getDet
     return save({ ...item, status: 'retrying', attempts: 0, nextAt: 0, message: 'Nova tentativa na fila da VPS.' });
   }
 
+  function remove(id) {
+    const item = jobs.get(id);
+    if (!item) return;
+    if (activeJobs.has(id) || (!statesReady.has(item.status) && item.status !== 'failed')) {
+      throw new QueueError('Só é possível remover itens que estão aguardando na fila.');
+    }
+    const file = mediaPath(item);
+    fs.rmSync(file + '.part', { force: true });
+    fs.rmSync(file + '.hls.part', { force: true });
+    fs.rmSync(path.join(stateDir, item.id + '.json'), { force: true });
+    jobs.delete(id);
+  }
+
   function list() {
     return [...jobs.values()].sort((a, b) => (b.finishedAt ?? b.createdAt) - (a.finishedAt ?? a.createdAt)).slice(0, 500)
       .map(({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name }) =>
         ({ id, media_type, title, cover, season, episode, version, status, attempts, nextAt, message, name,
           progress: liveProgress.get(id) }));
   }
-  return { enqueue, tick, retry, list, start() {
+  return { enqueue, tick, retry, remove, list, start() {
     if (!timer) timer = setInterval(() => tick().catch(() => console.error('[goanime-vps] Falha ao gravar a fila.')), 2000).unref();
   } };
 }

@@ -24,6 +24,7 @@ export default function IptvPage() {
   const [favs, setFavs] = useState([]);
   const [opening, setOpening] = useState(null);
   const [trial, setTrial] = useState(null);
+  const [expiresAt, setExpiresAt] = useState(null);
   const [trialBusy, setTrialBusy] = useState(false);
   const [trialErr, setTrialErr] = useState('');
   const cache = useMemo(() => ({}), []);
@@ -32,6 +33,7 @@ export default function IptvPage() {
     api.get('/iptv/status').then(r => {
       setStatus(r.data.status);
       setTrial(r.data.trial || null);
+      setExpiresAt(r.data.expires_at || r.data.trial?.expires_at || null);
       if (r.data.status === 'pending') setPending(r.data);
       if (r.data.status === 'active') {
         api.get('/iptv/categories').then(c => { const l = Array.isArray(c.data) ? c.data : []; setCats(l); if (l.length) setCatId(x => x || l[0].category_id); }).catch(() => {});
@@ -51,12 +53,17 @@ export default function IptvPage() {
     return () => clearInterval(t);
   }, [status, checkStatus]);
 
-  // Quando o teste vence, a tela volta sozinha para os planos
+  // Quando o acesso vence, a tela volta para os planos.
   useEffect(() => {
-    if (status !== 'active' || !trial?.expires_at) return undefined;
-    const t = setTimeout(checkStatus, Math.max(1000, Date.parse(trial.expires_at) - Date.now() + 2000));
+    if (status !== 'active' || !expiresAt) return undefined;
+    let t;
+    const schedule = () => {
+      const remaining = Date.parse(expiresAt) - Date.now() + 2000;
+      t = remaining > 86400000 ? setTimeout(schedule, 86400000) : setTimeout(checkStatus, Math.max(1000, remaining));
+    };
+    schedule();
     return () => clearTimeout(t);
-  }, [status, trial?.expires_at, checkStatus]);
+  }, [status, expiresAt, checkStatus]);
 
   async function startTrial() {
     setTrialBusy(true); setTrialErr('');
@@ -105,8 +112,8 @@ export default function IptvPage() {
             <div className={s.tile}>📺</div>
             <h1>Canais ao vivo, 24h</h1>
             <p>Esportes, notícias, filmes e infantis no mesmo app. Até 2 telas.</p>
-            {trial?.available && <button className={s.btn} onClick={startTrial} disabled={trialBusy}>{trialBusy ? 'Criando seu acesso…' : `Testar grátis por ${trial.hours} horas`}</button>}
-            {trial?.used && <p>Seu teste grátis de 4 horas acabou. Assine para continuar assistindo.</p>}
+            {trial?.available && <button className={s.btn} onClick={startTrial} disabled={trialBusy}>{trialBusy ? 'Criando seu acesso…' : `Testar grátis por ${trial.hours} ${trial.hours === 1 ? 'hora' : 'horas'}`}</button>}
+            {trial?.used && <p>Seu teste grátis acabou. Assine para continuar assistindo.</p>}
             {trialErr && <p role="alert">{trialErr}</p>}
             <Link href="/iptv/planos" className={s.btn}>Ver planos IPTV</Link>
           </div>

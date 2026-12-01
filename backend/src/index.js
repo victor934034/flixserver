@@ -420,6 +420,11 @@ httpServer.listen(PORT, localApi ? '127.0.0.1' : undefined, () => {
   // Depois, a cada 12 horas
   setInterval(runExpiryWarnings, 12 * 60 * 60 * 1000);
 
+  const { expireCredentials } = require('./services/iptvAccess');
+  const expireIptv = () => expireCredentials().catch(e => console.error('[cron] validade IPTV:', e.message));
+  expireIptv();
+  setInterval(expireIptv, 60 * 1000).unref();
+
   // Cron: avisa quem tem a série na "Minha Lista" quando sai episódio novo
   const { sendNewEpisodeAlerts } = require('./services/notifications');
   const runEpisodeAlerts = () =>

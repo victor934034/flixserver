@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FiDownload, FiFilm, FiSearch } from 'react-icons/fi';
 import api from '../../../lib/api';
 import styles from '../../downloads/downloads.module.css';
@@ -21,7 +21,8 @@ const queueProgress = {
   already_published: { phase: 'completed', percent: 100 },
 };
 const progressLabels = {
-  queued: 'Aguardando', download: 'Download', converting: 'Convertendo para MP4',
+  queued: 'Aguardando', connecting: 'Abrindo player', searching: 'Buscando outro player',
+  download: 'Download', converting: 'Convertendo para MP4',
   validating: 'Validando arquivo', upload: 'Envio ao Backblaze', publishing: 'Publicação', completed: 'Concluído',
 };
 
@@ -137,6 +138,7 @@ export default function GoAnimeVps() {
   const [notice, setNotice] = useState('');
   const [publications, setPublications] = useState([]);
   const [pollError, setPollError] = useState('');
+  const queueRevision = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -149,8 +151,9 @@ export default function GoAnimeVps() {
         if (controller.signal.aborted) return;
         setService(data);
         if (data.ready) {
+          const revision = queueRevision.current;
           const { data: queue } = await api.get(base + '/jobs', { signal: controller.signal });
-          if (controller.signal.aborted) return;
+          if (controller.signal.aborted || revision !== queueRevision.current) return;
           const added = queue.filter(job => job.status === 'published' && !seenPublications.has(job.id));
           added.forEach(job => seenPublications.add(job.id));
           if (!initialQueue && added.length) {
@@ -195,6 +198,20 @@ export default function GoAnimeVps() {
       setNotice(url === '/jobs' ? result.data.count + ' item(ns) na fila da VPS.' : 'Item recolocado na fila.');
     } catch (error) { setAlert(errorMessage(error)); }
     finally { setBusy(false); }
+  }
+
+  async function removeJob(id) {
+    setBusy(true);
+    setAlert('');
+    setNotice('');
+    try {
+      await api.delete(base + '/jobs/' + id);
+      queueRevision.current++;
+      setJobs(previous => previous.filter(job => job.id !== id));
+      setNotice('Item removido da fila.');
+    } catch (error) {
+      setAlert(errorMessage(error));
+    } finally { setBusy(false); }
   }
 
   const processing = jobs.filter(job => processingStates.has(job.status)).length;
@@ -245,25 +262,31 @@ export default function GoAnimeVps() {
       {jobs.length ? <ul className={styles.jobs}>
         {jobs.map(job => {
           const workerStage = job.progress?.phase;
-          const workerFinishing = job.status === 'downloading' && ['converting', 'validating'].includes(workerStage);
+          const workerPhase = job.status === 'downloading' && ['searching', 'connecting', 'converting', 'validating'].includes(workerStage);
+          const player = job.progress?.player;
           return <li key={job.id} className={styles.job}>
             <Cover url={job.cover} />
             <div className={styles.jobInfo}>
               <div className={styles.jobHeading}>
                 <h3>{job.title}</h3><span className={styles[job.status === 'published' ? 'completed' : job.status]}>
-                  {workerFinishing ? progressLabels[workerStage] : states[job.status]}
+                  {workerPhase ? progressLabels[workerStage] : states[job.status]}
                 </span>
               </div>
               <p>{job.media_type === 'movie' ? 'Filme completo' : 'Temporada ' + job.season + ' · Episódio ' + job.episode} · {versionLabel[job.version]}</p>
               <JobProgress job={job} />
-              {job.status !== 'published' && !workerFinishing && <p>{job.message}</p>}
+              {player && <p>Player {player.attempt} · {player.source}</p>}
+              {job.progress?.previousFailure && <p>Falha anterior · {job.progress.previousFailure}</p>}
+              {job.status !== 'published' && !workerPhase && !player && <p>{job.message}</p>}
               {job.status === 'retrying' && <p>{job.nextAt
                 ? `Próxima tentativa automática em ${new Date(job.nextAt).toLocaleString('pt-BR')} · ${job.attempts} tentativa(s) com erro`
                 : 'Aguardando uma vaga para tentar novamente.'}</p>}
               {job.name && <code>{job.name}</code>}
             </div>
-            {['retrying', 'failed'].includes(job.status) && <button type="button" disabled={busy}
-              onClick={() => update('/jobs/' + job.id + '/retry', {})}>Tentar agora</button>}
+            {['queued', 'retrying', 'failed'].includes(job.status) && <div className={styles.jobActions}>
+              {job.status !== 'queued' && <button type="button" disabled={busy}
+                onClick={() => update('/jobs/' + job.id + '/retry', {})}>Tentar agora</button>}
+              <button type="button" disabled={busy} onClick={() => removeJob(job.id)}>Remover da fila</button>
+            </div>}
           </li>;
         })}
       </ul> : <p className={styles.muted}>Nenhum item na fila.</p>}

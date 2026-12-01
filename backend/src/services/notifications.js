@@ -79,14 +79,15 @@ async function sendExpiryWarnings(supabase) {
 
     // ── Assinatura IPTV ───────────────────────────────────────────────────────
     try {
-      const { data: usersRaw } = await supabase
-        .from('users')
-        .select('push_token, notification_prefs')
-        .not('push_token', 'is', null)
-        .not('iptv_expires_at', 'is', null)
-        .gte('iptv_expires_at', winStart.toISOString())
-        .lte('iptv_expires_at', winEnd.toISOString());
-      const users = (usersRaw || []).filter(u => u.notification_prefs?.billing !== false);
+      const { data: credentials, error } = await supabase
+        .from('iptv_credentials')
+        .select('user:user_id(push_token, notification_prefs)')
+        .eq('active', true)
+        .in('access_type', ['plan', 'manual'])
+        .gte('expires_at', winStart.toISOString())
+        .lte('expires_at', winEnd.toISOString());
+      if (error) throw error;
+      const users = (credentials || []).map(c => c.user).filter(u => u?.push_token && u.notification_prefs?.billing !== false);
 
       for (const u of users || []) {
         await sendPush(
@@ -98,10 +99,7 @@ async function sendExpiryWarnings(supabase) {
       }
       if (users?.length) console.log(`[push] iptv expiry (${days}d): ${users.length} avisos`);
     } catch (e) {
-      // iptv_expires_at pode não existir ainda na tabela — não logar como erro crítico
-      if (!e.message?.includes('column')) {
-        console.error('[push] iptv expiry check erro:', e.message);
-      }
+      console.error('[push] iptv expiry check erro:', e.message);
     }
   }
 }

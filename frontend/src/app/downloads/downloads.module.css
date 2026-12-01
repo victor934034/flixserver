@@ -51,6 +51,7 @@
 .jobHeading .failed { color: #ffc0c7; background: #3b1720; }
 .jobHeading .running, .jobHeading .starting { color: #a9d5ff; background: #142d43; }
 .job button { align-self: center; }
+.jobActions { align-self: center; display: flex; flex-wrap: wrap; gap: 8px; }
 .progress { display: flex; align-items: center; gap: 8px; }
 .progress progress { width: min(100%, 300px); accent-color: #e81e30; }
 .progress span { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
@@ -65,4 +66,6 @@
   .panel { padding: 15px; }
   .job { flex-wrap: wrap; }
   .job button { margin-left: 69px; }
+  .jobActions { flex-basis: 100%; padding-left: 69px; }
+  .jobActions button { margin-left: 0; }
 }

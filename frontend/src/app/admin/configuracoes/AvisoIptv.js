@@ -28,7 +28,7 @@ export default function AvisoIptv({ initialPublication }) {
       <h2 className={styles.sectionTitle}>Aviso de IPTV no app</h2>
       <p style={{ marginTop: 12 }}><strong>IPTV a partir de R$ 11,90 por mês</strong></p>
       <p>O IPTV é a única opção paga do app. Os filmes continuam gratuitos.</p>
-      <p>🎁 Teste grátis por 4 horas, uma vez por pessoa. <small style={{ color: 'var(--text-muted)' }}>(aparece só para quem ainda pode testar, com o botão “Testar grátis”)</small></p>
+      <p>🎁 Teste grátis por 1 hora, uma vez por pessoa. <small style={{ color: 'var(--text-muted)' }}>(aparece só para quem ainda pode testar, com o botão “Testar grátis”)</small></p>
       <p role="status" style={{ marginTop: 12, color: 'var(--text-muted)' }}>
         {saving ? 'Salvando...' : active ? 'Publicado' : 'Fora do ar'}
       </p>

@@ -33,6 +33,7 @@ type request struct {
 	WorkBytes      int64
 	Year           string
 	report         func(string, int)
+	reportSource   func(string, int, string)
 }
 
 func (item request) progress(phase string, percent int) {
@@ -220,7 +221,7 @@ func transfer(ctx context.Context, client *http.Client, link, referer string, it
 		return err
 	}
 	if copyErr != nil || written != length {
-		return errors.New("arquivo incompleto")
+		return errIncompleteTransfer
 	}
 	item.progress("download", 100)
 	return nil
@@ -237,11 +238,7 @@ func run(ctx context.Context, item request) error {
 	defer client.CloseIdleConnections()
 	sources := newSources(client, item)
 	return trySources(ctx, item, sources, func(ctx context.Context, media mediaLink) error {
-		err := downloadMedia(ctx, client, media, item)
-		if err != nil {
-			item.progress("download", -1)
-		}
-		return err
+		return downloadMedia(ctx, client, media, item)
 	})
 }
 
@@ -261,6 +258,9 @@ func main() {
 	}
 	item.report = func(phase string, percent int) {
 		fmt.Printf("FLIXHOME_PROGRESS %s %d\n", phase, percent)
+	}
+	item.reportSource = func(source string, attempt int, failure string) {
+		fmt.Printf("FLIXHOME_SOURCE %s %d %s\n", source, attempt, failure)
 	}
 	if err := run(ctx, item); err != nil {
 		fmt.Fprintln(os.Stderr, err.Error())

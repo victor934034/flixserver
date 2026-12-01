@@ -1,13 +1,15 @@
-// Teste grátis de IPTV: 4 horas, uma única vez por conta (e por aparelho; no site, por rede),
+// Teste grátis de IPTV: 1 hora, uma única vez por conta (e por aparelho; no site, por rede),
 // valendo para contas novas e antigas. O usuário é criado no painel pela API.
 //   system_settings.iptv_trial_enabled = 'false' desliga (padrão: ligado)
 //   SIGMA_TRIAL_PACKAGE_ID (opcional) escolhe o pacote de teste do painel
 const crypto = require('crypto');
 const { supabase } = require('./supabase');
 const sigma = require('./sigma');
+const { getCredential } = require('./iptvAccess');
 
-const HOURS = 4;
+const HOURS = 1;
 const fail = (code, message, status = 400) => ({ ok: false, code, message, status });
+const requiresRenewal = cred => ['plan', 'manual'].includes(cred?.access_type);
 
 async function setting(key, fallback) {
   const { data } = await supabase.from('system_settings').select('value').eq('key', key).maybeSingle();
@@ -41,21 +43,6 @@ async function findTrial(userId) {
   return data;
 }
 
-// O teste vale como acesso enquanto não vencer; vencido, desliga a credencial.
-// Só afeta a credencial criada pelo teste e que não virou assinatura.
-async function expireIfOver(userId, cred) {
-  if (!cred?.active) return cred;
-  try {
-    const t = await findTrial(userId);
-    if (t && !t.converted_at && t.xc_username === cred.xc_username && t.expires_at && new Date(t.expires_at) <= new Date()) {
-      await supabase.from('iptv_credentials').update({ active: false, updated_at: new Date().toISOString() })
-        .eq('user_id', userId).eq('xc_username', t.xc_username);
-      return { ...cred, active: false };
-    }
-  } catch (e) { console.error('[iptv-trial] validade:', e.message); }
-  return cred;
-}
-
 // Chamado quando a conta ganha acesso pago/manual: o teste deixa de controlar a validade.
 async function markConverted(userId) {
   const { error } = await supabase.from('iptv_trials').update({ converted_at: new Date().toISOString() })
@@ -67,12 +54,12 @@ async function markConverted(userId) {
 async function trialInfo(userId, cred) {
   try {
     const t = await findTrial(userId);
-    const running = !!(t && !t.converted_at && cred?.active && t.xc_username === cred.xc_username);
+    const used = !!t || cred?.access_type === 'trial';
     return {
-      available: !t && !cred?.active && await enabled(),
-      used: !!t,
+      available: !used && !cred?.active && !requiresRenewal(cred) && await enabled(),
+      used,
       hours: HOURS,
-      expires_at: running ? t.expires_at : null,
+      expires_at: cred?.active && cred.access_type === 'trial' ? cred.expires_at : null,
     };
   } catch { return { available: false, used: false, hours: HOURS, expires_at: null }; }
 }
@@ -86,8 +73,10 @@ async function startTrial(userId, req) {
   catch (e) { console.error('[iptv-trial] tabela:', e.message); return fail('unavailable', 'Teste de IPTV indisponível no momento.', 503); }
   if (existing) return fail('used', 'Você já usou o teste grátis de IPTV.');
 
-  const { data: cred } = await supabase.from('iptv_credentials').select('active').eq('user_id', userId).maybeSingle();
+  const cred = await getCredential(userId);
   if (cred?.active) return fail('has_iptv', 'Você já tem o IPTV ativo.');
+  if (cred?.access_type === 'trial') return fail('used', 'Você já usou o teste grátis de IPTV.');
+  if (requiresRenewal(cred)) return fail('renewal_required', 'Renove seu acesso para voltar a assistir.');
 
   const { data: u } = await supabase.from('users').select('name, email').eq('id', userId).single();
   if (!u) return fail('no_user', 'Usuário não encontrado.', 404);
@@ -133,7 +122,7 @@ async function startTrial(userId, req) {
     }
     if (!customer?.username || !customer?.password) throw new Error('Painel não devolveu usuário/senha');
 
-    // Nunca passa de 4h; se o painel vencer antes, vale o painel.
+    // Aplica a duração do teste e respeita vencimentos anteriores do painel.
     let end = Date.now() + HOURS * 3600000;
     const panelEnd = Date.parse(customer.expires_at || '');
     // (datas do painel sem fuso são ignoradas para não cortar o teste por engano)
@@ -145,7 +134,8 @@ async function startTrial(userId, req) {
       .update({ xc_username: customer.username, expires_at: expires }).eq('id', claim.id);
     if (saved.error) throw saved.error;
     const linked = await supabase.from('iptv_credentials').upsert(
-      { user_id: userId, xc_username: customer.username, xc_password: customer.password, active: true, notes: `teste grátis ${HOURS}h`, updated_at: new Date().toISOString() },
+      { user_id: userId, xc_username: customer.username, xc_password: customer.password, active: true,
+        access_type: 'trial', plan_id: null, expires_at: expires, notes: `teste grátis ${HOURS}h`, updated_at: new Date().toISOString() },
       { onConflict: 'user_id' });
     if (linked.error) throw linked.error;
 
@@ -160,4 +150,4 @@ async function startTrial(userId, req) {
   }
 }
 
-module.exports = { HOURS, startTrial, trialInfo, expireIfOver, markConverted, pickTrialPackage, trialUsername };
+module.exports = { HOURS, startTrial, trialInfo, markConverted, pickTrialPackage, trialUsername };

@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { EventEmitter } = require('node:events');
+const { PassThrough } = require('node:stream');
 const { execFileSync } = require('node:child_process');
 const { createQueue, verifyVideo } = require('../src/services/goAnimeVpsQueue');
 
@@ -155,7 +157,10 @@ test('exposes progress for the current stage and clears it when a retry is sched
   let finishDownload, uploadStarted, failUpload;
   const uploading = new Promise(resolve => { uploadStarted = resolve; });
   f.config.fetchVideo = async (binary, item, file, maxBytes, workBytes, onProgress) => {
-    onProgress('download', 42);
+    onProgress('download', 42, {
+      player: { source: 'PobreFlix', attempt: 2 },
+      previousFailure: 'Player 1 · StartFlix · o arquivo veio sem faixa de áudio.',
+    });
     await new Promise(resolve => { finishDownload = resolve; });
     await download(binary, item, file, maxBytes, workBytes);
   };
@@ -168,7 +173,11 @@ test('exposes progress for the current stage and clears it when a retry is sched
   const queue = f.create();
   await f.enqueue(queue);
   const active = queue.tick();
-  assert.deepEqual(queue.list()[0].progress, { phase: 'download', percent: 42 });
+  assert.deepEqual(queue.list()[0].progress, {
+    phase: 'download', percent: 42,
+    player: { source: 'PobreFlix', attempt: 2 },
+    previousFailure: 'Player 1 · StartFlix · o arquivo veio sem faixa de áudio.',
+  });
   finishDownload();
   await uploading;
   assert.deepEqual(queue.list()[0].progress, { phase: 'upload', percent: 75 });
@@ -176,6 +185,42 @@ test('exposes progress for the current stage and clears it when a retry is sched
   await active;
   assert.equal(queue.list()[0].status, 'retrying');
   assert.equal(queue.list()[0].progress, undefined);
+});
+
+test('reports the rejected player while looking for a different copy and persists its reason', async t => {
+  const worker = new EventEmitter();
+  worker.stdin = new PassThrough();
+  worker.stdout = new PassThrough();
+  worker.stderr = new PassThrough();
+  const spawn = t.mock.method(require('node:child_process'), 'spawn', () => worker);
+  const service = require.resolve('../src/services/goAnimeVpsQueue');
+  const original = require.cache[service];
+  delete require.cache[service];
+  const { createQueue: createWithMockWorker } = require(service);
+  require.cache[service] = original;
+  spawn.mock.restore();
+
+  const f = fixture(t);
+  const queue = createWithMockWorker({ ...f.config, fetchVideo: undefined });
+  await f.enqueue(queue);
+  const running = queue.tick();
+  try {
+    worker.stdout.write('FLIXHOME_SOURCE StartFlix 1 trying\nFLIXHOME_PROGRESS validating -1\n');
+    assert.equal(queue.list()[0].progress.phase, 'validating');
+    worker.stdout.write('FLIXHOME_SOURCE StartFlix 1 invalid_mp4\n');
+    assert.equal(queue.list()[0].progress.phase, 'searching');
+    worker.stdout.write('FLIXHOME_SOURCE Pluto TV 2 trying\nFLIXHOME_PROGRESS download 55\n');
+    assert.deepEqual(queue.list()[0].progress.player, { source: 'Pluto TV', attempt: 2 });
+    assert.equal(queue.list()[0].progress.percent, 55);
+    assert.match(queue.list()[0].progress.previousFailure, /MP4 inválido/);
+    worker.stdout.end('FLIXHOME_SOURCE Pluto TV 2 no_audio\n');
+    worker.stderr.end('O GoAnime encontrou mídia, mas o download ou a validação do arquivo falhou.\n');
+  } finally {
+    worker.emit('close', 1);
+    await running;
+  }
+  assert.equal(queue.list()[0].status, 'retrying');
+  assert.match(queue.list()[0].message, /Pluto TV · o arquivo veio sem faixa de áudio/);
 });
 
 test('keeps retrying automatically with capped delays and accepts a manual retry', async t => {
@@ -193,6 +238,29 @@ test('keeps retrying automatically with capped delays and accepts a manual retry
   assert.equal(job.attempts, 6);
   assert.equal(queue.retry(job.id).nextAt, 0);
   assert.equal(queue.list()[0].attempts, 0);
+});
+
+test('removes queued and retrying jobs across restarts and protects the running job', async t => {
+  const f = fixture(t);
+  f.config.concurrency = 1;
+  let failDownload;
+  f.config.fetchVideo = () => new Promise((_resolve, reject) => { failDownload = reject; });
+  const queue = f.create();
+  const [current] = await f.enqueue(queue);
+  const [waiting] = await f.enqueue(queue, { tmdbId: 11 });
+  const active = queue.tick();
+  assert.throws(() => queue.remove(current.id), /aguardando/);
+  queue.remove(waiting.id);
+  failDownload(Error('source unavailable'));
+  await active;
+  assert.equal(queue.list()[0].status, 'retrying');
+  queue.remove(current.id);
+  queue.remove(current.id);
+  assert.deepEqual(queue.list(), []);
+  assert.deepEqual(f.create().list(), []);
+  const [resubmitted] = await f.enqueue(queue);
+  assert.equal(resubmitted.status, 'queued');
+  assert.equal(resubmitted.attempts, 0);
 });
 
 test('resumes items that exhausted retries in an older queue and notifies after publication', async t => {
@@ -261,11 +329,15 @@ test('protects the VPS route with the existing admin middleware', async t => {
   const server = app.listen(0, '127.0.0.1');
   t.after(() => new Promise(resolve => server.close(resolve)));
   await new Promise(resolve => server.once('listening', resolve));
-  const endpoint = 'http://127.0.0.1:' + server.address().port + '/api/admin/goanime/status';
+  const base = 'http://127.0.0.1:' + server.address().port + '/api/admin/goanime';
+  const endpoint = base + '/status';
   const auth = id => ({ headers: { Authorization: 'Bearer ' + jwt.sign({ id }, authKey) } });
   assert.equal((await fetch(endpoint)).status, 401);
   assert.equal((await fetch(endpoint, auth('member'))).status, 403);
   const response = await fetch(endpoint, auth('admin'));
   assert.equal(response.status, 200);
   assert.equal((await response.json()).ready, false);
+  const jobEndpoint = base + '/jobs/movie-10-0-1-dubbing';
+  assert.equal((await fetch(jobEndpoint, { method: 'DELETE' })).status, 401);
+  assert.equal((await fetch(jobEndpoint, { method: 'DELETE', ...auth('member') })).status, 403);
 });

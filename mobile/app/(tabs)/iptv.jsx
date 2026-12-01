@@ -45,6 +45,7 @@ export default function IptvScreen() {
   const [refreshing,  setRefreshing]  = useState(false);
 
   const [trial, setTrial] = useState(null);
+  const [expiresAt, setExpiresAt] = useState(null);
   const [trialBusy, setTrialBusy] = useState(false);
   const [trialErr, setTrialErr] = useState('');
   const { token } = useAuth();
@@ -69,6 +70,7 @@ export default function IptvScreen() {
     try {
       const { data } = await api.get('/iptv/status');
       setTrial(data.trial || null);
+      setExpiresAt(data.expires_at || data.trial?.expires_at || null);
       if (data.status === 'active' && statusRef.current !== 'active') {
         _memCache = null;
         setStatus('loading');
@@ -91,6 +93,7 @@ export default function IptvScreen() {
     AsyncStorage.removeItem(CACHE_KEY).catch(() => {});
     setCategories([]);
     setTrial(null);
+    setExpiresAt(null);
     setStatus('none');
   }, [token]);
 
@@ -106,6 +109,7 @@ export default function IptvScreen() {
           const { data } = await api.get('/iptv/status');
           if (cancelled) return;
           setTrial(data.trial || null);
+          setExpiresAt(data.expires_at || data.trial?.expires_at || null);
           if (data.status !== 'active') {
             _memCache = null;
             await AsyncStorage.removeItem(CACHE_KEY);
@@ -132,6 +136,7 @@ export default function IptvScreen() {
         const { data } = await api.get('/iptv/status');
         if (cancelled) return;
         setTrial(data.trial || null);
+        setExpiresAt(data.expires_at || data.trial?.expires_at || null);
         if (data.status === 'active') {
           setStatus('active');
           fetchCategories(false);
@@ -162,8 +167,7 @@ export default function IptvScreen() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (appStateRef.current.match(/inactive|background/) && nextState === 'active') {
-        const s = statusRef.current;
-        if (s === 'pending' || s === 'none') checkStatus();
+        checkStatus();
       }
       appStateRef.current = nextState;
     });
@@ -178,12 +182,17 @@ export default function IptvScreen() {
     setLoadKey(k => k + 1);
   }, []);
 
-  // Quando o teste vence, a tela volta sozinha para os planos
+  // Quando o acesso vence, a tela volta para os planos.
   useEffect(() => {
-    if (status !== 'active' || !trial?.expires_at) return;
-    const t = setTimeout(checkStatus, Math.max(1000, Date.parse(trial.expires_at) - Date.now() + 2000));
+    if (status !== 'active' || !expiresAt) return;
+    let t;
+    const schedule = () => {
+      const remaining = Date.parse(expiresAt) - Date.now() + 2000;
+      t = remaining > 86400000 ? setTimeout(schedule, 86400000) : setTimeout(checkStatus, Math.max(1000, remaining));
+    };
+    schedule();
     return () => clearTimeout(t);
-  }, [status, trial?.expires_at, checkStatus]);
+  }, [status, expiresAt, checkStatus]);
 
   const startTrial = async () => {
     setTrialBusy(true); setTrialErr('');
@@ -254,11 +263,11 @@ export default function IptvScreen() {
         <Text style={styles.stateTitle}>Canais ao vivo, 24h</Text>
         <Text style={styles.sub}>Esportes, notícias, filmes e infantis no mesmo app. Até 2 telas.</Text>
       </View>
-      {trial?.used ? <Text style={[styles.sub, { color: '#A3A3A3', marginBottom: 12 }]}>Seu teste grátis de 4 horas acabou. Assine para continuar assistindo.</Text> : null}
+      {trial?.used ? <Text style={[styles.sub, { color: '#A3A3A3', marginBottom: 12 }]}>Seu teste grátis acabou. Assine para continuar assistindo.</Text> : null}
       {trialErr ? <Text style={[styles.sub, { color: '#F87171', marginBottom: 12 }]}>{trialErr}</Text> : null}
       {trial?.available ? (
         <TouchableOpacity style={styles.bigBtn} onPress={startTrial} disabled={trialBusy} activeOpacity={0.9}>
-          {trialBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.bigBtnTxt}>Testar grátis por {trial.hours} horas</Text>}
+          {trialBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.bigBtnTxt}>Testar grátis por {trial.hours} {trial.hours === 1 ? 'hora' : 'horas'}</Text>}
         </TouchableOpacity>
       ) : null}
       {!token ? (

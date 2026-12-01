@@ -27,10 +27,13 @@ async function sendTelegram(message) {
   }
 }
 
-async function notifyAdminIptvOrder({ userName, userEmail, planName, amount, paymentId }) {
+async function notifyAdminIptvOrder({ userName, userEmail, planName, amount, paymentId, activated, failure }) {
   const price = Number(amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const date  = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
+  const nextStep = activated
+    ? '✅ Acesso ativado automaticamente no ONE X.'
+    : `${failure ? `⚠️ Ativação automática falhou: ${failure}\n\n` : ''}➡️ Crie ou renove a conta no ONE X (painel.onexx.sbs) e ative o pedido na aba Pedidos em /admin/iptv.`;
   const message =
     `🆕 *NOVO PEDIDO IPTV*\n\n` +
     `👤 Nome: ${userName}\n` +
@@ -39,7 +42,7 @@ async function notifyAdminIptvOrder({ userName, userEmail, planName, amount, pay
     `💰 Valor: ${price}\n` +
     `📅 Data: ${date}\n` +
     `🔖 ID: ${paymentId}\n\n` +
-    `➡️ Crie o usuário no painel ONE X (painel.onexx.sbs) com esse pacote e depois ative em /admin/pagamentos → IPTV (use a busca para achar a pessoa).`;
+    nextStep;
 
   await sendTelegram(message);
 }

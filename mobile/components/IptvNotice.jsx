@@ -79,13 +79,13 @@ export default function IptvNotice() {
             </Text>
             {trialHours > 0 && (
               <>
-                <Text style={styles.trial}>🎁 Teste grátis por {trialHours} horas, uma vez por pessoa.</Text>
+                <Text style={styles.trial}>🎁 Teste grátis por {trialHours} {trialHours === 1 ? 'hora' : 'horas'}, uma vez por pessoa.</Text>
                 <TouchableOpacity
                   style={styles.primary}
                   accessibilityRole="button"
                   onPress={() => { if (dismiss()) router.push('/(tabs)/iptv'); }}
                 >
-                  <Text style={styles.primaryText}>Testar grátis por {trialHours} horas</Text>
+                  <Text style={styles.primaryText}>Testar grátis por {trialHours} {trialHours === 1 ? 'hora' : 'horas'}</Text>
                 </TouchableOpacity>
               </>
             )}

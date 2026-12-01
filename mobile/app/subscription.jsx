@@ -199,7 +199,7 @@ export default function SubscriptionScreen() {
         {(iptv?.trial?.available || iptv?.status === 'active') && (
           <TouchableOpacity accessibilityRole="button" style={styles.tvLink} onPress={() => router.push('/(tabs)/iptv')}>
             <Ionicons name="play-circle-outline" size={19} color="#4ADE80" />
-            <Text style={styles.tvLinkText}>{iptv.status === 'active' ? 'Assistir IPTV ao vivo' : `Testar IPTV grátis por ${iptv.trial.hours} horas`}</Text>
+            <Text style={styles.tvLinkText}>{iptv.status === 'active' ? 'Assistir IPTV ao vivo' : `Testar IPTV grátis por ${iptv.trial.hours} ${iptv.trial.hours === 1 ? 'hora' : 'horas'}`}</Text>
           </TouchableOpacity>
         )}
 

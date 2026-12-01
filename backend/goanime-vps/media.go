@@ -18,7 +18,40 @@ import (
 
 const mediaUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
 
-var errPlaylist = errors.New("a fonte entregou uma playlist HLS")
+var (
+	errPlaylist           = errors.New("a fonte entregou uma playlist HLS")
+	errIncompleteTransfer = errors.New("arquivo incompleto")
+	errConversion         = errors.New("falha na conversão para MP4")
+	errProbe              = errors.New("MP4 ilegível ou corrompido")
+	errProbeTimeout       = errors.New("a verificação excedeu o tempo limite")
+	errProbeMissing       = errors.New("ffprobe indisponível")
+	errProtected          = errors.New("mídia protegida")
+	errNoVideo            = errors.New("faixa de vídeo ausente")
+	errNoAudio            = errors.New("faixa de áudio ausente")
+)
+
+func mediaFailureCode(err error) string {
+	switch {
+	case errors.Is(err, errIncompleteTransfer):
+		return "incomplete_transfer"
+	case errors.Is(err, errConversion):
+		return "conversion"
+	case errors.Is(err, errProbe):
+		return "invalid_mp4"
+	case errors.Is(err, errProbeTimeout):
+		return "probe_timeout"
+	case errors.Is(err, errProbeMissing):
+		return "probe_missing"
+	case errors.Is(err, errProtected):
+		return "protected"
+	case errors.Is(err, errNoVideo):
+		return "no_video"
+	case errors.Is(err, errNoAudio):
+		return "no_audio"
+	default:
+		return "download_failed"
+	}
+}
 
 func downloadMedia(ctx context.Context, client *http.Client, media mediaLink, item request) error {
 	os.Remove(item.File)
@@ -86,14 +119,14 @@ func downloadHLS(ctx context.Context, client *http.Client, media mediaLink, item
 		"-fs", strconv.FormatInt(maxBytes, 10), item.File)
 	cmd.Stdout, cmd.Stderr = io.Discard, io.Discard
 	if err := cmd.Run(); err != nil {
-		return err
+		return errConversion
 	}
 	stat, err := os.Stat(item.File)
 	if err != nil {
 		return err
 	}
 	if stat.Size() >= maxBytes {
-		return errors.New("o MP4 alcançou o limite de tamanho durante a conversão")
+		return errConversion
 	}
 	return nil
 }
@@ -108,8 +141,14 @@ func validateMedia(ctx context.Context, file string) error {
 		"-of", "json", file)
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
+	if errors.Is(err, exec.ErrNotFound) {
+		return errProbeMissing
+	}
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return errProbeTimeout
+	}
 	if err != nil || stderr.Len() > 0 {
-		return errUnavailable
+		return errProbe
 	}
 	var result struct {
 		Format struct {
@@ -125,24 +164,27 @@ func validateMedia(ctx context.Context, file string) error {
 		}
 	}
 	if err := json.Unmarshal(out, &result); err != nil {
-		return err
+		return errProbe
 	}
 	duration, _ := strconv.ParseFloat(result.Format.Duration, 64)
 	if !(duration > 0) {
-		return errUnavailable
+		return errProbe
 	}
 	var video, audio bool
 	for _, stream := range result.Streams {
 		switch stream.Tag {
 		case "encv", "enca", "drmi", "drms":
-			return errUnavailable
+			return errProtected
 		}
 		packets, _ := strconv.Atoi(stream.Packets)
 		video = video || (packets > 0 && stream.Type == "video" && stream.Disposition.AttachedPic == 0)
 		audio = audio || (packets > 0 && stream.Type == "audio")
 	}
-	if !video || !audio {
-		return errUnavailable
+	if !video {
+		return errNoVideo
+	}
+	if !audio {
+		return errNoAudio
 	}
 	return nil
 }

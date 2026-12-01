@@ -90,5 +90,9 @@ router.post('/jobs/:id/retry', action(async (req, res) => {
   queue.retry(req.params.id);
   res.status(202).json({ ok: true });
 }));
+router.delete('/jobs/:id', action(async (req, res) => {
+  queue.remove(req.params.id);
+  res.sendStatus(204);
+}));
 
 module.exports = router;

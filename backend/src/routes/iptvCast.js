@@ -9,7 +9,7 @@ const router = require('express').Router();
 const axios = require('axios');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const { supabase } = require('../services/supabase');
+const { getCredential } = require('../services/iptvAccess');
 
 const TTL_SEC = 12 * 3600;
 const UA = 'Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
@@ -69,9 +69,8 @@ const get = (url, stream) => axios.get(url, {
 });
 const finalUrl = (r, fallback) => (r.request && r.request.res && r.request.res.responseUrl) || fallback;
 
-function sendPlaylist(req, res, text, from) {
+function sendPlaylist(req, res, text, from, exp) {
   if (!String(text).trim().startsWith('#EXTM3U')) return res.status(502).send('Playlist inválida');
-  const exp = Math.floor(Date.now() / 1000) + TTL_SEC;
   res.set({ 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-store' });
   return res.send(rewritePlaylist(req, text, from, exp));
 }
@@ -81,15 +80,15 @@ router.get('/:streamId.m3u8', async (req, res) => {
   try { t = jwt.verify(String(req.query.t || ''), secret()); } catch { return res.sendStatus(403); }
   if (t.k !== 'cast' || t.s !== String(req.params.streamId)) return res.sendStatus(403);
   try {
-    const { data: cred } = await supabase.from('iptv_credentials').select('xc_username, xc_password, active').eq('user_id', t.u).single();
-    if (!cred || !cred.active) return res.sendStatus(403);
-    if (!(await require('../services/iptvTrial').expireIfOver(t.u, cred)).active) return res.sendStatus(403);
+    const cred = await getCredential(t.u);
+    if (!cred?.active) return res.sendStatus(403);
+    const exp = cred.expires_at ? Math.min(t.exp, Math.floor(Date.parse(cred.expires_at) / 1000)) : t.exp;
     let lastErr;
     for (const server of servers()) {
       const up = `${server}/live/${encodeURIComponent(cred.xc_username)}/${encodeURIComponent(cred.xc_password)}/${encodeURIComponent(req.params.streamId)}.m3u8`;
       try {
         const r = await get(up, false);
-        return sendPlaylist(req, res, r.data, finalUrl(r, up));
+        return sendPlaylist(req, res, r.data, finalUrl(r, up), exp);
       } catch (e) { lastErr = e; }
     }
     console.error('[iptv-cast] playlist falhou:', lastErr && lastErr.message);
@@ -102,7 +101,7 @@ router.get('/:streamId.m3u8', async (req, res) => {
 
 router.get('/seg', async (req, res) => {
   const { u, e, s } = req.query;
-  if (!u || !e || !s || Number(e) < Date.now() / 1000 || !safeEq(sign(String(u), String(e)), s)) return res.sendStatus(403);
+  if (!u || !s || !/^\d+$/.test(e) || Number(e) <= Date.now() / 1000 || !safeEq(sign(String(u), String(e)), s)) return res.sendStatus(403);
   const url = unb64(String(u));
   try {
     const r = await get(url, true);
@@ -110,7 +109,7 @@ router.get('/seg', async (req, res) => {
     if (/mpegurl/i.test(ct) || /\.m3u8(\?|$)/i.test(url)) {
       const chunks = [];
       for await (const c of r.data) chunks.push(c);
-      return sendPlaylist(req, res, Buffer.concat(chunks).toString('utf8'), finalUrl(r, url));
+      return sendPlaylist(req, res, Buffer.concat(chunks).toString('utf8'), finalUrl(r, url), e);
     }
     res.set({ 'Content-Type': ct || 'video/mp2t', 'Cache-Control': 'no-store' });
     if (r.headers['content-length']) res.set('Content-Length', r.headers['content-length']);

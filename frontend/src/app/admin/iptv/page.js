@@ -99,7 +99,7 @@ function PlansTab() {
         {sigma?.ok && (
           <p style={{ color: '#aaa', fontSize: 13, margin: '10px 0 0' }}>
             {sigma.check_error ? `Não foi possível ler os pacotes: ${sigma.check_error}` : <>
-              Teste de 4h: {!sigma.trial_table ? <b style={{ color: '#f44336' }}>falta rodar o SQL 20261130_iptv_trial no Supabase</b>
+              Teste de 1 hora: {!sigma.trial_table ? <b style={{ color: '#f44336' }}>falta rodar o SQL 20261130_iptv_trial no Supabase</b>
                 : sigma.trial_package ? <b>pacote “{sigma.trial_package}”</b> : <b style={{ color: '#f44336' }}>nenhum pacote de teste sem adulto no painel</b>}
               {sigma.unmatched_plans?.length > 0 && <><br /><span style={{ color: '#f44336' }}>Planos sem pacote (ligue abaixo em Editar): {sigma.unmatched_plans.join(' · ')}</span></>}
             </>}
@@ -266,9 +266,12 @@ function OrdersTab() {
     setBusy('');
   }
   async function justMark(id) {
-    if (!confirm('Marcar como ativado sem vincular usuário/senha?')) return;
-    await api.patch(`/admin/iptv/orders/${id}/activate`);
-    setOrders(prev => prev.map(o => o.id === id ? { ...o, status: 'activated' } : o));
+    setBusy(id); setErr('');
+    try {
+      await api.patch(`/admin/iptv/orders/${id}/activate`);
+      await load();
+    } catch (e) { setErr(e.response?.data?.error || 'Erro ao ativar'); }
+    finally { setBusy(''); }
   }
 
   const pending   = orders.filter(o => o.status === 'pending');
@@ -303,7 +306,7 @@ function OrdersTab() {
                 </div>
                 <button style={{ ...s.btnSmall, backgroundColor: '#1b3a1b', color: '#4caf50', padding: '11px 18px' }} disabled={busy === o.id} onClick={() => activateWith(o)}>{busy === o.id ? 'Ativando…' : 'Ativar e vincular'}</button>
                 <button style={{ ...s.btnSmall, backgroundColor: '#1a1a2e', color: '#7986cb', padding: '11px 18px' }} disabled={busy === o.id + 'api'} onClick={() => viaApi(o)} title="Cria o usuário no painel pela API (precisa do token e do plano ligado a um pacote)">{busy === o.id + 'api' ? 'Criando…' : 'Criar no painel (API)'}</button>
-                <button style={{ ...s.btnSmall, backgroundColor: '#1a1a1a', color: '#888', padding: '11px 14px' }} onClick={() => justMark(o.id)}>Só marcar</button>
+                <button style={{ ...s.btnSmall, backgroundColor: '#1a1a1a', color: '#aaa', padding: '11px 14px' }} disabled={!!busy} onClick={() => justMark(o.id)}>Ativar com credencial vinculada</button>
               </div>
             </div>
           ))}
@@ -330,55 +333,115 @@ function OrdersTab() {
 }
 
 /* ───────────────────────────── CREDENCIAIS ───────────────────────────── */
+const emptyCred = { user_id: '', xc_username: '', xc_password: '', notes: '', type: '', plan_id: '', expires_at: '', hours: 1 };
+
+function inputDate(iso) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function validityLabel(cred, plans, now) {
+  if (!cred?.expires_at) return 'Sem prazo registrado';
+  const type = cred.access_type === 'trial' ? 'Teste' : cred.access_type === 'plan'
+    ? plans.find(plan => plan.id === cred.plan_id)?.name || 'Plano IPTV' : 'Prazo manual';
+  const remaining = Date.parse(cred.expires_at) - now;
+  const date = new Date(cred.expires_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  if (remaining <= 0) return `${type} · Venceu em ${date}`;
+  const hours = Math.ceil(remaining / 3600000);
+  const time = hours > 24 ? `${Math.floor(hours / 24)} d ${hours % 24} h` : hours > 1
+    ? `${hours} h` : `${Math.ceil(remaining / 60000)} min`;
+  return `${type} · Vence em ${date} · Restam ${time}`;
+}
+
 function CredsTab() {
   const [creds, setCreds]   = useState([]);
+  const [plans, setPlans] = useState([]);
+  const [now, setNow] = useState(Date.now);
   const [pick, setPick]   = useState(null);
   const [q, setQ] = useState('');
   const [found, setFound] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm]     = useState({ user_id: '', xc_username: '', xc_password: '', notes: '' });
+  const [form, setForm]     = useState(emptyCred);
   const [saving, setSaving] = useState('');
   const [msg, setMsg]       = useState('');
   const [editing, setEditing] = useState(null);
+  const [panelValidity, setPanelValidity] = useState(null);
 
   async function load() {
     setLoading(true);
     try {
-      const c = await api.get('/admin/iptv');
+      const [c, p] = await Promise.all([api.get('/admin/iptv'), api.get('/admin/iptv/plans')]);
       setCreds(c.data || []);
-    } catch {}
+      setPlans(p.data || []);
+      setNow(Date.now());
+    } catch (e) { setMsg('Erro: ' + (e.response?.data?.error || e.message)); }
     setLoading(false);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const timer = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, []);
   useEffect(() => {
     if (q.trim().length < 2) { setFound([]); return undefined; }
     const t = setTimeout(() => api.get('/admin/users-search', { params: { q } }).then(r => setFound(r.data || [])).catch(() => {}), 250);
     return () => clearTimeout(t);
   }, [q]);
 
+  useEffect(() => {
+    const credential = creds.find(c => c.user_id === editing);
+    if (!credential || credential.expires_at) return;
+    const controller = new AbortController();
+    setPanelValidity({ loading: true });
+    api.get(`/admin/iptv/${editing}/panel-validity`, { signal: controller.signal }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      setPanelValidity(data);
+      if (data.expires_at) {
+        setForm(p => p.user_id === editing && !p.expires_at ? { ...p, expires_at: inputDate(data.expires_at) } : p);
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setPanelValidity({ error: true });
+    });
+    return () => controller.abort();
+  }, [editing, creds]);
+
   function openEdit(cred) {
     setPick(cred.user ? { id: cred.user_id, name: cred.user.name, email: cred.user.email } : { id: cred.user_id, name: '', email: '' });
     setEditing(cred.user_id);
-    setForm({ user_id: cred.user_id, xc_username: cred.xc_username, xc_password: cred.xc_password, notes: cred.notes || '' });
+    setPanelValidity(null);
+    setForm({ ...emptyCred, user_id: cred.user_id, xc_username: cred.xc_username, xc_password: cred.xc_password,
+      notes: cred.notes || '', type: 'keep', plan_id: cred.plan_id || '', expires_at: inputDate(cred.expires_at) });
     setMsg('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  function resetForm() { setEditing(null); setPick(null); setQ(''); setFound([]); setForm({ user_id: '', xc_username: '', xc_password: '', notes: '' }); setMsg(''); }
+  function resetForm() { setEditing(null); setPick(null); setQ(''); setFound([]); setForm(emptyCred); setMsg(''); }
 
   async function save() {
-    if (!form.user_id || !form.xc_username || !form.xc_password) return setMsg('Preencha todos os campos obrigatórios.');
+    const { type, plan_id, expires_at, hours, ...credentials } = form;
+    if (!form.user_id || !form.xc_username || !form.xc_password || !type) return setMsg('Erro: preencha todos os campos obrigatórios.');
+    if (type === 'plan' && !plan_id) return setMsg('Erro: selecione um plano.');
+    if (type === 'manual' && !(Date.parse(expires_at) > Date.now())) return setMsg('Erro: informe uma data e hora futuras.');
+    if (type === 'trial' && (!Number.isSafeInteger(Number(hours)) || Number(hours) < 1)) {
+      return setMsg('Erro: informe a duração do teste em horas inteiras.');
+    }
+    const validity = type === 'keep' ? undefined : { type, plan_id, hours: Number(hours),
+      expires_at: type === 'manual' ? new Date(expires_at).toISOString() : undefined };
     setSaving('save');
     try {
-      await api.post('/admin/iptv', form);
-      setMsg('Salvo!');
+      await api.post('/admin/iptv', { ...credentials, validity });
       resetForm();
+      setMsg('Salvo!');
       load();
     } catch (e) { setMsg('Erro: ' + (e.response?.data?.error || e.message)); }
     setSaving('');
   }
 
   async function toggle(userId) {
-    const { data } = await api.patch(`/admin/iptv/${userId}/toggle`);
-    setCreds(prev => prev.map(c => c.user_id === userId ? { ...c, active: data.active } : c));
+    try {
+      const { data } = await api.patch(`/admin/iptv/${userId}/toggle`);
+      setCreds(prev => prev.map(c => c.user_id === userId ? { ...c, ...data } : c));
+    } catch (e) { setMsg('Erro: ' + (e.response?.data?.error || e.message)); }
   }
 
   async function remove(userId, name) {
@@ -406,7 +469,11 @@ function CredsTab() {
                 {found.map(u => {
                   const has = creds.some(c => c.user_id === u.id);
                   return (
-                    <button key={u.id} onClick={() => { setPick(u); setForm(p => ({ ...p, user_id: u.id })); setQ(''); setFound([]); }}
+                    <button key={u.id} onClick={() => {
+                      if (has) openEdit(creds.find(c => c.user_id === u.id));
+                      else { setPick(u); setForm(p => ({ ...p, user_id: u.id })); }
+                      setQ(''); setFound([]);
+                    }}
                       style={{ display: 'flex', width: '100%', justifyContent: 'space-between', gap: 12, textAlign: 'left', padding: '10px 14px', background: 'transparent', border: 0, borderBottom: '1px solid #1f1f1f', color: '#ddd', cursor: 'pointer' }}>
                       <span><b>{u.name || 'Sem nome'}</b> <span style={{ color: '#777', fontSize: 13 }}>{u.email}</span></span>
                       {has && <span style={s.badgeGreen}>JÁ TEM IPTV</span>}
@@ -427,6 +494,35 @@ function CredsTab() {
             <input style={s.input} value={form.xc_password} onChange={e => setForm(p => ({ ...p, xc_password: e.target.value }))} />
           </div>
         </div>
+        {editing && <p style={{ color: '#aaa', fontSize: 13 }}>
+          {validityLabel(creds.find(c => c.user_id === editing), plans, now)}
+          {panelValidity?.loading && ' · Consultando ONE X…'}
+          {panelValidity?.error && ' · A consulta ao ONE X falhou.'}
+          {panelValidity?.expires_at && ` · ONE X: ${new Date(panelValidity.expires_at).toLocaleString('pt-BR')}`}
+        </p>}
+        <label style={s.label} htmlFor="iptv-validity">Validade *</label>
+        <select id="iptv-validity" style={s.input} value={form.type} onChange={e => setForm(p => ({ ...p, type: e.target.value }))}>
+          {editing ? <option value="keep">Manter validade atual</option> : <option value="">Selecione o tipo de acesso</option>}
+          <option value="trial">Teste</option>
+          <option value="plan">Plano IPTV</option>
+          <option value="manual">Prazo manual</option>
+        </select>
+        {form.type === 'trial' && <label style={s.label}>Duração do teste (horas)
+          <input style={s.input} type="number" min="1" value={form.hours}
+            onChange={e => setForm(p => ({ ...p, hours: e.target.value }))} />
+        </label>}
+        {form.type === 'plan' && <label style={s.label}>Plano e duração
+          <select style={s.input} value={form.plan_id} onChange={e => setForm(p => ({ ...p, plan_id: e.target.value }))}>
+            <option value="">Selecione um plano</option>
+            {plans.filter(p => p.is_active || p.id === form.plan_id).map(p => <option key={p.id} value={p.id}>
+              {p.name} · {p.duration_months} {p.duration_months === 1 ? 'mês' : 'meses'}
+            </option>)}
+          </select>
+        </label>}
+        {form.type === 'manual' && <label style={s.label}>Data e hora do vencimento
+          <input style={{ ...s.input, colorScheme: 'dark' }} type="datetime-local" value={form.expires_at}
+            onChange={e => setForm(p => ({ ...p, expires_at: e.target.value }))} />
+        </label>}
         <label style={s.label}>Observações</label>
         <input style={s.input} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} />
         {msg && <p style={{ color: msg.startsWith('Erro') ? '#f44336' : '#4caf50', marginTop: 8, fontSize: 13 }}>{msg}</p>}
@@ -440,18 +536,21 @@ function CredsTab() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {creds.map(cred => {
             const u = cred.user || {};
+            const expired = cred.expires_at && Date.parse(cred.expires_at) <= now;
+            const active = cred.active && !expired;
             return (
               <div key={cred.id} style={{ ...s.card, display: 'flex', alignItems: 'center', gap: 16, marginBottom: 0 }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 4 }}>
                     <span style={{ color: '#fff', fontWeight: 700 }}>{u.name}</span>
                     <span style={{ color: '#555', fontSize: 13 }}>{u.email}</span>
-                    <span style={cred.active ? s.badgeGreen : s.badgeRed}>{cred.active ? 'ATIVO' : 'INATIVO'}</span>
+                    <span style={active ? s.badgeGreen : s.badgeRed}>{active ? 'ATIVO' : expired ? 'VENCIDO' : 'INATIVO'}</span>
                   </div>
                   <span style={{ color: '#444', fontSize: 12 }}>👤 {cred.xc_username}</span>
+                  <p style={{ color: '#aaa', fontSize: 13, margin: '5px 0 0' }}>{validityLabel(cred, plans, now)}</p>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button style={{ ...s.btnSmall, backgroundColor: cred.active ? '#2a1515' : '#1b3a1b', color: cred.active ? '#f44336' : '#4caf50' }} onClick={() => toggle(cred.user_id)}>{cred.active ? 'Desativar' : 'Ativar'}</button>
+                  {!expired && <button style={{ ...s.btnSmall, backgroundColor: active ? '#2a1515' : '#1b3a1b', color: active ? '#f44336' : '#4caf50' }} onClick={() => toggle(cred.user_id)}>{active ? 'Desativar' : 'Ativar'}</button>}
                   <button style={{ ...s.btnSmall, backgroundColor: '#1a1a2e', color: '#7986cb' }} onClick={() => openEdit(cred)}>Editar</button>
                   <button style={{ ...s.btnSmall, backgroundColor: '#2a1515', color: '#f44336' }} onClick={() => remove(cred.user_id, u.name)}>Remover</button>
                 </div>

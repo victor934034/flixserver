@@ -3,6 +3,7 @@ const { replaceMediaUrl } = require('../services/mediaLinks');
 const { supabase, fetchAll } = require('../services/supabase');
 const { adminMiddleware } = require('../middleware/admin');
 const { sendPushToAll } = require('../services/notifications');
+const { isExpired, planExpiry } = require('../services/iptvAccess');
 
 router.use(adminMiddleware);
 router.use('/audio-51', require('./audio51'));
@@ -1587,67 +1588,24 @@ router.get('/iptv/orders', async (req, res) => {
   }
 });
 
-router.patch('/iptv/orders/:id/activate', async (req, res) => {
+async function activateIptvOrder(req, res, customer) {
   try {
-    // Busca pedido para pegar user_id e plan_id
     const { data: order, error: orderErr } = await supabase
       .from('iptv_orders')
-      .select('user_id, plan_id')
+      .select('id, user_id, plan_id')
       .eq('id', req.params.id)
-      .single();
+      .maybeSingle();
     if (orderErr) throw orderErr;
-
-    // Marca como ativado
-    const { data, error } = await supabase
-      .from('iptv_orders')
-      .update({ status: 'activated' })
-      .eq('id', req.params.id)
-      .select()
-      .single();
+    if (!order) return res.status(404).json({ error: 'Pedido não encontrado.' });
+    const { data: plan, error } = await supabase.from('iptv_plans')
+      .select('duration_months').eq('id', order.plan_id).maybeSingle();
     if (error) throw error;
-
-    // Quem ganhou acesso pago deixa de ter a validade controlada pelo teste
-    if (order?.user_id) await require('../services/iptvTrial').markConverted(order.user_id);
-
-    // Salva data de expiração IPTV no usuário e manda push
-    if (order?.plan_id && order?.user_id) {
-      const { data: plan } = await supabase
-        .from('iptv_plans')
-        .select('duration_months, name')
-        .eq('id', order.plan_id)
-        .single();
-
-      if (plan?.duration_months) {
-        const iptvExpiresAt = new Date();
-        iptvExpiresAt.setMonth(iptvExpiresAt.getMonth() + Number(plan.duration_months));
-
-        await supabase
-          .from('users')
-          .update({ iptv_expires_at: iptvExpiresAt.toISOString() })
-          .eq('id', order.user_id);
-
-        const { data: user } = await supabase
-          .from('users').select('push_token, notification_prefs').eq('id', order.user_id).single();
-
-        if (user?.push_token && user.notification_prefs?.billing !== false) {
-          const { sendPush } = require('../services/notifications');
-          const label = plan.duration_months === 1 ? '1 mês' : `${plan.duration_months} meses`;
-          sendPush(
-            [user.push_token],
-            '📺 IPTV Ativado!',
-            `Sua assinatura IPTV de ${label} está ativa. Bom entretenimento!`,
-            { screen: 'iptv' }
-          ).catch(() => {});
-        }
-        console.log(`[iptv] pedido ${req.params.id} ativado — expira ${iptvExpiresAt.toLocaleDateString('pt-BR')}`);
-      }
-    }
-
-    res.json(data);
+    res.json(await require('../services/iptvProvision').activateOrder(order, plan, customer));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
-});
+}
+router.patch('/iptv/orders/:id/activate', (req, res) => activateIptvOrder(req, res));
 
 // ---- IPTV CREDENTIALS ----
 router.get('/iptv', async (req, res) => {
@@ -1657,37 +1615,75 @@ router.get('/iptv', async (req, res) => {
       .select('*, user:user_id(id, name, email)')
       .order('created_at', { ascending: false });
     if (error) {
-      console.warn('[admin/iptv] query error:', error.message);
-      return res.json([]);
+      throw error;
     }
-    res.json(data || []);
+    res.json((data || []).map(cred => isExpired(cred) ? { ...cred, active: false } : cred));
   } catch (err) {
     console.warn('[admin/iptv] error:', err.message);
-    res.json([]);
+    res.status(500).json({ error: 'Não foi possível carregar as credenciais IPTV.' });
+  }
+});
+
+router.get('/iptv/:userId/panel-validity', async (req, res) => {
+  try {
+    const sigma = require('../services/sigma');
+    const { data: cred, error } = await supabase.from('iptv_credentials').select('xc_username, expires_at')
+      .eq('user_id', req.params.userId).maybeSingle();
+    if (error) throw error;
+    if (!cred) return res.status(404).json({ error: 'Credencial não encontrada.' });
+    if (cred.expires_at || !sigma.configured()) return res.json({ expires_at: cred.expires_at });
+    const panel = await sigma.findCustomer(cred.xc_username);
+    const value = panel?.expires_at || '';
+    const expiry = /(?:Z|[+-]\d\d:?\d\d)$/i.test(value) ? Date.parse(value) : NaN;
+    res.json({ expires_at: Number.isFinite(expiry) ? new Date(expiry).toISOString() : null });
+  } catch (err) {
+    res.status(502).json({ error: 'Não foi possível consultar a validade no ONE X.' });
   }
 });
 
 router.post('/iptv', async (req, res) => {
-  const { user_id, xc_username, xc_password, notes } = req.body;
+  const { user_id, xc_username, xc_password, notes, validity } = req.body || {};
   if (!user_id || !xc_username || !xc_password) {
     return res.status(400).json({ error: 'user_id, xc_username e xc_password são obrigatórios' });
   }
   try {
-    const { data, error } = await supabase
-      .from('iptv_credentials')
-      .upsert(
-        { user_id, xc_username, xc_password, notes: notes || null, updated_at: new Date().toISOString() },
-        { onConflict: 'user_id' }
-      )
-      .select()
-      .single();
+    const now = new Date().toISOString();
+    const values = { user_id, xc_username, xc_password, notes: notes || null, updated_at: now };
+    let query;
+    if (validity == null) {
+      query = supabase.from('iptv_credentials').update(values).eq('user_id', user_id);
+    } else {
+      const { type, plan_id, expires_at, hours } = validity;
+      let expires;
+      if (type === 'plan') {
+        if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(plan_id || '')) {
+          return res.status(400).json({ error: 'Selecione um plano IPTV.' });
+        }
+        const { data: plan, error } = await supabase.from('iptv_plans').select('duration_months').eq('id', plan_id).maybeSingle();
+        if (error) throw error;
+        if (!plan) return res.status(400).json({ error: 'Selecione um plano IPTV válido.' });
+        expires = Date.parse(planExpiry(Number(plan.duration_months)));
+      } else if (type === 'trial' && Number.isSafeInteger(hours) && hours > 0) {
+        expires = Date.now() + hours * 3600000;
+      } else if (type === 'manual' && typeof expires_at === 'string') {
+        expires = Date.parse(expires_at);
+      }
+      if (!(expires > Date.now()) || !Number.isFinite(new Date(expires).getTime())) {
+        return res.status(400).json({ error: 'Informe uma validade futura.' });
+      }
+      Object.assign(values, { active: true, access_type: type, plan_id: type === 'plan' ? plan_id : null,
+        expires_at: new Date(expires).toISOString() });
+      query = supabase.from('iptv_credentials').upsert(values, { onConflict: 'user_id' });
+    }
+    const { data, error } = await query.select().maybeSingle();
     if (error) {
       if (error.message?.includes('does not exist') || error.code === '42P01') {
         return res.status(503).json({ error: 'Tabela iptv_credentials não existe no banco. Crie-a no Supabase.' });
       }
       throw error;
     }
-    await require('../services/iptvTrial').markConverted(user_id);
+    if (!data) return res.status(400).json({ error: 'Defina a validade para vincular a credencial.' });
+    if (validity && validity.type !== 'trial') await require('../services/iptvTrial').markConverted(user_id);
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1698,18 +1694,22 @@ router.patch('/iptv/:userId/toggle', async (req, res) => {
   try {
     const { data: current, error: fetchErr } = await supabase
       .from('iptv_credentials')
-      .select('active')
+      .select('active, expires_at, updated_at')
       .eq('user_id', req.params.userId)
       .single();
     if (fetchErr || !current) return res.status(404).json({ error: 'Credencial não encontrada' });
+    if (isExpired(current)) return res.status(409).json({ error: 'Prazo vencido. Edite a credencial e defina uma nova validade.' });
 
     const { data, error } = await supabase
       .from('iptv_credentials')
       .update({ active: !current.active, updated_at: new Date().toISOString() })
       .eq('user_id', req.params.userId)
+      .eq('active', current.active)
+      .filter('updated_at', current.updated_at ? 'eq' : 'is', current.updated_at)
       .select()
-      .single();
+      .maybeSingle();
     if (error) throw error;
+    if (!data) return res.status(409).json({ error: 'A credencial mudou. Atualize a lista e tente novamente.' });
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -2554,20 +2554,10 @@ router.put('/banners/order', async (req, res) => {
 });
 
 // ---- ativa pedido IPTV já com usuário/senha do servidor ----
-router.post('/iptv/orders/:id/activate-with-credentials', async (req, res) => {
-  try {
-    const { xc_username, xc_password } = req.body || {};
-    if (!xc_username || !xc_password) return res.status(400).json({ error: 'Informe usuário e senha do servidor' });
-    const { data: order, error: oErr } = await supabase.from('iptv_orders').select('user_id').eq('id', req.params.id).single();
-    if (oErr || !order) return res.status(404).json({ error: 'Pedido não encontrado' });
-    const { error: cErr } = await supabase.from('iptv_credentials')
-      .upsert({ user_id: order.user_id, xc_username, xc_password, active: true, notes: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-    if (cErr) throw cErr;
-    // reaproveita a rota de ativação (expiração + push)
-    req.url = '/iptv/orders/' + req.params.id + '/activate';
-    req.method = 'PATCH';
-    return router.handle(req, res, () => res.status(500).json({ error: 'falha ao ativar' }));
-  } catch (err) { res.status(500).json({ error: err.message }); }
+router.post('/iptv/orders/:id/activate-with-credentials', (req, res) => {
+  const { xc_username, xc_password } = req.body || {};
+  if (!xc_username || !xc_password) return res.status(400).json({ error: 'Informe usuário e senha do servidor' });
+  return activateIptvOrder(req, res, { username: xc_username, password: xc_password });
 });
 
 // ---- busca de usuário (vincular IPTV sem rolar a lista inteira) ----

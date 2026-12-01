@@ -29,12 +29,14 @@ func TestRejectNonPublicAddresses(t *testing.T) {
 
 func TestSourceFallbackContinuesAfterAnInvalidVideo(t *testing.T) {
 	var attempted []string
+	var reported []string
 	sources := []videoSource{
 		{"StartFlix", func(ctx context.Context, download tryMedia) error {
 			return download(ctx, mediaLink{url: "invalid-mp4"})
 		}},
 		{"TopCine", func(ctx context.Context, download tryMedia) error {
-			return errUnavailable
+			// The other catalog points to the same player.
+			return download(ctx, mediaLink{url: "invalid-mp4"})
 		}},
 		{"PobreFlix", func(ctx context.Context, download tryMedia) error {
 			return download(ctx, mediaLink{url: "complete-hls", hls: true})
@@ -44,16 +46,26 @@ func TestSourceFallbackContinuesAfterAnInvalidVideo(t *testing.T) {
 			return nil
 		}},
 	}
-	err := trySources(context.Background(), request{File: filepath.Join(t.TempDir(), "video.mp4.part")}, sources,
+	item := request{
+		File: filepath.Join(t.TempDir(), "video.mp4.part"),
+		reportSource: func(source string, attempt int, status string) {
+			reported = append(reported, fmt.Sprintf("%d %s %s", attempt, source, status))
+		},
+	}
+	err := trySources(context.Background(), item, sources,
 		func(_ context.Context, media mediaLink) error {
 			attempted = append(attempted, media.url)
 			if media.hls {
 				return nil
 			}
-			return errUnavailable
+			return errProbe
 		})
 	if err != nil || !reflect.DeepEqual(attempted, []string{"invalid-mp4", "complete-hls"}) {
 		t.Fatalf("fallback returned %v after trying %v", err, attempted)
+	}
+	want := []string{"1 StartFlix trying", "1 StartFlix invalid_mp4", "2 PobreFlix trying"}
+	if !reflect.DeepEqual(reported, want) {
+		t.Fatalf("reported %v, want %v", reported, want)
 	}
 }
 
@@ -63,13 +75,46 @@ func TestPanelTriesEmbeddedPlayersInTheRequestedAudio(t *testing.T) {
 		{URL: "https://example.com/embed", Type: "iframe", Label: "Player #1"},
 		{URL: "https://example.com/alternate", Type: "iframe", Label: "Dublado"},
 	}
-	got := panelPlayers(players, startflix.KindSeries, startflix.AudioDubbed)
+	got := panelPlayers(players, startflix.AudioDubbed, startflix.AudioDubbed)
 	if !reflect.DeepEqual(got, players[1:]) {
 		t.Fatalf("expected both dubbed episode players, got %v", got)
 	}
-	got = panelPlayers(players, startflix.KindMovie, startflix.AudioDubbed)
+	got = panelPlayers(players, "", startflix.AudioDubbed)
 	if !reflect.DeepEqual(got, players[2:]) {
 		t.Fatalf("expected only the explicitly dubbed movie player, got %v", got)
+	}
+	got = panelPlayers(players, startflix.AudioSubtitled, startflix.AudioDubbed)
+	if !reflect.DeepEqual(got, players[2:]) {
+		t.Fatalf("expected only explicitly dubbed players from a subtitled episode list, got %v", got)
+	}
+}
+
+func TestPanelFindsExplicitDubInTheOtherEpisodeList(t *testing.T) {
+	var visited []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/series/123":
+			fmt.Fprint(w, `<ul class="header-navigation"><li data-season-id="2" data-season-number="2">2</li></ul>
+				<div class="cards"><div class="card"><h2 class="card-title">Legendado</h2><ul>
+				<li data-season-id="2" data-episode-id="11"><a>1 - Episode</a></li>
+				</ul></div></div>`)
+		case "/episodio/11":
+			fmt.Fprint(w, `<button data-show-player="1" data-source="https://example.com/unspecified.mp4" data-type="videojs">Player 1</button>
+				<button data-show-player="2" data-source="https://example.com/dub.mp4" data-type="videojs">Dublado</button>`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	client := startflix.NewClientForTest(server.Client(), server.URL)
+	panel := startflix.Panel{URL: server.URL + "/series/123", Kind: startflix.KindSeries, TMDBID: 123}
+	err := tryPanel(context.Background(), client, panel, request{Season: 2, Episode: 1, CatalogEpisode: 1},
+		startflix.AudioDubbed, func(_ context.Context, media mediaLink) error {
+			visited = append(visited, media.url)
+			return nil
+		})
+	if err != nil || !reflect.DeepEqual(visited, []string{"https://example.com/dub.mp4"}) {
+		t.Fatalf("alternate list produced %v, %v", visited, err)
 	}
 }
 
