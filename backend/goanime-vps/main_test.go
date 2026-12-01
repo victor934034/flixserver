@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alvarorichard/Goanime/v2/internal/scraper/providers/pobreflix"
 	"github.com/alvarorichard/Goanime/v2/internal/scraper/providers/startflix"
 )
 
@@ -86,6 +87,37 @@ func TestPanelTriesEmbeddedPlayersInTheRequestedAudio(t *testing.T) {
 	got = panelPlayers(players, startflix.AudioSubtitled, startflix.AudioDubbed)
 	if !reflect.DeepEqual(got, players[2:]) {
 		t.Fatalf("expected only explicitly dubbed players from a subtitled episode list, got %v", got)
+	}
+}
+
+func TestPobreflixVerificationFallsBackToAnotherServer(t *testing.T) {
+	player := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			t.Errorf("unexpected %s to verification page", r.Method)
+		}
+		fmt.Fprint(w, `<form id="rf-gate-form"><input name="rf_gate_ticket" value="sample"></form>`)
+	}))
+	defer player.Close()
+	t.Setenv("GOANIME_POBREFLIX_OPEN_PLAYER_HOSTS", "127.0.0.1")
+	client := pobreflix.NewClientForTest(player.Client(), player.URL, filepath.Join(t.TempDir(), "catalog.json"))
+	const direct = "https://cdn.example/video.mp4"
+	servers := []pobreflix.Server{
+		{URL: player.URL + "/filme/1", Audio: pobreflix.AudioDubbed},
+		{URL: direct, Audio: pobreflix.AudioDubbed},
+	}
+	var statuses []string
+	item := request{reportListing: func(status string) { statuses = append(statuses, status) }}
+	download := func(_ context.Context, media mediaLink) error {
+		if media.url != direct {
+			t.Fatalf("unexpected media URL %q", media.url)
+		}
+		return nil
+	}
+	if !tryPobreflixServers(t.Context(), client, servers, player.URL, pobreflix.AudioDubbed, "", item, download) {
+		t.Fatal("direct server after verification was not tried")
+	}
+	if want := []string{"player", "verification_required", "player"}; !reflect.DeepEqual(statuses, want) {
+		t.Fatalf("statuses %v, want %v", statuses, want)
 	}
 }
 

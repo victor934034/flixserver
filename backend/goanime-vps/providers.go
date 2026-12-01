@@ -312,7 +312,10 @@ func tryPobreflixServers(ctx context.Context, client *pobreflix.Client, servers 
 				download(ctx, mediaLink{url: stream.URL, referer: stream.Referer, height: height}) == nil {
 				return true
 			}
-			if errors.Is(err, pobreflix.ErrNotRedeflixPlayer) {
+			switch {
+			case errors.Is(err, pobreflix.ErrPlayerVerificationRequired):
+				item.listing("verification_required")
+			case errors.Is(err, pobreflix.ErrNotRedeflixPlayer):
 				item.listing("unsupported")
 			}
 		} else if server.Gated() {

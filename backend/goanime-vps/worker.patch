@@ -237,6 +237,29 @@ index 76286b7..0237dcb 100644
  // NewClientForTest points a client at a test server; the corpus cache lives
  // in cachePath (tests pass a t.TempDir() file) so suite runs never fight over
  // the user's cache.
+diff --git a/internal/scraper/providers/pobreflix/redeflix.go b/internal/scraper/providers/pobreflix/redeflix.go
+--- a/internal/scraper/providers/pobreflix/redeflix.go
++++ b/internal/scraper/providers/pobreflix/redeflix.go
+@@ -35,6 +35,9 @@
+ // caller should try the Turnstile path.
+ var ErrNotRedeflixPlayer = errors.New("pobreflix: the player page is not a RedeFlixApi player")
+ 
++// ErrPlayerVerificationRequired means the player returned a verification form.
++var ErrPlayerVerificationRequired = errors.New("pobreflix: player verification required")
++
+ var (
+ 	redeflixTicketRe     = regexp.MustCompile(`var\s+playbackResolveTicket\s*=\s*"([A-Za-z0-9._~-]+)"`)
+ 	redeflixResolveURLRe = regexp.MustCompile(`var\s+playbackResolveUrl\s*=\s*"([^"\s]+)"`)
+@@ -112,6 +115,9 @@
+ 	}
+ 	m := redeflixTicketRe.FindSubmatch(body)
+ 	if m == nil {
++		if bytes.Contains(body, []byte("rf-gate-form")) && bytes.Contains(body, []byte("rf_gate_ticket")) {
++			return Stream{}, ErrPlayerVerificationRequired
++		}
+ 		return Stream{}, ErrNotRedeflixPlayer
+ 	}
+ 	ticket := string(m[1])
 diff --git a/internal/scraper/providers/topcine/client.go b/internal/scraper/providers/topcine/client.go
 index 55423ce..bbc888a 100644
 --- a/internal/scraper/providers/topcine/client.go
