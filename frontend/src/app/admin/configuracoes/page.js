@@ -144,10 +144,38 @@ export default function Configuracoes() {
     api.get('/admin/push-tokens/count')
       .then(r => setPushTokenCount(r.data))
       .catch(() => {});
-    api.get('/admin/hls-cleanup/scan')
+    api.get('/admin/hls-cleanup/scan', { timeout: 300000 })
       .then(r => setHlsCleanScan(r.data))
       .catch(() => {});
+    // se uma limpeza já estava rodando (ou a página foi recarregada), retoma o andamento
+    api.get('/admin/hls-cleanup/status')
+      .then(r => { if (r.data?.running) { setHlsCleanProgress(r.data); watchHlsClean(r.data.jobId); } })
+      .catch(() => {});
+    return () => clearInterval(hlsCleanPollRef.current);
   }, []);
+
+  // Acompanha o job de limpeza do HLS (também retoma um job que já estava rodando)
+  function watchHlsClean(jobId) {
+    clearInterval(hlsCleanPollRef.current);
+    setHlsCleanRunning(true);
+    hlsCleanPollRef.current = setInterval(async () => {
+      try {
+        const s = await api.get(`/admin/hls-cleanup/status?jobId=${jobId}`);
+        setHlsCleanProgress(s.data);
+        if (!s.data.running) {
+          clearInterval(hlsCleanPollRef.current);
+          setHlsCleanRunning(false);
+          setHlsCleanScan(null);
+          api.get('/admin/hls-cleanup/scan', { timeout: 300000 }).then(r => setHlsCleanScan(r.data)).catch(() => {});
+          setHlsCleanMsg(
+            s.data.errors === 0
+              ? `✅ ${s.data.done.toLocaleString()} vídeo(s) limpos (${s.data.converted} convertidos para MP4/MKV, ${s.data.files.toLocaleString()} arquivos apagados).`
+              : `${s.data.done.toLocaleString()} limpos, ${s.data.errors} com erro — nada foi apagado desses. ${s.data.lastError || ''}`
+          );
+        }
+      } catch { /* o servidor pode estar reiniciando: tenta de novo no próximo ciclo */ }
+    }, 3000);
+  }
 
   async function toggle(key, currentValue) {
     const newVal = currentValue === 'true' ? 'false' : 'true';
@@ -752,29 +780,14 @@ export default function Configuracoes() {
                         setHlsCleanProgress(null);
                         clearInterval(hlsCleanPollRef.current);
                         try {
-                          const { data } = await api.post('/admin/hls-cleanup/delete');
+                          const { data } = await api.post('/admin/hls-cleanup/delete', {}, { timeout: 60000 });
                           if (!data.jobId) {
                             setHlsCleanMsg('Nenhum arquivo encontrado.');
                             setHlsCleanRunning(false);
                             return;
                           }
-                          hlsCleanPollRef.current = setInterval(async () => {
-                            try {
-                              const s = await api.get(`/admin/hls-cleanup/status?jobId=${data.jobId}`);
-                              setHlsCleanProgress(s.data);
-                              if (!s.data.running) {
-                                clearInterval(hlsCleanPollRef.current);
-                                setHlsCleanRunning(false);
-                                setHlsCleanScan(null);
-                                api.get('/admin/hls-cleanup/scan').then(r => setHlsCleanScan(r.data)).catch(() => {});
-                                setHlsCleanMsg(
-                                  s.data.errors === 0
-                                    ? `✅ ${s.data.done.toLocaleString()} vídeo(s) limpos (${s.data.converted} convertidos para MP4/MKV, ${s.data.files.toLocaleString()} arquivos apagados).`
-                                    : `${s.data.done.toLocaleString()} limpos, ${s.data.errors} com erro — nada foi apagado desses. ${s.data.lastError || ''}`
-                                );
-                              }
-                            } catch { clearInterval(hlsCleanPollRef.current); setHlsCleanRunning(false); }
-                          }, 2000);
+                          setHlsCleanProgress({ total: 0, done: 0, errors: 0, phase: 'scanning', running: true });
+                          watchHlsClean(data.jobId);
                         } catch (e) {
                           setHlsCleanMsg('Erro: ' + (e.response?.data?.error || e.message));
                           setHlsCleanRunning(false);
@@ -804,17 +817,17 @@ export default function Configuracoes() {
             <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
-                  {hlsCleanProgress.phase === 'converting' ? 'Convertendo para MP4/MKV' : 'Apagando os pedaços'}... {hlsCleanProgress.done.toLocaleString()} / {hlsCleanProgress.total.toLocaleString()} vídeos
+                  {hlsCleanProgress.phase === 'scanning' ? 'Analisando o bucket (pode levar alguns minutos)...' : <>{hlsCleanProgress.phase === 'converting' ? 'Convertendo para MP4/MKV' : 'Apagando os pedaços'}... {hlsCleanProgress.done.toLocaleString()} / {hlsCleanProgress.total.toLocaleString()} vídeos</>}
                   {hlsCleanProgress.errors > 0 && <span style={{ color: '#ff6b6b', marginLeft: 8 }}>({hlsCleanProgress.errors} erros)</span>}
                 </span>
                 <span style={{ color: '#888', fontSize: 12 }}>
-                  {Math.round((hlsCleanProgress.done / hlsCleanProgress.total) * 100)}%
+                  {hlsCleanProgress.total > 0 ? Math.round((hlsCleanProgress.done / hlsCleanProgress.total) * 100) : 0}%
                 </span>
               </div>
               <div style={{ background: '#222', borderRadius: 4, height: 6, overflow: 'hidden' }}>
                 <div style={{
                   height: '100%', borderRadius: 4, background: '#7b1fa2',
-                  width: `${Math.round((hlsCleanProgress.done / hlsCleanProgress.total) * 100)}%`,
+                  width: `${hlsCleanProgress.total > 0 ? Math.round((hlsCleanProgress.done / hlsCleanProgress.total) * 100) : 0}%`,
                   transition: 'width 0.5s ease',
                 }} />
               </div>

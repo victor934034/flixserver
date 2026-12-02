@@ -92,7 +92,12 @@ async function downloadB2File(url, token, destPath, retries = 5) {
   }
 }
 
+// HLS desligado (nenhum player usa e os pedaços dobram o espaço no Backblaze).
+// Só volta com HLS_ENABLED=true no servidor.
+const hlsEnabled = () => String(process.env.HLS_ENABLED || '').toLowerCase() === 'true';
+
 async function generateHLS(origName) {
+  if (!hlsEnabled()) throw new Error('HLS desligado (defina HLS_ENABLED=true para ligar)');
   const crypto = require('crypto');
   const axios  = require('axios');
 
@@ -438,8 +443,8 @@ router.post('/video', upload.single('file'), async (req, res) => {
     const result = await uploadFile(buffer, filename, mimetype);
     res.json({ ...result, remuxed: !!tmpOutput, faststartApplied: isMp4, audioInfo });
 
-    // Gera HLS em background (abre em < 1s em qualquer dispositivo)
-    generateHLS(result.fileName).catch(e => console.warn('[hls-auto]', result.fileName, e.message?.slice(0, 80)));
+    // HLS em segundo plano: desligado por padrão
+    if (hlsEnabled()) generateHLS(result.fileName).catch(e => console.warn('[hls-auto]', result.fileName, e.message?.slice(0, 80)));
   } catch (err) {
     res.status(500).json({ error: err.message });
   } finally {
@@ -578,8 +583,8 @@ router.post('/finish-large', async (req, res) => {
     await finishLargeFile(fileId, sha1Array);
     const cdnUrl = `${process.env.CDN_BASE_URL}/${filename}`;
 
-    // Gera HLS em background (abre em < 1s em qualquer dispositivo)
-    generateHLS(filename).catch(e => console.warn('[hls-auto]', filename, e.message?.slice(0, 80)));
+    // HLS em segundo plano: desligado por padrão
+    if (hlsEnabled()) generateHLS(filename).catch(e => console.warn('[hls-auto]', filename, e.message?.slice(0, 80)));
 
     // Notificação "novo conteúdo" NÃO é enviada aqui — nesse ponto o arquivo só
     // terminou de subir pro B2, ainda não virou filme/série/episódio de verdade

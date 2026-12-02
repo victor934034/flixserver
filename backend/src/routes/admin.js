@@ -847,9 +847,14 @@ const hlsCleanJobs = new Map();
 const human = (bytes) => (bytes >= 1024 ** 3 ? (bytes / 1024 ** 3).toFixed(2) + ' GB' : (bytes / 1024 ** 2).toFixed(1) + ' MB');
 const names = (groups) => groups.slice(0, 20).map(g => g.base);
 
-async function hlsAnalysis() {
+// Listar o bucket inteiro leva dezenas de segundos: a prévia fica guardada por um minuto
+let hlsScanCache = null;
+async function hlsAnalysis(fresh = false) {
+  if (!fresh && hlsScanCache && Date.now() - hlsScanCache.at < 60000) return hlsScanCache.value;
   const { listAllFiles } = require('../services/backblaze');
-  return require('../services/hlsCleanup').analyze(await listAllFiles());
+  const value = require('../services/hlsCleanup').analyze(await listAllFiles());
+  hlsScanCache = { at: Date.now(), value };
+  return value;
 }
 
 // Mostra o que existe, o que já pode ser apagado e o que precisa virar MP4 antes
@@ -871,21 +876,18 @@ router.get('/hls-cleanup/scan', async (req, res) => {
   }
 });
 
-// Em segundo plano, um vídeo por vez: confere o original ou junta em MP4/MKV, e só então apaga
+// Responde NA HORA com o job; a análise do bucket e o resto rodam dentro dele
+// (um vídeo por vez: confere o original ou junta em MP4/MKV, e só então apaga)
 router.post('/hls-cleanup/delete', async (req, res) => {
   try {
     const { takeTurn, downloadFile, assertDiskSpace, retryMediaRequest } = require('../services/mediaWork');
     const done = takeTurn('hls-cleanup');
-    if (!done) return res.status(409).json({ error: 'Outro conserto de vídeo está rodando no servidor. Espere ele terminar.' });
-    let a;
-    try { a = await hlsAnalysis(); } catch (e) { done(); throw e; }
-    const groups = [...a.original, ...a.convert];
-    if (groups.length === 0) { done(); return res.json({ ok: true, jobId: null, total: 0, message: 'Nada para limpar.' }); }
+    if (!done) return res.status(409).json({ error: 'Já existe uma limpeza ou outro conserto de vídeo rodando no servidor. Acompanhe o andamento ou espere terminar.' });
 
     const jobId = `hls_clean_${Date.now()}`;
-    const job = { total: groups.length, done: 0, converted: 0, errors: 0, files: 0, running: true, phase: '', lastFile: '', lastError: '' };
+    const job = { jobId, total: 0, done: 0, converted: 0, errors: 0, files: 0, running: true, phase: 'scanning', lastFile: '', lastError: '' };
     hlsCleanJobs.set(jobId, job);
-    res.json({ ok: true, jobId, total: groups.length });
+    res.json({ ok: true, jobId, total: 0 });
 
     (async () => {
       const bb = require('../services/backblaze');
@@ -897,6 +899,9 @@ router.post('/hls-cleanup/delete', async (req, res) => {
         latest: (name) => bb.getLatestFileVersion(name),
       };
       try {
+        const a = await hlsAnalysis(true);
+        const groups = [...a.original, ...a.convert];
+        job.total = groups.length;
         for (const group of groups) {
           job.lastFile = group.base;
           try {
@@ -919,11 +924,16 @@ router.post('/hls-cleanup/delete', async (req, res) => {
             console.error('[hls-cleanup] erro:', group.base, e.message);
           }
         }
+      } catch (e) {
+        job.errors++;
+        job.lastError = String(e.message).slice(0, 200);
+        console.error('[hls-cleanup] falhou antes de começar:', e.message);
       } finally {
+        hlsScanCache = null;
         job.running = false;
         job.phase = '';
         done();
-        console.log(`[hls-cleanup] concluído: ${job.done} vídeos, ${job.converted} convertidos, ${job.errors} erros`);
+        console.log(`[hls-cleanup] concluído: ${job.done} vídeos, ${job.converted} convertidos, ${job.files} arquivos apagados, ${job.errors} erros`);
       }
     })();
   } catch (e) {
@@ -933,9 +943,9 @@ router.post('/hls-cleanup/delete', async (req, res) => {
 
 // Progresso do job de limpeza HLS
 router.get('/hls-cleanup/status', (req, res) => {
+  // sem jobId: devolve o mais recente (a tela retoma o andamento depois de recarregar)
   const { jobId } = req.query;
-  if (!jobId) return res.status(400).json({ error: 'jobId obrigatório' });
-  const job = hlsCleanJobs.get(jobId);
+  const job = jobId ? hlsCleanJobs.get(jobId) : [...hlsCleanJobs.values()].pop();
   if (!job) return res.status(404).json({ error: 'Job não encontrado.' });
   res.json(job);
 });

@@ -31,6 +31,8 @@ const nextConfig = {
       ],
     }];
   },
+  // O proxy do /api esperava só 30 s: listas longas do admin (bucket inteiro) davam "socket hang up"
+  experimental: { proxyTimeout: 300000 },
   async rewrites() {
     return [
       {

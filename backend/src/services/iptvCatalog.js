@@ -158,7 +158,11 @@ async function categoriesOf(cred, kind) {
   const hit = categoryCache.get(key);
   if (hit && Date.now() - hit.at < 10 * 60000) return hit.categories;
   const categories = await xc(cred, KINDS[kind].categories);
-  if (!Array.isArray(categories)) throw new Error('servidor IPTV não devolveu as categorias');
+  if (!Array.isArray(categories)) {
+    // sem dados da conta no log: só o formato da resposta
+    const shape = categories && typeof categories === 'object' ? `objeto com ${Object.keys(categories).slice(0, 5).join(', ') || 'nada'}` : String(typeof categories);
+    throw new Error(`servidor IPTV não devolveu as categorias (veio ${shape})`);
+  }
   if (categoryCache.size > 500) categoryCache.clear();
   categoryCache.set(key, { at: Date.now(), categories });
   return categories;
