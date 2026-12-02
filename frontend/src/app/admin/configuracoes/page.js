@@ -681,116 +681,25 @@ export default function Configuracoes() {
         </div>
       </section>
 
-      {/* ── HLS (abertura em < 1s) ── */}
+      {/* ── HLS: geração desligada ── */}
       <section style={{ marginBottom: 40 }}>
-        <h3 style={{ color: '#fff', marginBottom: 16 }}>HLS — Abertura instantânea</h3>
+        <h3 style={{ color: '#fff', marginBottom: 16 }}>HLS — desligado</h3>
         <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
-          <p style={{ color: '#fff', fontWeight: 600, margin: '0 0 4px' }}>Gerar HLS para todos os vídeos</p>
-          <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
-            Converte cada vídeo em formato HLS (M3U8 + segmentos .ts). O player começa a reproduzir em{' '}
-            <strong style={{ color: '#fff' }}>&lt; 1 segundo</strong> porque só precisa baixar o primeiro segmento (4s ≈ 500KB).
-            Roda em background — pode demorar horas para bibliotecas grandes.
+          <p style={{ color: '#888', fontSize: 13, margin: 0 }}>
+            O botão <strong style={{ color: '#fff' }}>Gerar HLS para todos</strong> foi desligado: ele criava milhares de arquivos <strong style={{ color: '#fff' }}>.ts</strong> que nenhum
+            player usa e que dobram o espaço no Backblaze. Os vídeos continuam em MP4/MKV e abrem normalmente. Para tirar o que já foi criado, use a limpeza abaixo.
           </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-              <button
-                disabled={hlsRunning}
-                onClick={async () => {
-                  setHlsRunning(true);
-                  setHlsMsg('');
-                  setHlsProgress(null);
-                  clearInterval(hlsPollRef.current);
-                  try {
-                    const r = await api.post('/upload/batch-generate-hls', {}, { timeout: 30000 });
-                    if (!r.data.jobId) {
-                      setHlsMsg(r.data.message || '✓ Nenhum vídeo encontrado.');
-                      setHlsRunning(false);
-                      return;
-                    }
-                    const { jobId } = r.data;
-                    setHlsProgress({ total: r.data.total, done: 0, errors: 0, running: true, lastFile: '' });
-                    hlsPollRef.current = setInterval(async () => {
-                      try {
-                        const s = await api.get(`/upload/batch-status?jobId=${jobId}`);
-                        setHlsProgress(s.data);
-                        if (!s.data.running) {
-                          clearInterval(hlsPollRef.current);
-                          setHlsRunning(false);
-                          setHlsMsg(
-                            s.data.errors === 0
-                              ? `✓ ${s.data.done} vídeo(s) convertido(s) para HLS.`
-                              : `${s.data.done} convertido(s), ${s.data.errors} erro(s)${s.data.lastError ? ': ' + s.data.lastError : ' — veja os logs.'}`
-                          );
-                        }
-                      } catch {
-                        clearInterval(hlsPollRef.current);
-                        setHlsRunning(false);
-                        setHlsMsg('Erro ao verificar progresso.');
-                      }
-                    }, 5000);
-                  } catch (e) {
-                    setHlsMsg('Erro: ' + (e.response?.data?.error || e.message));
-                    setHlsRunning(false);
-                  }
-                }}
-                style={{
-                  padding: '10px 24px', borderRadius: 8,
-                  background: hlsRunning ? '#333' : '#1b5e20',
-                  color: '#fff', border: 'none', fontWeight: 700, fontSize: 14,
-                  cursor: hlsRunning ? 'not-allowed' : 'pointer',
-                }}>
-                {hlsRunning ? 'Gerando HLS...' : '⚡ Gerar HLS para todos'}
-              </button>
-              {hlsMsg && (
-                <span style={{ color: hlsMsg.startsWith('Erro') ? '#ff6b6b' : '#4caf50', fontSize: 13 }}>
-                  {hlsMsg}
-                </span>
-              )}
-            </div>
-
-            {hlsProgress && hlsProgress.running && (
-              <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
-                    {hlsProgress.done} / {hlsProgress.total} vídeos
-                    {hlsProgress.errors > 0 && (
-                      <span style={{ color: '#ff6b6b', marginLeft: 8 }}>({hlsProgress.errors} erros)</span>
-                    )}
-                  </span>
-                  <span style={{ color: '#888', fontSize: 12 }}>
-                    {Math.round((hlsProgress.done / hlsProgress.total) * 100)}%
-                  </span>
-                </div>
-                <div style={{ background: '#222', borderRadius: 4, height: 6, overflow: 'hidden' }}>
-                  <div style={{
-                    height: '100%', borderRadius: 4, background: '#1b5e20',
-                    width: `${Math.round((hlsProgress.done / hlsProgress.total) * 100)}%`,
-                    transition: 'width 0.5s ease',
-                  }} />
-                </div>
-                {hlsProgress.lastFile && (
-                  <p style={{ color: '#555', fontSize: 11, margin: '6px 0 0', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {hlsProgress.lastFile}
-                  </p>
-                )}
-                {hlsProgress.lastError && (
-                  <p style={{ color: '#ff6b6b', fontSize: 11, margin: '4px 0 0', fontFamily: 'monospace', wordBreak: 'break-all' }}>
-                    Último erro: {hlsProgress.lastError}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
         </div>
       </section>
 
       {/* ── LIMPEZA HLS ── */}
       <section style={{ marginBottom: 40 }}>
-        <h3 style={{ color: '#fff', marginBottom: 16 }}>Limpeza de Arquivos HLS</h3>
+        <h3 style={{ color: '#fff', marginBottom: 16 }}>Limpeza dos pedaços de HLS</h3>
         <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
           <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
-            Arquivos <strong style={{ color: '#fff' }}>.ts</strong> e <strong style={{ color: '#fff' }}>.m3u8</strong> do HLS ocupam muito espaço no Backblaze.
-            Se os vídeos já têm faststart, esses arquivos são desnecessários e podem ser deletados.
+            Apaga só os pedaços criados pelo HLS (<strong style={{ color: '#fff' }}>.seg_0000.ts</strong> e <strong style={{ color: '#fff' }}>.m3u8</strong>), <strong style={{ color: '#fff' }}>depois de garantir o vídeo</strong>:
+            se o original ainda está no bucket, só apaga; se não está, junta os pedaços em <strong style={{ color: '#fff' }}>MP4</strong> (ou MKV), confere duração, imagem e áudio,
+            guarda em <code style={{ color: '#aaa' }}>movies/</code> ou <code style={{ color: '#aaa' }}>series/</code> e só então apaga. Vídeos que não podem ser juntados ficam intocados. Arquivos .ts de vídeos de verdade nunca são apagados.
           </p>
 
           {/* Resultado do scan */}
@@ -799,10 +708,23 @@ export default function Configuracoes() {
               ? <span style={{ color: '#666', fontSize: 13 }}>Escaneando bucket...</span>
               : hlsCleanScan.count === 0
                 ? <span style={{ color: '#4caf50', fontSize: 13 }}>✅ Nenhum arquivo HLS encontrado — bucket já está limpo.</span>
-                : <span style={{ color: '#ff9800', fontSize: 13 }}>
-                    ⚠️ <strong style={{ color: '#fff' }}>{hlsCleanScan.count.toLocaleString()}</strong> arquivos HLS encontrados ocupando{' '}
+                : <div style={{ color: '#ff9800', fontSize: 13, lineHeight: 1.7 }}>
+                    ⚠️ <strong style={{ color: '#fff' }}>{hlsCleanScan.count.toLocaleString()}</strong> arquivos de HLS, ocupando{' '}
                     <strong style={{ color: '#E50914' }}>{hlsCleanScan.display}</strong> no Backblaze.
-                  </span>
+                    <div style={{ color: '#aaa' }}>
+                      • <strong style={{ color: '#4caf50' }}>{hlsCleanScan.original?.groups ?? 0}</strong> vídeo(s) com o original no bucket: é só apagar ({hlsCleanScan.original?.display}).
+                    </div>
+                    <div style={{ color: '#aaa' }}>
+                      • <strong style={{ color: '#ff9800' }}>{hlsCleanScan.convert?.groups ?? 0}</strong> vídeo(s) sem original: serão convertidos para MP4/MKV antes ({hlsCleanScan.convert?.display}).
+                      {hlsCleanScan.convert?.names?.length > 0 && <span style={{ color: '#777' }}> {hlsCleanScan.convert.names.join(', ')}</span>}
+                    </div>
+                    {hlsCleanScan.blocked?.groups > 0 && (
+                      <div style={{ color: '#ff6b6b' }}>
+                        • {hlsCleanScan.blocked.groups} vídeo(s) que não dá para juntar (ficam intocados, {hlsCleanScan.blocked.display}):{' '}
+                        <span style={{ color: '#aaa' }}>{hlsCleanScan.blocked.items.map(i => i.name + ' (' + i.reason + ')').join(', ')}</span>
+                      </div>
+                    )}
+                  </div>
             }
           </div>
 
@@ -818,10 +740,10 @@ export default function Configuracoes() {
                 ? <button
                     onClick={() => setHlsCleanConfirm(true)}
                     style={{ padding: '10px 20px', borderRadius: 8, background: '#7b1fa2', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
-                    🗑️ Deletar todos os arquivos HLS
+                    🗑️ Converter (se preciso) e apagar os pedaços
                   </button>
                 : <>
-                    <span style={{ color: '#ff6b6b', fontSize: 13, fontWeight: 600 }}>Tem certeza? Isso não pode ser desfeito.</span>
+                    <span style={{ color: '#ff6b6b', fontSize: 13, fontWeight: 600 }}>Confirma? Os pedaços apagados não voltam; os vídeos ficam garantidos antes.</span>
                     <button
                       onClick={async () => {
                         setHlsCleanConfirm(false);
@@ -843,11 +765,12 @@ export default function Configuracoes() {
                               if (!s.data.running) {
                                 clearInterval(hlsCleanPollRef.current);
                                 setHlsCleanRunning(false);
-                                setHlsCleanScan({ count: 0, display: '0 MB' });
+                                setHlsCleanScan(null);
+                                api.get('/admin/hls-cleanup/scan').then(r => setHlsCleanScan(r.data)).catch(() => {});
                                 setHlsCleanMsg(
                                   s.data.errors === 0
-                                    ? `✅ ${s.data.done.toLocaleString()} arquivo(s) deletados com sucesso!`
-                                    : `${s.data.done.toLocaleString()} deletados, ${s.data.errors} erros.`
+                                    ? `✅ ${s.data.done.toLocaleString()} vídeo(s) limpos (${s.data.converted} convertidos para MP4/MKV, ${s.data.files.toLocaleString()} arquivos apagados).`
+                                    : `${s.data.done.toLocaleString()} limpos, ${s.data.errors} com erro — nada foi apagado desses. ${s.data.lastError || ''}`
                                 );
                               }
                             } catch { clearInterval(hlsCleanPollRef.current); setHlsCleanRunning(false); }
@@ -858,7 +781,7 @@ export default function Configuracoes() {
                         }
                       }}
                       style={{ padding: '10px 20px', borderRadius: 8, background: '#c62828', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
-                      ✅ Sim, deletar tudo
+                      ✅ Sim, converter e apagar
                     </button>
                     <button onClick={() => setHlsCleanConfirm(false)}
                       style={{ padding: '10px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer' }}>
@@ -881,7 +804,7 @@ export default function Configuracoes() {
             <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
-                  Deletando... {hlsCleanProgress.done.toLocaleString()} / {hlsCleanProgress.total.toLocaleString()}
+                  {hlsCleanProgress.phase === 'converting' ? 'Convertendo para MP4/MKV' : 'Apagando os pedaços'}... {hlsCleanProgress.done.toLocaleString()} / {hlsCleanProgress.total.toLocaleString()} vídeos
                   {hlsCleanProgress.errors > 0 && <span style={{ color: '#ff6b6b', marginLeft: 8 }}>({hlsCleanProgress.errors} erros)</span>}
                 </span>
                 <span style={{ color: '#888', fontSize: 12 }}>
@@ -907,11 +830,12 @@ export default function Configuracoes() {
 
       {/* ── REORGANIZAR SÉRIES EM PASTAS ── */}
       <section style={{ marginBottom: 40 }}>
-        <h3 style={{ color: '#fff', marginBottom: 16 }}>Organizar Séries em Pastas</h3>
+        <h3 style={{ color: '#fff', marginBottom: 16 }}>Organizar Séries e Filmes em Pastas</h3>
         <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
           <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
-            Move arquivos de episódios que estão na raiz do Backblaze para a estrutura de pastas{' '}
-            <code style={{ background: '#111', padding: '1px 5px', borderRadius: 4, color: '#aaa' }}>series/NomeSerie/TemporadaNN/arquivo.mp4</code>.
+            Move para pastas os vídeos que estão soltos na raiz do Backblaze: episódios para{' '}
+            <code style={{ background: '#111', padding: '1px 5px', borderRadius: 4, color: '#aaa' }}>series/NomeSerie/TemporadaNN/arquivo.mp4</code>{' '}
+            e filmes (só os que o catálogo confirma como filme) para <code style={{ background: '#111', padding: '1px 5px', borderRadius: 4, color: '#aaa' }}>movies/arquivo.mp4</code>.
             Usa cópia server-side do B2 (sem consumir banda) e atualiza as URLs no banco automaticamente.
           </p>
 
@@ -939,9 +863,9 @@ export default function Configuracoes() {
             <>
               <div style={{ marginBottom: 12, padding: '12px 16px', borderRadius: 8, background: '#111', border: '1px solid #333' }}>
                 {reorgScan.total === 0
-                  ? <span style={{ color: '#4caf50', fontSize: 13 }}>✅ Todos os episódios já estão organizados em pastas.</span>
+                  ? <span style={{ color: '#4caf50', fontSize: 13 }}>✅ Todos os vídeos já estão organizados em pastas.</span>
                   : <span style={{ color: '#ff9800', fontSize: 13 }}>
-                      ⚠️ <strong style={{ color: '#fff' }}>{reorgScan.total}</strong> arquivo(s) de série para mover para pastas.
+                      ⚠️ <strong style={{ color: '#fff' }}>{reorgScan.total}</strong> arquivo(s) para mover: {reorgScan.series ?? 0} de série e {reorgScan.movies ?? 0} de filme.
                     </span>
                 }
               </div>

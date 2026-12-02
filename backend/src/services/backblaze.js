@@ -108,6 +108,23 @@ async function listHlsFiles() {
   return allFiles;
 }
 
+// Todos os arquivos do bucket, de qualquer tipo
+async function listAllFiles() {
+  const auth = await authorize();
+  const all = [];
+  let nextFileName = null;
+  do {
+    const body = { bucketId: process.env.BACKBLAZE_BUCKET_ID, maxFileCount: 1000 };
+    if (nextFileName) body.startFileName = nextFileName;
+    const { data } = await retryMediaRequest(() => axios.post(
+      `${auth.apiUrl}/b2api/v2/b2_list_file_names`, body,
+      { headers: { Authorization: auth.authorizationToken }, timeout: B2_API_TIMEOUT }));
+    all.push(...data.files);
+    nextFileName = data.nextFileName;
+  } while (nextFileName);
+  return all;
+}
+
 const VIDEO_EXTENSIONS = /\.(mp4|mkv|avi|mov|m4v|webm|ts|wmv)$/i;
 
 async function listFiles(prefix = '', limit = 1000) {
@@ -447,4 +464,4 @@ async function getDirectDownloadInfo(filename) {
 
 const fs = require('fs');
 
-module.exports = { authorize, getUploadUrl, uploadFile, uploadFileFromPath, deleteFile, cancelLargeFile, listFiles, listHlsFiles, setupCors, startLargeFile, getUploadPartUrl, listParts, finishLargeFile, getDirectDownloadInfo, sanitizeFilename, copyFile, listOldVersions, getLatestFileVersion };
+module.exports = { listAllFiles, authorize, getUploadUrl, uploadFile, uploadFileFromPath, deleteFile, cancelLargeFile, listFiles, listHlsFiles, setupCors, startLargeFile, getUploadPartUrl, listParts, finishLargeFile, getDirectDownloadInfo, sanitizeFilename, copyFile, listOldVersions, getLatestFileVersion };

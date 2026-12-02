@@ -840,61 +840,91 @@ router.post('/notify', async (req, res) => {
   }
 });
 
-// ── Limpeza de arquivos HLS (.ts + .m3u8) do Backblaze ───────────────────────
+// ── Limpeza dos pedaços de HLS (.seg_0000.ts + .m3u8) do Backblaze ───────────
+// Só apaga depois que o vídeo está garantido em MP4/MKV (ver services/hlsCleanup.js).
 
 const hlsCleanJobs = new Map();
+const human = (bytes) => (bytes >= 1024 ** 3 ? (bytes / 1024 ** 3).toFixed(2) + ' GB' : (bytes / 1024 ** 2).toFixed(1) + ' MB');
+const names = (groups) => groups.slice(0, 20).map(g => g.base);
 
-// Escaneia o bucket e retorna a contagem + tamanho total dos arquivos HLS
+async function hlsAnalysis() {
+  const { listAllFiles } = require('../services/backblaze');
+  return require('../services/hlsCleanup').analyze(await listAllFiles());
+}
+
+// Mostra o que existe, o que já pode ser apagado e o que precisa virar MP4 antes
 router.get('/hls-cleanup/scan', async (req, res) => {
   try {
-    const { listHlsFiles } = require('../services/backblaze');
-    const files = await listHlsFiles();
-    const totalBytes = files.reduce((s, f) => s + (f.contentLength || 0), 0);
-    const totalMB = (totalBytes / 1024 / 1024).toFixed(1);
-    const totalGB = (totalBytes / 1024 / 1024 / 1024).toFixed(2);
+    const a = await hlsAnalysis();
+    const stat = (groups) => ({ groups: groups.length, files: groups.reduce((n, g) => n + g.files.length, 0), bytes: groups.reduce((n, g) => n + g.bytes, 0) });
+    const original = stat(a.original), convert = stat(a.convert), blocked = stat(a.blocked);
+    const handled = original.files + convert.files;
+    const bytes = original.bytes + convert.bytes;
     res.json({
-      count: files.length,
-      totalBytes,
-      totalMB: Number(totalMB),
-      totalGB: Number(totalGB),
-      display: totalBytes >= 1024 * 1024 * 1024 ? `${totalGB} GB` : `${totalMB} MB`,
+      count: handled, totalBytes: bytes, display: human(bytes), groups: a.original.length + a.convert.length,
+      original: { ...original, display: human(original.bytes), names: names(a.original) },
+      convert: { ...convert, display: human(convert.bytes), names: names(a.convert) },
+      blocked: { ...blocked, display: human(blocked.bytes), items: a.blocked.slice(0, 20).map(g => ({ name: g.base, reason: g.reason })) },
     });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
 });
 
-// Inicia a deleção em background e retorna um jobId para polling
+// Em segundo plano, um vídeo por vez: confere o original ou junta em MP4/MKV, e só então apaga
 router.post('/hls-cleanup/delete', async (req, res) => {
   try {
-    const { listHlsFiles, deleteFile } = require('../services/backblaze');
-    const files = await listHlsFiles();
-    if (files.length === 0) return res.json({ ok: true, jobId: null, total: 0, message: 'Nenhum arquivo HLS encontrado.' });
+    const { takeTurn, downloadFile, assertDiskSpace, retryMediaRequest } = require('../services/mediaWork');
+    const done = takeTurn('hls-cleanup');
+    if (!done) return res.status(409).json({ error: 'Outro conserto de vídeo está rodando no servidor. Espere ele terminar.' });
+    let a;
+    try { a = await hlsAnalysis(); } catch (e) { done(); throw e; }
+    const groups = [...a.original, ...a.convert];
+    if (groups.length === 0) { done(); return res.json({ ok: true, jobId: null, total: 0, message: 'Nada para limpar.' }); }
 
     const jobId = `hls_clean_${Date.now()}`;
-    hlsCleanJobs.set(jobId, { total: files.length, done: 0, errors: 0, running: true, lastFile: '', lastError: '' });
-    res.json({ ok: true, jobId, total: files.length });
+    const job = { total: groups.length, done: 0, converted: 0, errors: 0, files: 0, running: true, phase: '', lastFile: '', lastError: '' };
+    hlsCleanJobs.set(jobId, job);
+    res.json({ ok: true, jobId, total: groups.length });
 
-    // Deleta em background com concorrência de 10
     (async () => {
-      const job = hlsCleanJobs.get(jobId);
-      const CONCURRENCY = 10;
-      for (let i = 0; i < files.length; i += CONCURRENCY) {
-        const batch = files.slice(i, i + CONCURRENCY);
-        await Promise.allSettled(batch.map(async f => {
+      const bb = require('../services/backblaze');
+      const { convertGroup } = require('../services/hlsCleanup');
+      const deps = {
+        ffmpeg: ffmpegPath, ffprobe: ffprobePath, tmpRoot: os.tmpdir(),
+        download: async (fileName, dest) => downloadFile((await bb.getDirectDownloadInfo(fileName)).url, dest),
+        upload: (file, name, mime) => bb.uploadFileFromPath(file, name, mime),
+        latest: (name) => bb.getLatestFileVersion(name),
+      };
+      try {
+        for (const group of groups) {
+          job.lastFile = group.base;
           try {
-            await deleteFile(f.fileId, f.fileName);
+            if (!group.original) {
+              job.phase = 'converting';
+              assertDiskSpace(group.bytes * 2.2);
+              const made = await convertGroup(group, deps);
+              job.converted++;
+              console.log(`[hls-cleanup] ${group.base} → ${made.name}`);
+            }
+            job.phase = 'deleting';
+            for (let i = 0; i < group.files.length; i += 5) {
+              await Promise.all(group.files.slice(i, i + 5).map(f => retryMediaRequest(() => bb.deleteFile(f.fileId, f.fileName))));
+              job.files += Math.min(5, group.files.length - i);
+            }
             job.done++;
-            job.lastFile = f.fileName;
           } catch (e) {
             job.errors++;
-            job.lastError = `${f.fileName}: ${e.message?.slice(0, 80)}`;
-            console.error('[hls-cleanup] erro ao deletar', f.fileName, e.message);
+            job.lastError = `${group.base}: ${String(e.message).slice(0, 160)}`;
+            console.error('[hls-cleanup] erro:', group.base, e.message);
           }
-        }));
+        }
+      } finally {
+        job.running = false;
+        job.phase = '';
+        done();
+        console.log(`[hls-cleanup] concluído: ${job.done} vídeos, ${job.converted} convertidos, ${job.errors} erros`);
       }
-      job.running = false;
-      console.log(`[hls-cleanup] concluído: ${job.done} deletados, ${job.errors} erros`);
     })();
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -912,33 +942,38 @@ router.get('/hls-cleanup/status', (req, res) => {
 
 // ── Reorganização de arquivos de séries em pastas no Backblaze ───────────────
 
-// Detecta se um arquivo é episódio de série e retorna o novo path organizado
-// Retorna null se for filme ou já estiver organizado
-function detectSeriesNewPath(fileName) {
-  if (fileName.startsWith('series/')) return null; // já organizado
-  const slash = fileName.lastIndexOf('/');
-  const base = slash >= 0 ? fileName.slice(slash + 1) : fileName;
-  const match = base.match(/^(.+?)[.\s_-]+(?:[SsTt](\d{1,2})[Ee]|(\d{1,2})x)\d{1,2}/i);
-  if (!match) return null;
-  const raw = match[1];
-  const season = parseInt(match[2] || match[3], 10);
-  if (isNaN(season)) return null;
-  const name = raw.replace(/[._]/g, ' ')
-    .replace(/\b(1080p|720p|4k|2160p|bluray|webrip|bdrip|hdrip|hdtv|x264|x265|hevc|aac|br)\b/gi, '')
-    .trim();
-  if (!name) return null;
-  const folderName = name.replace(/\s+/g, '.').replace(/[^a-zA-Z0-9.\-_]/g, '').replace(/\.+/g, '.').replace(/^\.+|\.+$/g, '');
-  if (!folderName) return null;
-  const { sanitizeFilename } = require('../services/backblaze');
-  const seasonFolder = `Temporada${String(season).padStart(2, '0')}`;
-  return `series/${folderName}/Temporada${String(season).padStart(2, '0')}/${sanitizeFilename(base)}`;
+// Episódio na raiz → series/Nome/TemporadaNN/ (a regra mora em services/mediaPaths.js)
+const { seriesPathFor: detectSeriesNewPath } = require('../services/mediaPaths');
+
+// Endereços de vídeo que o banco usa em FILMES e em EPISÓDIOS (nos dois formatos de endereço)
+async function catalogMediaUrls() {
+  const urls = { movies: new Set(), episodes: new Set() };
+  const [m, e] = await Promise.all([
+    fetchAll(() => supabase.from('movies').select('file_dubbing, file_subtitled, file_cinema, file_4k, file_color, file_bw').order('id')),
+    fetchAll(() => supabase.from('episodes').select('file_dubbing, file_subtitled, file_cinema, file_color, file_bw').order('id')),
+  ]);
+  if (m.error || e.error) throw new Error((m.error || e.error).message);
+  for (const row of m.data || []) Object.values(row).filter(Boolean).forEach(u => urls.movies.add(u));
+  for (const row of e.data || []) Object.values(row).filter(Boolean).forEach(u => urls.episodes.add(u));
+  return urls;
 }
 
-function buildCandidates(b2Files, CDN) {
+// Episódio solto → series/…; filme solto (o banco confirma que é filme) → movies/…
+function buildCandidates(b2Files, CDN, catalog = null) {
   const candidates = [];
+  const taken = new Set(b2Files.map(f => f.fileName));
+  const { organizedPath } = require('../services/mediaPaths');
+  const urlsOf = (name) => [
+    `${CDN}/${name.split('/').map(encodeURIComponent).join('/')}`, `${CDN}/${name}`,
+  ];
   for (const f of b2Files) {
-    const newPath = detectSeriesNewPath(f.fileName);
-    if (!newPath) continue;
+    let newPath = detectSeriesNewPath(f.fileName);
+    if (!newPath && catalog && !f.fileName.includes('/')) {
+      const own = urlsOf(f.fileName);
+      const isMovie = own.some(u => catalog.movies.has(u)) && !own.some(u => catalog.episodes.has(u));
+      newPath = isMovie ? organizedPath(f.fileName) : null;
+    }
+    if (!newPath || newPath === f.fileName || taken.has(newPath)) continue;
     candidates.push({
       fileId: f.fileId,
       oldFileName: f.fileName,
@@ -963,9 +998,11 @@ router.get('/reorganize/scan', async (req, res) => {
   try {
     const { listFiles } = require('../services/backblaze');
     const b2Files = await listFiles('', 100000);
-    const candidates = buildCandidates(b2Files, process.env.CDN_BASE_URL);
+    const candidates = buildCandidates(b2Files, process.env.CDN_BASE_URL, await catalogMediaUrls());
     res.json({
       total: candidates.length,
+      series: candidates.filter(c => c.newFileName.startsWith('series/')).length,
+      movies: candidates.filter(c => c.newFileName.startsWith('movies/')).length,
       preview: candidates.slice(0, 50).map(c => ({ old: c.oldFileName, new: c.newFileName, size: c.size })),
       hasMore: candidates.length > 50,
     });
@@ -985,7 +1022,7 @@ router.post('/reorganize/start', async (req, res) => {
     const CDN = process.env.CDN_BASE_URL;
 
     const b2Files = await listFiles('', 100000);
-    const candidates = buildCandidates(b2Files, CDN);
+    const candidates = buildCandidates(b2Files, CDN, await catalogMediaUrls());
 
     if (candidates.length === 0) {
       return res.json({ ok: true, jobId: null, total: 0, message: 'Nenhum arquivo para reorganizar.' });

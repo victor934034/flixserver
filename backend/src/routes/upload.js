@@ -1266,7 +1266,10 @@ router.get('/batch-status', (req, res) => {
 });
 
 // Gera HLS para um único vídeo
+// Desligado: os pedaços nunca foram usados pelo app e dobram o espaço no Backblaze
+const HLS_OFF = { error: 'A geração de HLS foi desligada: nenhum player usa esses arquivos e eles dobram o espaço no Backblaze.' };
 router.post('/generate-hls', async (req, res) => {
+  return res.status(410).json(HLS_OFF);
   const { cdnUrl } = req.body;
   if (!cdnUrl) return res.status(400).json({ error: 'cdnUrl obrigatório' });
   try {
@@ -1280,6 +1283,7 @@ router.post('/generate-hls', async (req, res) => {
 
 // Gera HLS em batch para todos os vídeos do banco
 router.post('/batch-generate-hls', async (_req, res) => {
+  return res.status(410).json(HLS_OFF);
   const { supabase }    = require('../services/supabase');
   const MOVIE_FIELDS   = ['file_dubbing', 'file_subtitled', 'file_cinema', 'file_4k'];
   const EPISODE_FIELDS = ['file_dubbing', 'file_subtitled', 'file_cinema'];
