@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { supabase } = require('../services/supabase');
 const { authMiddleware } = require('../middleware/auth');
 const { referralConfig, ensureCode } = require('../services/referrals');
+const { iptvReferralConfig } = require('../services/iptvReferrals');
 
 // Só conta nova pode informar um código (senão dois clientes antigos se
 // "indicariam" um ao outro na hora de renovar).
@@ -27,19 +28,22 @@ async function canApply(userId) {
 // GET /api/referrals/me — { enabled:false } enquanto o recurso estiver desligado
 router.get('/me', async (req, res) => {
   try {
-    const cfg = await referralConfig(supabase);
+    const [base0, iptvCfg] = await Promise.all([referralConfig(supabase), iptvReferralConfig(supabase)]);
+    const cfg = { ...base0, enabled: base0.enabled || iptvCfg.enabled };
     if (!cfg.enabled) return res.json({ enabled: false });
 
-    const [code, { data: mine, error }, apply] = await Promise.all([
+    const [code, { data: mine, error }, apply, { data: prizes }] = await Promise.all([
       ensureCode(supabase, req.user.id),
-      supabase.from('referrals').select('rewarded_at, reward_days').eq('referrer_id', req.user.id),
+      supabase.from('referrals').select('rewarded_at, reward_days, iptv_paid_at').eq('referrer_id', req.user.id),
       canApply(req.user.id),
+      supabase.from('iptv_referral_rewards').select('months, status').eq('referrer_id', req.user.id),
     ]);
     if (error) throw error;
     const rewarded = (mine || []).filter(r => r.rewarded_at);
     const base = (process.env.FRONTEND_URL || '').replace(/\/$/, '');
     res.json({
       enabled: true,
+      app_enabled: base0.enabled,
       days: cfg.days,
       code,
       link: base && code ? `${base}/indicar?codigo=${code}` : null,
@@ -47,6 +51,14 @@ router.get('/me', async (req, res) => {
       rewarded: rewarded.length,
       days_earned: rewarded.reduce((sum, r) => sum + (r.reward_days || 0), 0),
       can_apply: apply.ok,
+      iptv: {
+        enabled: iptvCfg.enabled,
+        needed: iptvCfg.needed,
+        months: iptvCfg.months,
+        paid: (mine || []).filter(r => r.iptv_paid_at).length,
+        free_months: (prizes || []).reduce((sum, p) => sum + (p.months || 0), 0),
+        pending_months: (prizes || []).filter(p => p.status === 'pending').reduce((sum, p) => sum + (p.months || 0), 0),
+      },
     });
   } catch (e) {
     console.error('[indicação] me:', e.message);
@@ -57,7 +69,8 @@ router.get('/me', async (req, res) => {
 // POST /api/referrals/apply { code } — o amigo informa quem indicou
 router.post('/apply', async (req, res) => {
   try {
-    const cfg = await referralConfig(supabase);
+    const [base0, iptvCfg] = await Promise.all([referralConfig(supabase), iptvReferralConfig(supabase)]);
+    const cfg = { ...base0, enabled: base0.enabled || iptvCfg.enabled };
     if (!cfg.enabled) return res.status(400).json({ error: 'Indicação indisponível no momento.' });
 
     const code = String(req.body?.code || '').trim().toUpperCase();

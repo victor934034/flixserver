@@ -114,4 +114,4 @@ async function onIptvPaid(orderRow, info) {
   }
 }
 
-module.exports = { onIptvPaid, provisionOrder, activateOrder, matchPackage };
+module.exports = { onIptvPaid, provisionOrder, activateOrder, matchPackage, resolvePackage };

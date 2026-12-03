@@ -168,7 +168,7 @@ function PerfilScreen() {
               <MenuItem
                 icon="gift-outline"
                 label="Indique um amigo"
-                desc="Ganhe dias grátis quando ele assinar"
+                desc="3 amigos no IPTV = 1 mês grátis"
                 onPress={() => router.push('/indicar')}
               />
               <View style={styles.divider} />

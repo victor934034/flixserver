@@ -102,7 +102,9 @@ export default function SubscriptionPage() {
               <button role="tab" aria-selected={tab === 1} className={tab === 1 ? styles.segOn : ''} onClick={() => { setTab(1); setSelected(null); }}>IPTV ao vivo</button>
             </div>
 
+            {tab === 1 && <p className={styles.bundle}>📺 Com o IPTV você tem mais de 60 mil filmes, séries e canais ao vivo.</p>}
             {tab === 1 && <p className={styles.bundle}>🎁 Inclui a assinatura do app (filmes e séries) pelo mesmo período, sem pagar a mais.</p>}
+            {tab === 1 && <p className={styles.bundle}>👥 Convide 3 amigos que assinem o IPTV e ganhe 1 mês grátis. <a href="/indicar">Pegar meu código</a></p>}
 
             {list.length === 0 ? <p className={styles.disabled}>Nenhum plano nesta categoria no momento.</p> : (
               <>

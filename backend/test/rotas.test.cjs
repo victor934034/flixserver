@@ -127,7 +127,7 @@ const U = i => `00000000-0000-0000-0000-00000000000${i}`;
   console.log('ok aviso dentro do app: só os pedidos do próprio usuário');
 
   // Indique um amigo
-  db.system_settings = [{ key: 'referral_enabled', value: 'false' }, { key: 'referral_days', value: '7' }];
+  db.system_settings = [{ key: 'referral_enabled', value: 'false' }, { key: 'referral_days', value: '7' }, { key: 'iptv_referral_enabled', value: 'false' }];
   assert.deepEqual((await call('GET', '/referrals/me', U(1))).body, { enabled: false });
   db.system_settings[0].value = 'true';
   db.users = [

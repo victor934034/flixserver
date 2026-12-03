@@ -15,6 +15,7 @@ const BENEFITS = [
   ['play-forward-outline', 'Continuar assistindo: volta de onde você parou, igual ao resto do app'],
   ['chatbubble-ellipses-outline', 'Legendas em português buscadas automaticamente'],
   ['phone-portrait-outline', 'Celular, TV e computador com a mesma conta'],
+  ['gift-outline', 'Convide 3 amigos que assinem o IPTV e ganhe 1 mês grátis'],
 ];
 
 export default function IptvNotice() {

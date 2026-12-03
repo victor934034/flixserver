@@ -36,7 +36,7 @@ export default function IndicarPage() {
       await api.post('/referrals/apply', { code });
       try { localStorage.removeItem(CODE_KEY); } catch {}
       setInfo(i => ({ ...i, can_apply: false }));
-      setMsg({ ok: true, text: 'Código aplicado! Quando você assinar, quem te indicou ganha os dias grátis.' });
+      setMsg({ ok: true, text: 'Código aplicado! Quando você assinar, quem te indicou ganha o prêmio.' });
     } catch (err) {
       setMsg({ ok: false, text: err.response?.data?.error || 'Não foi possível usar o código.' });
     } finally {
@@ -64,7 +64,19 @@ export default function IndicarPage() {
           {info && !info.enabled && <p>As indicações ainda não estão disponíveis.</p>}
           {info?.enabled && (
             <>
-              <p>Quando um amigo que usou seu código fizer a primeira assinatura, você ganha <b>{info.days} dias grátis</b>.</p>
+              {info.iptv?.enabled && (
+                <div className={s.counters} style={{ display: 'block', textAlign: 'left', marginBottom: 12 }}>
+                  <h2 style={{ margin: '0 0 6px' }}>📺 IPTV grátis</h2>
+                  <p>
+                    Convide <b>{info.iptv.needed} amigos</b> que assinem o IPTV e ganhe <b>{info.iptv.months} {info.iptv.months > 1 ? 'meses' : 'mês'} grátis</b>.
+                    Vale de novo a cada {info.iptv.needed} amigos! Com o IPTV são <b>mais de 60 mil conteúdos</b>.
+                  </p>
+                  <p><b>{info.iptv.paid % info.iptv.needed} de {info.iptv.needed}</b> amigos assinaram
+                    {info.iptv.free_months > 0 ? ` · ${info.iptv.free_months} ${info.iptv.free_months > 1 ? 'meses ganhos' : 'mês ganho'}` : ''}</p>
+                  {info.iptv.pending_months > 0 && <p>Seu mês grátis está sendo liberado pela nossa equipe. Se demorar, fale com o suporte.</p>}
+                </div>
+              )}
+              {info.app_enabled && <p>Quando um amigo que usou seu código fizer a primeira assinatura, você ganha <b>{info.days} dias grátis</b>.</p>}
               <div className={s.code}>{info.code}</div>
               <button type="button" className={d.primary} onClick={share}>{copied ? 'Convite copiado!' : 'Compartilhar convite'}</button>
               <div className={s.counters}>

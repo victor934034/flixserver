@@ -5,7 +5,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "test": "node test/rotas.test.cjs && node --test test/downloadPublish.test.cjs test/hlsCleanup.test.cjs test/hlsCleanupRoute.test.cjs test/goAnimeVpsQueue.test.cjs test/subtitleAuto.test.cjs test/iptvHistory.test.cjs",
+    "test": "node test/rotas.test.cjs && node --test test/downloadPublish.test.cjs test/hlsCleanup.test.cjs test/hlsCleanupRoute.test.cjs test/goAnimeVpsQueue.test.cjs test/subtitleAuto.test.cjs test/iptvHistory.test.cjs test/iptvReferrals.test.cjs",
     "dev": "nodemon src/index.js",
     "bot": "node tmdb-bot.js",
     "seed:plans": "node scripts/seed-plans.js"

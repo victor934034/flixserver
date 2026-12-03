@@ -10,6 +10,9 @@ export const CHANGELOG = [
       'Séries incompletas agora são completadas com os episódios do IPTV, no mesmo lugar e do mesmo jeito.',
       'O que você assiste do IPTV entra no Continuar assistindo e volta de onde parou.',
       'Legendas em português buscadas automaticamente, inclusive para o que vem do IPTV.',
+      'Com o IPTV você tem mais de 60 mil filmes, séries e canais ao vivo.',
+      'Indique 3 amigos que assinem o IPTV e ganhe 1 mês grátis (Perfil → Indique um amigo).',
+      'Vídeos em formato que o aparelho não toca (HEVC 10 bits) agora são convertidos sozinhos.',
     ],
   },
   {

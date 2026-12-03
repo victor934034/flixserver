@@ -219,6 +219,13 @@ async function fulfill(row) {
       await rewardReferrer(supabase, row.user_id, getPlansConfig);
     } catch (e) { console.error('[payments] indicação:', e.message); }
   }
+  // IPTV: a cada 3 amigos que assinam, quem indicou ganha 1 mês de IPTV grátis
+  if (row.kind === 'iptv') {
+    try {
+      const { rewardIptvReferrer } = require('../services/iptvReferrals');
+      await rewardIptvReferrer(supabase, row.user_id, { sigma: require('../services/sigma'), resolvePackage: require('../services/iptvProvision').resolvePackage });
+    } catch (e) { console.error('[payments] indicação IPTV:', e.message); }
+  }
   return true;
 }
 

@@ -32,9 +32,10 @@ export default function IptvPlanosPage() {
         <div className={styles.glow} />
         <span style={{ position: 'relative', background: 'rgba(229,9,20,.16)', color: '#F87171', fontWeight: 900, fontSize: 12, letterSpacing: 1, padding: '6px 14px', borderRadius: 999, marginBottom: 14 }}>● IPTV AO VIVO</span>
         <h1 className={styles.hero}>TV ao vivo no FlixHome</h1>
-        <ul className={styles.perks}>{['Canais ao vivo 24h', 'Filmes e séries do servidor', 'Até 2 telas ao mesmo tempo'].map(t => <li key={t}><i>✓</i>{t}</li>)}</ul>
+        <ul className={styles.perks}>{['Canais ao vivo 24h', 'Mais de 60 mil filmes, séries e canais', 'Até 2 telas ao mesmo tempo'].map(t => <li key={t}><i>✓</i>{t}</li>)}</ul>
 
         <p className={styles.bundle} style={{ margin: '0 0 24px' }}>🎁 Inclui a assinatura do app (filmes e séries) pelo mesmo período, sem pagar a mais.</p>
+        <p className={styles.bundle} style={{ margin: '0 0 24px' }}>👥 Convide 3 amigos que assinem o IPTV e ganhe 1 mês grátis. <a href="/indicar">Pegar meu código</a></p>
 
         {loading ? <p className={styles.disabled}>Carregando…</p> : plans.length === 0 ? (
           <p className={styles.disabled}>Nenhum plano disponível no momento.</p>

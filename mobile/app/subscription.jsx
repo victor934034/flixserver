@@ -237,6 +237,18 @@ export default function SubscriptionScreen() {
                 <Text style={styles.bundleTxt}>Inclui a assinatura do app (filmes e séries) pelo mesmo período, sem pagar a mais.</Text>
               </View>
             )}
+            {tab === 1 && (
+              <View style={[styles.bundle, { marginTop: 0, marginBottom: 14 }]}>
+                <Ionicons name="film-outline" size={20} color="#4ADE80" />
+                <Text style={styles.bundleTxt}>Com o IPTV você tem mais de 60 mil filmes, séries e canais ao vivo.</Text>
+              </View>
+            )}
+            {tab === 1 && (
+              <View style={[styles.bundle, { marginTop: 0, marginBottom: 14 }]}>
+                <Ionicons name="people-outline" size={20} color="#4ADE80" />
+                <Text style={styles.bundleTxt}>Convide 3 amigos que assinem o IPTV e ganhe 1 mês grátis (Perfil → Indique um amigo).</Text>
+              </View>
+            )}
             <PlanPicker key={tab} plans={plans} selected={selected} onSelect={(p) => p && setSelected(p.id)} subtitleOf={subtitleOf} />
           </View>
         )}

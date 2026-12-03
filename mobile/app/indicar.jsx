@@ -28,7 +28,7 @@ export default function IndicarScreen() {
     try {
       await api.post('/referrals/apply', { code });
       setInfo(i => ({ ...i, can_apply: false }));
-      setMsg({ ok: true, text: 'Código aplicado! Quando você assinar, quem te indicou ganha os dias grátis.' });
+      setMsg({ ok: true, text: 'Código aplicado! Quando você assinar, quem te indicou ganha o prêmio.' });
     } catch (e) {
       setMsg({ ok: false, text: e.response?.data?.error || 'Não foi possível usar o código.' });
     }
@@ -47,7 +47,30 @@ export default function IndicarScreen() {
         {info && !info.enabled && <Text style={s.text}>As indicações ainda não estão disponíveis.</Text>}
         {info?.enabled && (
           <>
-            <Text style={s.text}>Quando um amigo que usou seu código fizer a primeira assinatura, você ganha {info.days} dias grátis.</Text>
+            {info.iptv?.enabled && (
+              <View style={s.iptv}>
+                <Text style={s.iptvTitle}>📺 IPTV grátis</Text>
+                <Text style={s.text}>
+                  Convide {info.iptv.needed} amigos que assinem o IPTV e ganhe {info.iptv.months} {info.iptv.months > 1 ? 'meses' : 'mês'} grátis.
+                  Vale de novo a cada {info.iptv.needed} amigos! Com o IPTV são mais de 60 mil conteúdos.
+                </Text>
+                <View style={s.dots}>
+                  {Array.from({ length: info.iptv.needed }).map((_, i) => (
+                    <View key={i} style={[s.dot, i < info.iptv.paid % info.iptv.needed && s.dotOn]} />
+                  ))}
+                </View>
+                <Text style={s.iptvCount}>
+                  {info.iptv.paid % info.iptv.needed} de {info.iptv.needed} amigos assinaram
+                  {info.iptv.free_months > 0 ? ` · ${info.iptv.free_months} ${info.iptv.free_months > 1 ? 'meses ganhos' : 'mês ganho'}` : ''}
+                </Text>
+                {info.iptv.pending_months > 0 && (
+                  <Text style={s.text}>Seu mês grátis está sendo liberado pela nossa equipe. Se demorar, fale com o suporte.</Text>
+                )}
+              </View>
+            )}
+            {info.app_enabled && (
+              <Text style={s.text}>Quando um amigo que usou seu código fizer a primeira assinatura, você ganha {info.days} dias grátis.</Text>
+            )}
             <Text style={s.code} selectable>{info.code}</Text>
             <TouchableOpacity style={s.primary} onPress={share}>
               <Text style={s.primaryTxt}>Compartilhar convite</Text>
@@ -96,5 +119,11 @@ const s = StyleSheet.create({
   counterTxt: { color: '#8a8a8a', fontSize: 11, marginTop: 3, textAlign: 'center' },
   box: { marginTop: 24, gap: 12 },
   input: { backgroundColor: '#111', borderWidth: 1, borderColor: '#333', borderRadius: 12, color: '#fff', fontSize: 22, letterSpacing: 6, textAlign: 'center', paddingVertical: 12 },
+  iptv: { backgroundColor: '#141414', borderRadius: 12, padding: 14, gap: 10, marginBottom: 14, borderWidth: 1, borderColor: '#2a2a2a' },
+  iptvTitle: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  iptvCount: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  dots: { flexDirection: 'row', gap: 8 },
+  dot: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#2a2a2a' },
+  dotOn: { backgroundColor: '#E50914' },
   msg: { fontSize: 13, textAlign: 'center', marginTop: 14 },
 });
