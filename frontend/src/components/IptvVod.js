@@ -6,6 +6,8 @@ import api from '../lib/api';
 import { getToken } from '../lib/auth';
 import { useProfile } from '../contexts/ProfileContext';
 import { useParental } from '../contexts/ParentalContext';
+import VideoPlayer from './VideoPlayer';
+import { loadIptvRows, resumeOf, iptvSubtitles } from '../lib/iptvEpisodes';
 import s from './IptvVod.module.css';
 
 // `available` fica falso sem IPTV, sem login, em perfil infantil (sem classificação) ou com falha
@@ -66,15 +68,41 @@ export function IptvGrid({ kind, vod, heading }) {
 
 const code = (e) => `T${e.season_number}E${String(e.episode_number).padStart(2, '0')}`;
 
-export function IptvEpisodes({ episodes, seriesTitle, heading, onPlay }) {
+// Episódios do título do IPTV (mesma aparência dos nossos: "Visto", progresso e continuar de onde parou)
+export function IptvEpisodes({ episodes, seriesTitle, posterUrl, vodId, tmdb, heading, onPlay }) {
   const { checkAccess } = useParental();
+  const { activeProfile } = useProfile();
   const seasons = [...new Set(episodes.map(e => e.season_number))].sort((a, b) => a - b);
   const [season, setSeason] = useState(null);
+  const [marks, setMarks] = useState({});
   const current = seasons.includes(season) ? season : seasons[0];
+
+  useEffect(() => {
+    if (!vodId) return undefined;
+    let alive = true;
+    loadIptvRows({ profileId: activeProfile?.id, vodId }).then(rows => {
+      if (!alive) return;
+      const m = {};
+      for (const r of rows) {
+        const k = /^s:\d+:(\d+x\d+)$/.exec(r.ref)?.[1];
+        if (!k || m[k]) continue;
+        m[k] = { done: !!r.completed || (r.duration > 0 && r.progress >= r.duration * 0.9), ratio: r.duration > 0 ? Math.min(r.progress / r.duration, 1) : 0 };
+      }
+      setMarks(m);
+    });
+    return () => { alive = false; };
+  }, [vodId, activeProfile?.id, onPlay]);
+
   if (!episodes.length) return null;
   const play = async (ep, version) => {
     if (!(await checkAccess({ age_rating: '18' }))) return;
-    onPlay({ title: `${seriesTitle} · ${code(ep)} · ${ep.title}`, url: ep.versions[version] });
+    onPlay(await prepareIptvPlay({
+      title: `${seriesTitle} · ${code(ep)} · ${ep.title}`,
+      versions: { [version]: ep.versions[version] },
+      ref: vodId ? `s:${vodId}:${ep.season_number}x${ep.episode_number}` : undefined,
+      meta: { title: seriesTitle, episode_title: ep.title, poster_url: posterUrl || '' },
+      profileId: activeProfile?.id, vodId, tmdb, kind: 'episode', season: ep.season_number, episode: ep.episode_number,
+    }));
   };
   return (
     <section className={s.section}>
@@ -82,21 +110,23 @@ export function IptvEpisodes({ episodes, seriesTitle, heading, onPlay }) {
       <div className={s.chips}>
         {seasons.map(n => <button type="button" key={n} className={n === current ? s.chipOn : s.chip} onClick={() => setSeason(n)}>{n === 0 ? 'Especiais' : `Temporada ${n}`}</button>)}
       </div>
-      {episodes.filter(e => e.season_number === current).map(e => (
-        <div key={code(e)} className={s.row}>
-          <span><b>{code(e)} · IPTV</b>{e.title}</span>
-          {e.versions.dubbing && <button type="button" onClick={() => play(e, 'dubbing')}>▶ Dublado</button>}
-          {e.versions.subtitled && <button type="button" onClick={() => play(e, 'subtitled')}>▶ Legendado</button>}
-        </div>
-      ))}
+      {episodes.filter(e => e.season_number === current).map(e => {
+        const mark = marks[`${e.season_number}x${e.episode_number}`];
+        return (
+          <div key={code(e)} className={s.row}>
+            <span><b>{code(e)}</b>{e.title}{mark?.done ? <em style={{ color: '#4ade80', marginLeft: 10, fontStyle: 'normal', fontSize: 12 }}>✓ Visto</em> : (mark?.ratio > 0.01 ? <em style={{ color: '#aaa', marginLeft: 10, fontStyle: 'normal', fontSize: 12 }}>{Math.round(mark.ratio * 100)}%</em> : null)}</span>
+            {e.versions.dubbing && <button type="button" onClick={() => play(e, 'dubbing')}>▶ Dublado</button>}
+            {e.versions.subtitled && <button type="button" onClick={() => play(e, 'subtitled')}>▶ Legendado</button>}
+          </div>
+        );
+      })}
     </section>
   );
 }
 
-// Vídeo em tela cheia por cima da página
+// Filme ou episódio do IPTV no mesmo player do FlixHome, em tela cheia por cima da página.
+// playing: { title, versions: { dubbing, subtitled }, ref, meta, startAt, subtitle, profileId }
 export function IptvPlayerOverlay({ playing, onClose }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [playing]);
   useEffect(() => {
     if (!playing) return undefined;
     const onKey = e => { if (e.key === 'Escape') onClose(); };
@@ -104,34 +134,34 @@ export function IptvPlayerOverlay({ playing, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [playing, onClose]);
   if (!playing) return null;
+  const save = (current, total) => {
+    if (!playing.ref || !current || !total) return;
+    api.post('/iptv/vod/progress', {
+      ref: playing.ref, title: playing.meta?.title, episode_title: playing.meta?.episode_title, poster_url: playing.meta?.poster_url,
+      progress: Math.floor(current), duration: Math.floor(total), profile_id: playing.profileId || null,
+    }).catch(() => {});
+  };
+  const content = {
+    title: playing.title,
+    file_dubbing: playing.versions?.dubbing || null,
+    file_subtitled: playing.versions?.subtitled || null,
+    subtitle_pt: playing.subtitle || null,
+    iptv: true,
+  };
   return (
-    <div className={s.overlay}>
-      <div className={s.overlayTop}><b>{playing.title}</b><button type="button" onClick={onClose}>✕ Fechar</button></div>
-      <video key={playing.url} src={playing.url} controls autoPlay playsInline onError={() => setFailed(true)} />
-      {failed && <p role="alert">O navegador não conseguiu tocar este vídeo (formato do arquivo ou servidor IPTV). Tente pelo app do celular.</p>}
+    <div className={s.overlay} style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 'min(100vw, 177.7vh)' }}>
+        <VideoPlayer key={playing.ref || playing.title} content={content} startAt={playing.startAt || 0} onProgress={save} onClose={onClose} overlayTitle={playing.title} />
+      </div>
     </div>
   );
 }
 
-// Nas séries do FlixHome: episódios que só o IPTV tem
-export function IptvExtraEpisodes({ seriesId, seriesTitle }) {
-  const { activeProfile } = useProfile();
-  const [episodes, setEpisodes] = useState([]);
-  const [playing, setPlaying] = useState(null);
-  const close = useCallback(() => setPlaying(null), []);
-  useEffect(() => {
-    setEpisodes([]);
-    if (!seriesId || activeProfile?.is_kids || !getToken()) return undefined;
-    let alive = true;
-    api.get(`/iptv/vod/extra-episodes/${seriesId}`, { timeout: 100000 })
-      .then(r => { if (alive) setEpisodes(Array.isArray(r.data) ? r.data : []); })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, [seriesId, activeProfile?.is_kids]);
-  return (
-    <>
-      <IptvEpisodes heading="Mais episódios no IPTV" episodes={episodes} seriesTitle={seriesTitle} onPlay={setPlaying} />
-      <IptvPlayerOverlay playing={playing} onClose={close} />
-    </>
-  );
+// Monta o que o player precisa: de onde retomar e a legenda em português (buscada na hora)
+export async function prepareIptvPlay({ title, versions, ref, meta, profileId, vodId, tmdb, kind, season, episode }) {
+  const [startAt, subtitle] = await Promise.all([
+    ref ? resumeOf(ref, { profileId, vodId }) : 0,
+    iptvSubtitles({ tmdb, kind, season, episode }),
+  ]);
+  return { title, versions, ref, meta, profileId, startAt, subtitle: subtitle.pt || null };
 }

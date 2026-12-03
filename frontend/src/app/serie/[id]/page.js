@@ -11,7 +11,7 @@ import { getToken } from '../../../lib/auth';
 import { useProfile } from '../../../contexts/ProfileContext';
 import { useParental } from '../../../contexts/ParentalContext';
 import styles from './page.module.css';
-import { IptvExtraEpisodes } from '../../../components/IptvVod';
+import { loadExtraEpisodes, loadIptvRows, keyOfRef, iptvSubtitles } from '../../../lib/iptvEpisodes';
 import { resumeFrom, episodeMarks } from '../../../lib/skipRules';
 import { useWatched } from '../../../lib/watched';
 
@@ -37,7 +37,18 @@ export default function SeriePage() {
       .then(r => { setSerie(r.data); })
       .catch(() => setError('Série não encontrada'));
     api.get(`/series/${id}/episodes`)
-      .then(r => setEpisodes(r.data || []))
+      .then(r => {
+        const ours = r.data || [];
+        setEpisodes(ours);
+        // episódios que só o IPTV tem entram na mesma lista, sem aparecer como outra fonte
+        if (getToken() && !activeProfile?.is_kids) {
+          loadExtraEpisodes(id).then(extra => {
+            const have = new Set(ours.map(e => `${e.season_number}x${e.episode_number}`));
+            const fresh = extra.filter(e => !have.has(`${e.season_number}x${e.episode_number}`));
+            if (fresh.length) setEpisodes(prev => [...prev, ...fresh.filter(e => !prev.some(p => p.id === e.id))]);
+          });
+        }
+      })
       .catch(() => {});
     // Nomes das temporadas no TMDB (ex.: One Piece: "Saga East Blue", "Arco Alabasta")
     api.get(`/series/${id}/seasons`)
@@ -65,6 +76,28 @@ export default function SeriePage() {
           if (found.last?.season) setSeason(found.last.season);
           const inProgress = forThisSeries.find(h => !h.completed && h.progress > 5);
           if (inProgress) setNextUp({ episode_id: inProgress.content_id, progress: inProgress.progress });
+          // o que foi visto no IPTV entra nas mesmas marcas
+          if (!activeProfile?.is_kids) {
+            loadIptvRows({ profileId: activeProfile?.id, seriesId: id }).then(iptvRows => {
+              if (!iptvRows.length) return;
+              const marks = { ...found.marks }, resume = {};
+              let last = found.last, lastAt = forThisSeries.length ? new Date(forThisSeries[0].last_watched).getTime() : 0;
+              for (const row of iptvRows) {
+                const key = keyOfRef(row.ref);
+                if (!key) continue;
+                const done = !!row.completed || (row.duration > 0 && row.progress >= row.duration * 0.9);
+                if (!marks[key]) marks[key] = { done, ratio: row.duration > 0 ? Math.min(row.progress / row.duration, 1) : 0 };
+                if (!(key in resume)) resume[key] = resumeFrom(row.progress, row.duration, row.completed);
+                const at = new Date(row.last_watched).getTime();
+                if (at > lastAt && (done || row.progress > 5)) {
+                  lastAt = at; last = { id: key, done, season: Number(/(\d+)x/.exec(row.ref)?.[1]) };
+                  if (!done && row.progress > 5) setNextUp({ episode_id: key, progress: row.progress });
+                }
+              }
+              setHistory({ marks, last });
+              setEpResume(m => ({ ...resume, ...m }));
+            });
+          }
         })
         .catch(() => {});
     }
@@ -87,6 +120,14 @@ export default function SeriePage() {
   function saveProgress(current, total, ep) {
     if (!current || !total || !ep) return;
     setEpResume(m => ({ ...m, [ep.id]: resumeFrom(Math.floor(current), Math.floor(total)) }));
+    // episódio do IPTV: o ponto onde parou vai para o histórico do IPTV (mesmo "Continuar assistindo")
+    if (ep.iptv) {
+      api.post('/iptv/vod/progress', {
+        ref: ep.iptvRef, title: serie?.title, episode_title: ep.title || '', poster_url: serie?.poster_url || '',
+        progress: Math.floor(current), duration: Math.floor(total), profile_id: activeProfile?.id || null,
+      }).catch(() => {});
+      return;
+    }
     api.post('/history', {
       content_type: 'episode',
       content_id: ep.id,
@@ -101,6 +142,12 @@ export default function SeriePage() {
     const allowed = await checkAccess(serie);
     if (!allowed) return;
     setPlayingResume(epResume[ep.id] || 0);
+    // episódio do IPTV: busca a legenda em português na hora (os nossos já têm a legenda cadastrada)
+    if (ep.iptv && !ep.subtitle_pt) {
+      const subs = await iptvSubtitles({ tmdb: serie?.tmdb_id, kind: 'episode', season: ep.season_number, episode: ep.episode_number });
+      setPlaying({ ...ep, subtitle_pt: subs.pt || null });
+      return;
+    }
     setPlaying(ep);
   }
 
@@ -135,7 +182,7 @@ export default function SeriePage() {
       <main className={styles.main}>
         {playing ? (
           <div className={styles.playerWrap}>
-            {getToken() && (
+            {getToken() && !playing.iptv && (
               <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 30 }}>
                 <TogetherButton contentType="episode" contentId={playing.id} title={`${serie.title} — T${playing.season_number}E${playing.episode_number}`} poster={serie.poster_url} style={{ background: '#1f1f1f', color: '#e5e5e5', border: '1px solid #2a2a2a', borderRadius: 8, padding: '12px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 15 }} />
               </div>
@@ -266,7 +313,6 @@ export default function SeriePage() {
                 </div>
               )}
             </div>
-            <IptvExtraEpisodes seriesId={id} seriesTitle={serie.title} />
           </>
         )}
       </main>

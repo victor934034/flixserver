@@ -5,6 +5,14 @@ export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com
 
 export const CHANGELOG = [
   {
+    version: '1.7.0',
+    items: [
+      'Séries incompletas agora são completadas com os episódios do IPTV, no mesmo lugar e do mesmo jeito.',
+      'O que você assiste do IPTV entra no Continuar assistindo e volta de onde parou.',
+      'Legendas em português buscadas automaticamente, inclusive para o que vem do IPTV.',
+    ],
+  },
+  {
     version: '1.6.1',
     items: [
       'Filmes e séries do IPTV agora aparecem misturados com os do FlixHome, e a busca e os filtros valem para os dois.',

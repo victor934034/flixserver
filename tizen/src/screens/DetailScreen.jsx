@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api, { moviesAPI, seriesAPI, watchlistAPI, likesAPI } from '../api/index.js';
 import { startTogetherWeb, joinTogetherWeb } from '../lib/together.js';
 import TogetherChooser from '../components/TogetherChooser.jsx';
 import { useWatched } from '../lib/watched.js';
 import { resumeFrom, episodeMarks } from '../lib/skipRules.js';
+import { loadExtraEpisodes, loadIptvRows, keyOfRef, iptvSubtitles } from '../lib/iptvEpisodes.js';
 import { prefetchCache } from '../App.jsx';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
@@ -224,7 +225,8 @@ export default function DetailScreen() {
   const isSeries  = type === 'series';
 
   const [detail,    setDetail]    = useState(null);
-  const [episodes,  setEpisodes]  = useState([]);
+  const [oursEps,   setEpisodes]  = useState([]);
+  const [extraEps,  setExtraEps]  = useState([]); // episódios que só o IPTV tem
   const [seasons,   setSeasons]   = useState([]);
   const [season,    setSeason]    = useState(seasonNum || 1);
   const [loading,   setLoading]   = useState(true);
@@ -244,7 +246,17 @@ export default function DetailScreen() {
   const [continueId, setContinueId] = useState(null); // registro que mantém o título no "Continuar assistindo"
 
   const autoPlayedRef = useRef(false);
-  const [allEpisodes, setAllEpisodes] = useState([]);
+  const [oursAll, setAllEpisodes] = useState([]);
+  const byEp = (x, y) => x.season_number - y.season_number || x.episode_number - y.episode_number;
+  // Os do IPTV entram na mesma lista, sem aparecer como outra fonte
+  const withExtra = (list, onlySeason) => {
+    const have = new Set(list.map(e => e.season_number + 'x' + e.episode_number));
+    const more = extraEps.filter(e => (onlySeason == null || e.season_number === onlySeason) && !have.has(e.season_number + 'x' + e.episode_number));
+    return more.length ? [...list, ...more].sort(byEp) : list;
+  };
+  const episodes = useMemo(() => withExtra(oursEps, season), [oursEps, extraEps, season]);
+  const allEpisodes = useMemo(() => withExtra(oursAll, null), [oursAll, extraEps]);
+  const hasIptv = extraEps.length > 0;
   // So trava a tela inteira no spinner na PRIMEIRA carga - trocar de
   // temporada depois reseta episodesLoaded, mas nao deve voltar a tela toda
   // pro spinner, so a lista de episodios atualiza quando estiver pronta.
@@ -304,6 +316,13 @@ export default function DetailScreen() {
   }, [episodes, epId]);
 
   useEffect(() => {
+    if (!id || !isSeries || (activeProfile && activeProfile.is_kids)) return;
+    let alive = true;
+    loadExtraEpisodes(id).then(extra => { if (alive) setExtraEps(extra); });
+    return () => { alive = false; };
+  }, [id, isSeries, activeProfile]);
+
+  useEffect(() => {
     if (!id || !isSeries) return;
     const profileId = activeProfile && activeProfile.id;
     if (!profileId) return;
@@ -317,13 +336,33 @@ export default function DetailScreen() {
         const next = episodeMarks(r.data, id);
         setHistory(next);
         setEpSeconds(secondsMap);
+        // o que foi visto no IPTV entra nas mesmas marcas
+        if (hasIptv) {
+          loadIptvRows({ profileId, seriesId: id }).then(iptvRows => {
+            if (!iptvRows.length) return;
+            const marks = Object.assign({}, next.marks), secs = Object.assign({}, secondsMap);
+            let last = next.last, lastAt = (r.data && r.data[0]) ? new Date(r.data[0].last_watched).getTime() : 0;
+            iptvRows.forEach(row => {
+              const key = keyOfRef(row.ref);
+              if (!key) return;
+              const done = !!row.completed || (row.duration > 0 && row.progress >= row.duration * 0.9);
+              if (!marks[key]) marks[key] = { done, ratio: row.duration > 0 ? Math.min(row.progress / row.duration, 1) : 0 };
+              const from = resumeFrom(row.progress, row.duration, row.completed);
+              if (from > 0 && !(key in secs)) secs[key] = from;
+              const at = new Date(row.last_watched).getTime();
+              if (at > lastAt && (done || row.progress > 5)) { lastAt = at; last = { id: key, done, season: Number((/(\d+)x/.exec(row.ref) || [])[1]) }; }
+            });
+            setHistory({ marks, last });
+            setEpSeconds(secs);
+          });
+        }
         // abre na temporada do último episódio assistido, só na primeira vez
         if (!seasonPickedRef.current && !seasonNum && next.last && next.last.season) setSeason(next.last.season);
         seasonPickedRef.current = true;
         const open = (r.data || []).find(h => h.series_id === id && !h.completed && h.progress > 0);
         setContinueId(open ? open.id : null);
       }).catch(() => {});
-  }, [id, isSeries, activeProfile]);
+  }, [id, isSeries, activeProfile, hasIptv]);
 
   useEffect(() => {
     if (!id || isSeries) return;
@@ -363,7 +402,7 @@ export default function DetailScreen() {
         acts.push({ id: 'play_' + vk, label: vm.label || vk, sublabel: vm.sub, icon: vm.icon || '▶', primary: i === 0 });
       });
     }
-    acts.push({ id: 'together', label: '👥 Assistir juntos' });
+    if (!(isSeries && firstEp && firstEp.iptv)) acts.push({ id: 'together', label: '👥 Assistir juntos' });
     if (continueId) acts.push({ id: 'remove_continue', label: 'Tirar do Continuar assistindo', icon: '✕' });
     if (watched.enabled) {
       const seen = watched.has(isSeries ? 'series' : 'movie', id);
@@ -390,22 +429,28 @@ export default function DetailScreen() {
     }});
   }
 
-  function playEpisode(ep, resumeAt) {
+  async function playEpisode(ep, resumeAt) {
     const url = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
     if (!url) return;
     const epLabel = 'T' + ep.season_number + 'E' + String(ep.episode_number).padStart(2, '0');
+    // episódio do IPTV: busca a legenda em português na hora (os nossos já têm a legenda cadastrada)
+    const iptvSubs = ep.iptv && !togetherRef.current ? await iptvSubtitles({ tmdb: detail && detail.tmdb_id, kind: 'episode', season: ep.season_number, episode: ep.episode_number }) : null;
     navigate('/player', { state: {
       url,
       title: (detail ? (detail.title || detail.name || '') : '') + ' · ' + epLabel + (ep.title ? ' · ' + ep.title : ''),
       tracks: { dubbing: ep.file_dubbing || null, subtitled: ep.file_subtitled || null, cinema: ep.file_cinema || null, color: ep.file_color || null, bw: ep.file_bw || null },
-      subtitles: { pt: ep.subtitle_pt || null, en: ep.subtitle_en || null, es: ep.subtitle_es || null },
+      subtitles: iptvSubs && iptvSubs.pt ? iptvSubs : { pt: ep.subtitle_pt || null, en: ep.subtitle_en || null, es: ep.subtitle_es || null },
       seriesContext: {
         seriesTitle: detail ? (detail.title || detail.name || '') : '',
         backdropUrl: detail ? (detail.backdrop_url || null) : null,
         episodes: allEpisodes.some(e => e.id === ep.id) ? allEpisodes : currentEps,
         currentEpId: ep.id,
       },
-      contentMeta: {
+      contentMeta: ep.iptv ? {
+        iptv_ref: ep.iptvRef,
+        iptv_meta: { title: detail ? (detail.title || detail.name || '') : '', episode_title: ep.title || '', poster_url: detail ? (detail.poster_url || '') : '' },
+        series_id: detail ? detail.id : null,
+      } : {
         content_type: 'episode',
         content_id: ep.id,
         episode_id: ep.id,

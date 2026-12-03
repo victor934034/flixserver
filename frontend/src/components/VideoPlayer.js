@@ -62,7 +62,7 @@ export default function VideoPlayer({ content, onProgress, startAt = 0, onClose,
   const [nextDismissed, setNextDismissed] = useState(false);
 
   // Só episódio tem abertura/créditos
-  const skipEpisodeId = content?.season_number != null ? content.id : null;
+  const skipEpisodeId = content?.season_number != null && !content.iptv ? content.id : null;
   useEffect(() => {
     setSkipTimes(null);
     setNextDismissed(false);
@@ -93,7 +93,8 @@ export default function VideoPlayer({ content, onProgress, startAt = 0, onClose,
   ].filter(s => s.key === 'none' || s.url);
   // O <track> do HTML5 só entende WebVTT — a maioria das legendas enviadas é
   // .srt, que o browser ignora silenciosamente. Essa rota converte na hora.
-  const vttUrl = (raw) => raw ? `/api/subtitle?url=${encodeURIComponent(raw)}` : null;
+  // legenda do IPTV já vem do nosso servidor em WebVTT (endereço assinado): não passa pelo conversor
+  const vttUrl = (raw) => (!raw ? null : raw.startsWith('/api/iptv/vod/subtitle') ? raw : `/api/subtitle?url=${encodeURIComponent(raw)}`);
 
   const rawUrl    = versions.find(v => v.key === version)?.url || versions[0]?.url;
   const remuxUrl  = rawUrl ? `/api/remux?url=${encodeURIComponent(rawUrl)}` : null;

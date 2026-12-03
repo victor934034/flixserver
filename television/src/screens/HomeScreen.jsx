@@ -798,7 +798,7 @@ export default function HomeScreen({ navigation }) {
     try {
       const profileParams = activeProfile?.id ? { profile_id: activeProfile.id } : undefined;
       const historyReq = activeProfile?.id
-        ? api.get('/history', { params: profileParams }).catch(() => ({ data: [] }))
+        ? api.get('/history', { params: { ...profileParams, iptv: 1 } }).catch(() => ({ data: [] }))
         : Promise.resolve({ data: [] });
       const recsReq = api.get('/recommendations', { params: profileParams }).catch(() => ({ data: [] }));
       const [feat, nm, ns, pm, ps, hist, recs, relM, relS, top] = await Promise.all([
@@ -825,7 +825,11 @@ export default function HomeScreen({ navigation }) {
 
       const continuing = hist2
         .filter(h => !h.completed && h.progress > 0 && h.title)
-        .map(h => ({
+        .map(h => h.iptv && !h.series_id ? ({
+          // filme ou série do IPTV (sem equivalente nosso): abre a tela do título do IPTV
+          id: h.iptv_id, kind: h.iptv_kind, iptv: true, title: h.title, poster_url: h.poster_url,
+          content_type: h.iptv_kind === 'series' ? 'series' : 'movie',
+        }) : ({
           // Pra episódio, content_id é o ID do EPISÓDIO, não da série — a tela
           // de detalhes espera o ID da série (busca em /series/:id). Usar o
           // content_id aqui direto abria a tela de detalhes em branco/cinza,

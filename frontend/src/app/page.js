@@ -54,7 +54,7 @@ export default function Home() {
     if (getToken()) {
       const params = activeProfile ? { profile_id: activeProfile.id } : undefined;
       fetches.push(
-        api.get('/history', { params }).then(r =>
+        api.get('/history', { params: { ...params, iptv: 1 } }).then(r =>
           (r.data || [])
             .filter(h => h.progress > 0 && !h.completed && (h.title || h.episode_title))
             // uma entrada por filme/série (fica a assistida por último)
@@ -123,6 +123,8 @@ export default function Home() {
               <ContentRow
                 title="Continue Assistindo"
                 items={data.history.map(h => ({
+                  // do IPTV, sem série nossa: abre a tela do título do IPTV
+                  iptvHref: h.iptv && !h.series_id ? `/iptv/titulo?kind=${h.iptv_kind === 'series' ? 'series' : 'movies'}&id=${h.iptv_id}` : undefined,
                   id: (h.content_type === 'episode' && h.series_id) || h.content_id,
                   historyId: h.id,
                   title: h.title || h.episode_title,

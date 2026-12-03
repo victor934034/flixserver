@@ -21,11 +21,18 @@ export async function fetchHomeBase() {
 // Parte do perfil: continuar assistindo e recomendações
 export async function fetchHomeProfile(profileId, hasUser) {
   const [hist, recs, top10] = await Promise.all([
-    hasUser ? list(api.get('/api/history' + (profileId ? '?profile_id=' + profileId : ''))) : Promise.resolve([]),
+    hasUser ? list(api.get('/api/history?iptv=1' + (profileId ? '&profile_id=' + profileId : ''))) : Promise.resolve([]),
     list(recommendationsAPI.get(profileId)),
     hasUser ? list(api.get('/api/recommendations/top10')) : Promise.resolve([]),
   ]);
-  return { history: onePerTitle(hist.filter(h => h.progress > 0 && !h.completed && h.title)).slice(0, 12), recs, top10 };
+  // Do IPTV: sem série nossa abre a tela do título do IPTV; com série nossa abre a série no episódio
+  const mapped = hist.map(h => {
+    if (!h.iptv) return h;
+    if (!h.series_id) return Object.assign({}, h, { kind: h.iptv_kind, id: h.iptv_id });
+    const m = /^o:[0-9a-f-]+:(\d+)x(\d+)$/i.exec(h.iptv_ref || '');
+    return Object.assign({}, h, { iptv: false, content_id: m ? 'iptv-' + m[1] + 'x' + m[2] : h.content_id });
+  });
+  return { history: onePerTitle(mapped.filter(h => h.progress > 0 && !h.completed && h.title)).slice(0, 12), recs, top10 };
 }
 
 export function assembleHome(base, prof) {

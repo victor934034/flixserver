@@ -2,6 +2,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/index.js';
+import { useAuth } from '../contexts/AuthContext.jsx';
+import { loadIptvRows, resumeOf, iptvSubtitles } from '../lib/iptvEpisodes.js';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
 
 const ACCENT = '#E50914';
@@ -16,6 +18,9 @@ export default function IptvTitleScreen() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const { activeProfile } = useAuth();
+  const [marks, setMarks] = useState({});
+  const [last, setLast] = useState(null); // último ponto salvo deste título
   // zona: 'buttons' (filme), 'seasons' ou 'episodes' (série)
   const [zone, setZone] = useState(kind === 'series' ? 'seasons' : 'buttons');
   const [button, setButton] = useState(0);
@@ -39,6 +44,24 @@ export default function IptvTitleScreen() {
     return () => { alive = false; };
   }, [kind, id, attempt]);
 
+  // onde a pessoa parou
+  useEffect(() => {
+    let alive = true;
+    loadIptvRows({ profileId: activeProfile && activeProfile.id, vodId: String(id) }).then(rows => {
+      if (!alive) return;
+      const mine = rows.filter(r => r.ref.indexOf(kind === 'series' ? 's:' : 'm:') === 0);
+      setLast(mine[0] || null);
+      const m = {};
+      mine.forEach(r => {
+        const k = (/:(\d+x\d+)$/.exec(r.ref) || [])[1];
+        if (!k || m[k]) return;
+        m[k] = { done: !!r.completed || (r.duration > 0 && r.progress >= r.duration * 0.9), ratio: r.duration > 0 ? Math.min(r.progress / r.duration, 1) : 0 };
+      });
+      setMarks(m);
+    });
+    return () => { alive = false; };
+  }, [id, kind, activeProfile]);
+
   const versions = data && data.versions ? Object.keys(data.versions) : [];
   const episodes = (data && data.episodes) || [];
   const seasons = episodes.map(e => e.season_number).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
@@ -47,9 +70,19 @@ export default function IptvTitleScreen() {
   const episode = list[Math.min(epIdx, Math.max(0, list.length - 1))];
   const epVersions = episode ? Object.keys(episode.versions) : [];
 
-  function play(title, tracks, key) {
+  // ref guarda onde parou; legenda em português buscada na hora (o IPTV não traz legenda)
+  async function play(title, tracks, key, ep) {
     if (!tracks[key]) return;
-    navigate('/player', { state: { url: tracks[key], title, tracks, subtitles: {}, contentMeta: null } });
+    const ref = kind === 'series' ? 's:' + id + ':' + ep.season_number + 'x' + ep.episode_number : 'm:' + id;
+    const pid = activeProfile && activeProfile.id;
+    const [startAt, subs] = await Promise.all([
+      resumeOf(ref, { profileId: pid, vodId: String(id) }),
+      iptvSubtitles({ tmdb: data.tmdb_id, kind: ep ? 'episode' : 'movie', season: ep && ep.season_number, episode: ep && ep.episode_number }),
+    ]);
+    navigate('/player', { state: {
+      url: tracks[key], title, tracks, subtitles: subs, ...(startAt > 5 ? { startAt } : {}),
+      contentMeta: { iptv_ref: ref, iptv_meta: { title: data.title, episode_title: (ep && ep.title) || '', poster_url: data.poster_url || '' } },
+    } });
   }
 
   st.current = { data, error, zone, button, versions, seasons, seasonIdx, list, epIdx, episode, epVersions, verIdx };
@@ -78,7 +111,7 @@ export default function IptvTitleScreen() {
     if (k === KEY.LEFT) setVerIdx(i => Math.max(0, i - 1));
     if (k === KEY.RIGHT) setVerIdx(i => Math.min(s.epVersions.length - 1, i + 1));
     if (k === KEY.ENTER && s.episode) {
-      play(s.data.title + ' · ' + code(s.episode) + ' · ' + s.episode.title, s.episode.versions, s.epVersions[s.verIdx] || s.epVersions[0]);
+      play(s.data.title + ' · ' + code(s.episode) + ' · ' + s.episode.title, s.episode.versions, s.epVersions[s.verIdx] || s.epVersions[0], s.episode);
     }
   });
 
@@ -109,7 +142,6 @@ export default function IptvTitleScreen() {
         {data.poster_url ? <img src={data.poster_url} alt="" style={{ width: 300, borderRadius: 14 }} onError={e => { e.target.style.display = 'none'; }} /> : null}
       </div>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div><span style={{ background: '#14532D', color: '#4ADE80', fontWeight: 900, fontSize: 18, padding: '4px 12px', borderRadius: 6 }}>IPTV</span></div>
         <div style={{ fontSize: 46, fontWeight: 900, lineHeight: 1.1 }}>{data.title}</div>
         <div style={{ fontSize: 22, color: '#A3A3A3' }}>{[data.year, data.genre, data.duration].filter(Boolean).join(' · ')}</div>
         {data.synopsis ? <div style={{ fontSize: 22, color: '#ccc', lineHeight: 1.5, maxHeight: kind === 'series' ? 68 : 200, overflow: 'hidden' }}>{data.synopsis}</div> : null}
@@ -117,7 +149,7 @@ export default function IptvTitleScreen() {
         {kind === 'movies' && (
           <div style={{ display: 'flex', gap: 20 }}>
             {versions.map((v, i) => (
-              <div key={v} style={chip(i === button, i === button)} onClick={() => play(data.title, data.versions, v)}>▶ Assistir {VERSION_LABEL[v] || v}</div>
+              <div key={v} style={chip(i === button, i === button)} onClick={() => play(data.title, data.versions, v)}>▶ {last && !last.completed && last.progress > 5 ? 'Continuar' : 'Assistir'} {VERSION_LABEL[v] || v}</div>
             ))}
           </div>
         )}
@@ -134,7 +166,10 @@ export default function IptvTitleScreen() {
                 const focused = zone === 'episodes' && i === epIdx;
                 return (
                   <div key={code(e)} ref={el => { rows.current[i] = el; }} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px', marginBottom: 8, borderRadius: 12, background: focused ? '#262626' : '#141414', border: '3px solid ' + (focused ? '#fff' : 'transparent') }}>
-                    <div style={{ flex: 1, minWidth: 0, fontSize: 23, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}><b style={{ color: '#4ADE80', marginRight: 14 }}>{code(e)}</b>{e.title}</div>
+                    <div style={{ flex: 1, minWidth: 0, fontSize: 23, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}><b style={{ color: '#4ADE80', marginRight: 14 }}>{code(e)}</b>{e.title}
+                      {marks[e.season_number + 'x' + e.episode_number] && marks[e.season_number + 'x' + e.episode_number].done ? <span style={{ color: '#4ADE80', marginLeft: 14, fontSize: 18 }}>✓ Visto</span> : null}
+                      {marks[e.season_number + 'x' + e.episode_number] && !marks[e.season_number + 'x' + e.episode_number].done && marks[e.season_number + 'x' + e.episode_number].ratio > 0.01 ? <span style={{ color: '#aaa', marginLeft: 14, fontSize: 18 }}>{Math.round(marks[e.season_number + 'x' + e.episode_number].ratio * 100)}%</span> : null}
+                    </div>
                     {Object.keys(e.versions).map((v, j) => (
                       <div key={v} style={{ fontSize: 18, fontWeight: 800, padding: '8px 16px', borderRadius: 8, background: focused && j === verIdx ? ACCENT : '#1F1F1F' }}>{VERSION_LABEL[v] || v}</div>
                     ))}

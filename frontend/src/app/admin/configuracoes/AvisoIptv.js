@@ -31,6 +31,7 @@ export default function AvisoIptv({ initialPublication }) {
         <li>Canais ao vivo: esportes, notícias, filmes, infantis e muito mais</li>
         <li>Mais de 60 mil filmes e séries direto no app, ao lado do catálogo do FlixHome</li>
         <li>Série incompleta? O IPTV completa os episódios que faltam</li>
+        <li>Continuar assistindo: volta de onde você parou, igual ao resto do app</li>
         <li>Legendas em português buscadas automaticamente</li>
         <li>Celular, TV e computador com a mesma conta</li>
       </ul>

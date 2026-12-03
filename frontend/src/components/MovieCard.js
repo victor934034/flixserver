@@ -19,7 +19,7 @@ function getVersionBadge(item, isSeries) {
 
 export default function MovieCard({ item, onRemove }) {
   const isSeries = item.type === 'series';
-  const href  = isSeries ? `/serie/${item.id}` : `/filme/${item.id}`;
+  const href  = item.iptvHref || (isSeries ? `/serie/${item.id}` : `/filme/${item.id}`);
   const year  = item.year || item.year_start;
   const label = isSeries ? 'SÉRIE' : 'FILME';
   const versionBadge = getVersionBadge(item, isSeries);

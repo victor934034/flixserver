@@ -2,6 +2,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Image, Pressable, ScrollView, FlatList, StyleSheet, ActivityIndicator, Dimensions } from 'react-native';
 import api from '../lib/api';
+import { useProfile } from '../contexts/ProfileContext';
+import { loadIptvRows, resumeOf, iptvSubtitles } from '../lib/iptvEpisodes';
 
 const { width: W, height: H } = Dimensions.get('window');
 const S = Math.min(W / 1920, H / 1080);
@@ -25,6 +27,9 @@ export default function IptvTitleScreen({ navigation, route }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [season, setSeason] = useState(null);
+  const { activeProfile } = useProfile();
+  const [marks, setMarks] = useState({});
+  const [last, setLast] = useState(null); // último ponto salvo deste título
 
   const load = useCallback(async () => {
     setData(null); setError('');
@@ -41,9 +46,38 @@ export default function IptvTitleScreen({ navigation, route }) {
   }, [kind, id]);
   useEffect(() => { load(); }, [load]);
 
-  const play = (title, tracks, version) => navigation.navigate('Player', {
-    url: tracks[version], title, tracks, subtitles: {}, contentMeta: null,
-  });
+  // onde a pessoa parou (atualiza ao voltar do player)
+  useEffect(() => {
+    let alive = true, again;
+    const read = () => loadIptvRows({ profileId: activeProfile?.id, vodId: String(id) }).then(rows => {
+      if (!alive) return;
+      const mine = rows.filter(r => r.ref.startsWith(kind === 'series' ? 's:' : 'm:'));
+      setLast(mine[0] || null);
+      const m = {};
+      for (const r of mine) {
+        const k = /:(\d+x\d+)$/.exec(r.ref)?.[1];
+        if (!k || m[k]) continue;
+        m[k] = { done: !!r.completed || (r.duration > 0 && r.progress >= r.duration * 0.9), ratio: r.duration > 0 ? Math.min(r.progress / r.duration, 1) : 0 };
+      }
+      setMarks(m);
+    });
+    read();
+    const off = navigation.addListener('focus', () => { read(); again = setTimeout(read, 1500); });
+    return () => { alive = false; clearTimeout(again); off(); };
+  }, [id, kind, activeProfile?.id]);
+
+  // ref guarda onde parou; legenda em português buscada na hora (o IPTV não traz legenda)
+  const play = async (title, tracks, version, ep) => {
+    const ref = kind === 'series' ? `s:${id}:${ep.season_number}x${ep.episode_number}` : `m:${id}`;
+    const [startAt, subs] = await Promise.all([
+      resumeOf(ref, { profileId: activeProfile?.id, vodId: String(id) }),
+      iptvSubtitles({ tmdb: data.tmdb_id, kind: ep ? 'episode' : 'movie', season: ep?.season_number, episode: ep?.episode_number }),
+    ]);
+    navigation.navigate('Player', {
+      url: tracks[version], title, tracks, subtitles: subs, startAt: startAt > 5 ? startAt : null,
+      contentMeta: { iptv_ref: ref, iptv_meta: { title: data.title, episode_title: ep?.title || '', poster_url: data.poster_url || '' } },
+    });
+  };
 
   if (!data) {
     return (
@@ -68,14 +102,13 @@ export default function IptvTitleScreen({ navigation, route }) {
     <View style={s.root}>
       {data.poster_url ? <Image source={{ uri: data.poster_url }} style={s.poster} resizeMode="cover" /> : <View style={s.poster} />}
       <View style={{ flex: 1, gap: r(14) }}>
-        <View style={s.badge}><Text style={s.badgeTxt}>IPTV</Text></View>
         <Text style={s.title} numberOfLines={2}>{data.title}</Text>
         <Text style={s.meta}>{[data.year, data.genre, data.duration].filter(Boolean).join(' · ')}</Text>
         {data.synopsis ? <Text style={s.synopsis} numberOfLines={kind === 'series' ? 2 : 7}>{data.synopsis}</Text> : null}
 
         <View style={s.row}>
           {kind === 'movies' && versions.map((v, i) => (
-            <Btn key={v} preferred={i === 0} label={`Assistir ${VERSION_LABEL[v] || v}`} onPress={() => play(data.title, data.versions, v)} />
+            <Btn key={v} preferred={i === 0} label={`${last && !last.completed && last.progress > 5 ? 'Continuar' : 'Assistir'} ${VERSION_LABEL[v] || v}`} onPress={() => play(data.title, data.versions, v)} />
           ))}
           <Btn label="Voltar" preferred={kind === 'movies' && !versions.length} onPress={() => navigation.goBack()} />
         </View>
@@ -91,9 +124,13 @@ export default function IptvTitleScreen({ navigation, route }) {
               contentContainerStyle={{ gap: r(10), padding: r(6) }}
               renderItem={({ item }) => (
                 <View style={s.episode}>
-                  <Text style={s.episodeTxt} numberOfLines={1}><Text style={s.episodeCode}>{code(item)}  </Text>{item.title}</Text>
+                  <Text style={s.episodeTxt} numberOfLines={1}>
+                    <Text style={s.episodeCode}>{code(item)}  </Text>{item.title}
+                    {marks[`${item.season_number}x${item.episode_number}`]?.done ? '  ✓ Visto' : ''}
+                    {!marks[`${item.season_number}x${item.episode_number}`]?.done && marks[`${item.season_number}x${item.episode_number}`]?.ratio > 0.01 ? `  · ${Math.round(marks[`${item.season_number}x${item.episode_number}`].ratio * 100)}%` : ''}
+                  </Text>
                   {Object.keys(item.versions).map(v => (
-                    <Btn small key={v} label={`▶ ${VERSION_LABEL[v] || v}`} onPress={() => play(`${data.title} · ${code(item)} · ${item.title}`, item.versions, v)} />
+                    <Btn small key={v} label={`▶ ${VERSION_LABEL[v] || v}`} onPress={() => play(`${data.title} · ${code(item)} · ${item.title}`, item.versions, v, item)} />
                   ))}
                 </View>
               )}

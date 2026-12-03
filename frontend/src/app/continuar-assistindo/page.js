@@ -15,7 +15,7 @@ export default function ContinuarAssistindoPage() {
 
   useEffect(() => {
     const params = activeProfile ? { profile_id: activeProfile.id } : undefined;
-    api.get('/history', { params })
+    api.get('/history', { params: { ...params, iptv: 1 } })
       .then(r => setItems(onePerTitle((r.data || []).filter(i => !i.completed))))
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -61,9 +61,11 @@ export default function ContinuarAssistindoPage() {
 
         <div className={styles.grid}>
           {items.map(item => {
-            const href = item.content_type === 'episode'
-              ? `/serie/${item.series_id || item.content_id}`
-              : `/filme/${item.content_id}`;
+            const href = item.iptv && !item.series_id
+              ? `/iptv/titulo?kind=${item.iptv_kind === 'series' ? 'series' : 'movies'}&id=${item.iptv_id}`
+              : item.content_type === 'episode'
+                ? `/serie/${item.series_id || item.content_id}`
+                : `/filme/${item.content_id}`;
             const progress = pct(item);
 
             return (

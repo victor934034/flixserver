@@ -5,8 +5,11 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 
 // Novidades mostradas na primeira abertura de cada versão.
 // A CADA versão com mudança para o usuário, troque VERSION e ITEMS.
-export const VERSION = '1.6.1';
+export const VERSION = '1.7.0';
 const ITEMS = [
+  'Séries incompletas agora são completadas com os episódios do IPTV, no mesmo lugar e do mesmo jeito.',
+  'O que você assiste do IPTV entra no Continuar assistindo e volta de onde parou.',
+  'Legendas em português buscadas automaticamente, inclusive para o que vem do IPTV.',
   'Filmes e séries do IPTV agora aparecem misturados com os do FlixHome, e a busca e os filtros valem para os dois.',
   'Teste o IPTV grátis por 1 hora: abra o IPTV e toque em “Testar grátis”. Vale uma vez por pessoa.',
   'O IPTV agora é liberado automaticamente depois do pagamento.',

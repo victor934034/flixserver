@@ -190,6 +190,11 @@ function PanelOpt({ label, sub, active, focused, onClick }) {
 // Cada episódio ganha um player novo. Sem isso a tela era reaproveitada com o
 // estado do anterior (posição de retomada, áudio corrigido) e o progresso dele se
 // perdia. A pausa dá tempo de a TV liberar o decodificador de vídeo.
+// O que o histórico precisa saber do episódio que está tocando (do IPTV ou nosso)
+const epMeta = (ep, cur, seriesTitle) => (ep.iptv
+  ? { iptv_ref: ep.iptvRef, iptv_meta: { title: seriesTitle || (cur && cur.iptv_meta && cur.iptv_meta.title) || '', episode_title: ep.title || '', poster_url: (cur && cur.iptv_meta && cur.iptv_meta.poster_url) || '' }, series_id: cur && cur.series_id }
+  : { content_type: 'episode', content_id: ep.id, episode_id: ep.id, series_id: cur && cur.series_id });
+
 export default function PlayerScreen() {
   const { key } = useLocation();
   const [shown, setShown] = useState(key);
@@ -450,7 +455,7 @@ function Player() {
       tracks:    { dubbing: next.file_dubbing||null, subtitled: next.file_subtitled||null, cinema: next.file_cinema||null, color: next.file_color||null, bw: next.file_bw||null },
       subtitles: { pt: next.subtitle_pt||null, en: next.subtitle_en||null, es: next.subtitle_es||null },
       seriesContext: Object.assign({}, seriesContext, { currentEpId: next.id }),
-      contentMeta: { content_type: 'episode', content_id: next.id, episode_id: next.id, series_id: contentMeta && contentMeta.series_id },
+      contentMeta: epMeta(next, contentMeta, seriesTitle),
     };
   }, [seriesContext, contentMeta]);
 
@@ -469,7 +474,7 @@ function Player() {
       tracks:    { dubbing: prev.file_dubbing||null, subtitled: prev.file_subtitled||null, cinema: prev.file_cinema||null, color: prev.file_color||null, bw: prev.file_bw||null },
       subtitles: { pt: prev.subtitle_pt||null, en: prev.subtitle_en||null, es: prev.subtitle_es||null },
       seriesContext: Object.assign({}, seriesContext, { currentEpId: prev.id }),
-      contentMeta: { content_type: 'episode', content_id: prev.id, episode_id: prev.id, series_id: contentMeta && contentMeta.series_id },
+      contentMeta: epMeta(prev, contentMeta, seriesTitle),
     };
   }, [seriesContext, contentMeta]);
 
@@ -588,6 +593,15 @@ function Player() {
   const saveHistory = useCallback(() => {
     const v = videoRef.current;
     if (!v || !contentMeta || v.currentTime < 5) return;
+    // filme/episódio do IPTV: o ponto onde parou vai para o histórico do IPTV (mesmo "Continuar assistindo")
+    if (contentMeta.iptv_ref) {
+      const m = contentMeta.iptv_meta || {};
+      api.post('/api/iptv/vod/progress', {
+        ref: contentMeta.iptv_ref, title: m.title || undefined, episode_title: m.episode_title || undefined, poster_url: m.poster_url || undefined,
+        progress: Math.floor(v.currentTime), duration: Math.floor(v.duration) || 0, profile_id: activeProfile ? activeProfile.id : null,
+      }).catch(() => {});
+      return;
+    }
     historyAPI.save({
       ...contentMeta,
       progress: Math.floor(v.currentTime),

@@ -12,6 +12,7 @@ const BENEFITS = [
   ['tv-outline', 'Canais ao vivo: esportes, notícias, filmes, infantis e muito mais'],
   ['film-outline', 'Mais de 60 mil filmes e séries direto no app, ao lado do catálogo do FlixHome'],
   ['layers-outline', 'Série incompleta? O IPTV completa os episódios que faltam'],
+  ['play-forward-outline', 'Continuar assistindo: volta de onde você parou, igual ao resto do app'],
   ['chatbubble-ellipses-outline', 'Legendas em português buscadas automaticamente'],
   ['phone-portrait-outline', 'Celular, TV e computador com a mesma conta'],
 ];
