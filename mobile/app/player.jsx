@@ -25,6 +25,7 @@ import { useDownloads } from '../contexts/DownloadContext';
 import NetInfo from '@react-native-community/netinfo';
 import { getPref } from '../lib/prefs';
 import { normalizeVersions, altMediaUrl, normalizeMediaUrl } from '../lib/mediaUrl';
+import { loadExtraEpisodes } from '../lib/iptvEpisodes';
 
 let Brightness = null;
 try { Brightness = require('expo-brightness'); } catch {}
@@ -170,7 +171,8 @@ function PlayerScreen() {
   const routeParams = useLocalSearchParams();
   const [swapped, setSwapped] = useState(null);
   const params = swapped || routeParams;
-  const { title, id, type, seriesId, posterUrl } = params;
+  const { title, id, type, seriesId, posterUrl, iptvRef } = params;
+  const iptvMeta = useMemo(() => { try { return params.iptvMeta ? JSON.parse(params.iptvMeta) : {}; } catch { return {}; } }, [params.iptvMeta]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -581,8 +583,17 @@ function PlayerScreen() {
   // Load episodes for sheet
   useEffect(() => {
     if (!seriesId) return;
-    api.get(`/series/${seriesId}/episodes`).then(r => {
-      setEpisodes(Array.isArray(r.data) ? r.data : []);
+    api.get(`/series/${seriesId}/episodes`).then(async r => {
+      const ours = Array.isArray(r.data) ? r.data : [];
+      setEpisodes(ours);
+      // episódios que só o IPTV tem entram na mesma lista (anterior/próximo e lista de episódios)
+      if (!activeProfile?.is_kids && /^[0-9a-f-]{36}$/i.test(String(seriesId))) {
+        const extra = await loadExtraEpisodes(String(seriesId));
+        if (extra.length) {
+          const have = new Set(ours.map(e => `${e.season_number}x${e.episode_number}`));
+          setEpisodes([...ours, ...extra.filter(e => !have.has(`${e.season_number}x${e.episode_number}`))]);
+        }
+      }
     }).catch(() => {});
   }, [seriesId]);
 
@@ -745,7 +756,18 @@ function PlayerScreen() {
       ct = isCasting ? lastRemotePosRef.current : getPos();
       dur = isCasting ? (durRef.current || 0) : getDur();
     } catch { return; } // player já liberado
-    if (!id || ct < 5) return;
+    if ((!id && !iptvRef) || ct < 5) return;
+    // filme/episódio do IPTV: o ponto onde parou vai para o histórico do IPTV (mesmo "Continuar assistindo")
+    if (iptvRef) {
+      try {
+        await api.post('/iptv/vod/progress', {
+          ref: iptvRef, title: iptvMeta.title || undefined, episode_title: iptvMeta.episode_title || undefined,
+          poster_url: iptvMeta.poster_url || posterUrl || undefined,
+          progress: Math.floor(ct), duration: Math.floor(dur), profile_id: activeProfile?.id || null,
+        });
+      } catch {}
+      return;
+    }
     try {
       await api.post('/history', {
         content_type: type === 'episode' ? 'episode' : 'movie',
@@ -1044,10 +1066,14 @@ function PlayerScreen() {
     };
     if (seriesId) navParams.seriesId = seriesId;
     if (posterUrl) navParams.posterUrl = posterUrl;
+    if (ep.iptv) {
+      navParams.iptvRef = ep.iptvRef;
+      navParams.iptvMeta = JSON.stringify({ title: seriesName || '', episode_title: ep.title || '', poster_url: posterUrl || '' });
+    }
     if (after) navParams.nextEpisode = JSON.stringify(buildNavEpParam(after));
     swapTo(navParams);
     // O novo episódio entra já no "Continuar assistindo", mesmo se o app fechar em seguida
-    api.post('/history', {
+    if (!ep.iptv) api.post('/history', {
       content_type: 'episode', content_id: String(ep.id), episode_id: String(ep.id),
       series_id: seriesId || undefined, progress: 1, duration: 0, only_if_new: true,
       profile_id: activeProfile?.id || null,
@@ -1093,6 +1119,8 @@ function PlayerScreen() {
     subtitle_pt: ep.subtitle_pt || null,
     subtitle_en: ep.subtitle_en || null,
     subtitle_es: ep.subtitle_es || null,
+    iptv: ep.iptv || undefined,
+    iptvRef: ep.iptvRef || undefined,
   });
 
   const SheetBody = sheet === 'episodes' ? View : ScrollView;

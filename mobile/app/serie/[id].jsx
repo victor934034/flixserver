@@ -17,7 +17,7 @@ import { useDownloads } from '../../contexts/DownloadContext';
 import { useParental } from '../../contexts/ParentalContext';
 import { useProfile } from '../../contexts/ProfileContext';
 import { useRequireLogin } from '../../lib/guest';
-import { IptvExtraEpisodes } from '../../components/IptvEpisodeList';
+import { loadExtraEpisodes, loadIptvRows, keyOfRef, iptvSubtitles } from '../../lib/iptvEpisodes';
 
 export default function SerieDetail() {
   const { id, startAt, episodeId, seasonNum } = useLocalSearchParams();
@@ -56,6 +56,15 @@ export default function SerieDetail() {
       const eps = Array.isArray(eRes.data) ? eRes.data : (eRes.data?.data ?? []);
       setEpisodes(eps);
       if (eps.length > 0) setSeason(eps[0].season_number);
+      // episódios que só o IPTV tem entram na mesma lista, sem aparecer como outra fonte
+      if (!activeProfile?.is_kids) {
+        loadExtraEpisodes(id).then(extra => {
+          if (!extra.length) return;
+          const have = new Set(eps.map(e => `${e.season_number}x${e.episode_number}`));
+          const fresh = extra.filter(e => !have.has(`${e.season_number}x${e.episode_number}`));
+          if (fresh.length) setEpisodes(prev => [...prev, ...fresh.filter(e => !prev.some(p => p.id === e.id))]);
+        });
+      }
       const wl = Array.isArray(wRes.data) ? wRes.data : [];
       setListItem(wl.find(i => i.content_id === id) || null);
       try { const lr = await api.get(`/likes/series/${id}`); setLikeData(lr.data); } catch {}
@@ -142,10 +151,29 @@ export default function SerieDetail() {
           const from = resumeFrom(h.progress, h.duration, h.completed);
           if (h.content_type === 'episode' && from > 0 && !(epId in map)) map[epId] = from;
         });
-        const { marks, last } = episodeMarks(rows, id);
+        const { marks, last: lastOurs } = episodeMarks(rows, id);
         setEpSeconds(map);
         setEpMarks(marks);
-        setLastEp(last);
+        setLastEp(lastOurs);
+        // o que foi visto no IPTV entra nas mesmas marcas
+        if (episodes.some(e => e.iptv)) {
+          loadIptvRows({ profileId: activeProfile.id, seriesId: id }).then(iptvRows => {
+            if (!alive || !iptvRows.length) return;
+            const m2 = { ...marks }, s2 = { ...map };
+            let last = lastOurs, lastAt = rows.length ? new Date(rows[0].last_watched).getTime() : 0;
+            for (const r of iptvRows) {
+              const key = keyOfRef(r.ref);
+              if (!key) continue;
+              const done = !!r.completed || (r.duration > 0 && r.progress >= r.duration * 0.9);
+              if (!m2[key]) m2[key] = { done, ratio: r.duration > 0 ? Math.min(r.progress / r.duration, 1) : 0 };
+              const from = resumeFrom(r.progress, r.duration, r.completed);
+              if (from > 0 && !(key in s2)) s2[key] = from;
+              const at = new Date(r.last_watched).getTime();
+              if (at > lastAt && (done || r.progress > 5)) { lastAt = at; last = { id: key, done, season: Number(/(\d+)x/.exec(r.ref)?.[1]) }; }
+            }
+            setEpSeconds(s2); setEpMarks(m2); setLastEp(last);
+          });
+        }
         // abre direto na temporada em que a pessoa parou (só na primeira vez)
         const found = last && episodes.find(e => String(e.id) === last.id);
         if (found && !seasonPickedRef.current && !seasonNum) setSeason(found.season_number);
@@ -187,6 +215,8 @@ export default function SerieDetail() {
     subtitle_pt: ep.subtitle_pt || null,
     subtitle_en: ep.subtitle_en || null,
     subtitle_es: ep.subtitle_es || null,
+    iptv: ep.iptv || undefined,
+    iptvRef: ep.iptvRef || undefined,
   });
 
   // Baixa a temporada toda em fila (um por vez, pra nao saturar rede/disco).
@@ -197,6 +227,7 @@ export default function SerieDetail() {
     if (!requireLogin('Entre para baixar e assistir sem internet.')) return;
     if (seasonQueueRunning) { seasonQueueAbort.current = true; return; }
     const pending = currentEps.filter(ep => {
+      if (ep.iptv) return false;
       const url = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
       if (!url) return false;
       const version = ep.file_dubbing ? 'dubbing' : ep.file_subtitled ? 'subtitled' : ep.file_cinema ? 'cinema' : ep.file_color ? 'color' : 'bw';
@@ -232,6 +263,7 @@ export default function SerieDetail() {
   };
 
   const handleEpDownload = (ep) => {
+    if (ep.iptv) return;
     if (!requireLogin('Entre para baixar e assistir sem internet.')) return;
     const version = ep.file_dubbing ? 'dubbing' : ep.file_subtitled ? 'subtitled' : ep.file_cinema ? 'cinema' : ep.file_color ? 'color' : 'bw';
     const url = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
@@ -271,6 +303,9 @@ export default function SerieDetail() {
     const allowed = await checkAccess(serie);
     if (!allowed) return;
 
+    // episódio do IPTV: busca a legenda em português na hora (os nossos já têm a legenda cadastrada)
+    const iptvSubs = ep.iptv ? await iptvSubtitles({ tmdb: serie.tmdb_id, kind: 'episode', season: ep.season_number, episode: ep.episode_number }) : null;
+
     // Use downloaded file if available
     const dlStatus = getStatus(ep.id, version);
     const url = dlStatus.state === 'done' ? dlStatus.filePath : remoteUrl;
@@ -298,13 +333,17 @@ export default function SerieDetail() {
         color: ep.file_color || null,
         bw: ep.file_bw || null,
       }),
-      subtitles: JSON.stringify({
+      subtitles: JSON.stringify(iptvSubs && iptvSubs.pt ? iptvSubs : {
         pt: ep.subtitle_pt || null,
         en: ep.subtitle_en || null,
         es: ep.subtitle_es || null,
       }),
       seriesId: id,
     };
+    if (ep.iptv) {
+      playerParams.iptvRef = ep.iptvRef;
+      playerParams.iptvMeta = JSON.stringify({ title: serie.title, episode_title: ep.title || '', poster_url: serie.poster_url || '' });
+    }
     if (nextEp) playerParams.nextEpisode = JSON.stringify(buildEpParam(nextEp));
     if (resumeSec > 5) playerParams.startAt = String(Math.floor(resumeSec));
     if (replace) {
@@ -538,7 +577,7 @@ export default function SerieDetail() {
                 </View>
               </TouchableOpacity>
 
-              {hasFile && (
+              {hasFile && !ep.iptv && (
                 <TouchableOpacity
                   style={styles.epDlBtn}
                   onPress={() => { if (requireLogin('Entre para assistir junto com os amigos.')) setTogetherEp(ep); }}
@@ -547,7 +586,7 @@ export default function SerieDetail() {
                 </TouchableOpacity>
               )}
 
-              {hasFile && (
+              {hasFile && !ep.iptv && (
                 <TouchableOpacity
                   style={styles.epDlBtn}
                   onPress={() => handleEpDownload(ep)}
@@ -568,9 +607,7 @@ export default function SerieDetail() {
           );
         })}
       </View>
-      <View style={{ paddingHorizontal: 16, paddingBottom: 32 }}>
-        <IptvExtraEpisodes seriesId={id} seriesTitle={serie.title} posterUrl={serie.poster_url} />
-      </View>
+      <View style={{ paddingBottom: 32 }} />
       <TogetherChooser
         visible={!!togetherEp}
         title={togetherEp ? `${serie.title} · T${togetherEp.season_number}E${String(togetherEp.episode_number).padStart(2, '0')}` : ''}

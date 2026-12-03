@@ -2,8 +2,21 @@ const router = require('express').Router();
 const { supabase } = require('../services/supabase');
 const { authMiddleware } = require('../middleware/auth');
 const { removeFromContinue } = require('../services/continueWatching');
+const iptvHistory = require('../services/iptvHistory');
 
 router.use(authMiddleware);
+
+// Apps novos pedem ?iptv=1 e recebem também o que viram do IPTV (os antigos não sabem abrir esses itens)
+async function withIptv(req, profileId, rows) {
+  if (req.query.iptv !== '1') return rows;
+  try {
+    const extra = await iptvHistory.asHistory(req.user.id, profileId);
+    return [...rows, ...extra].sort((a, b) => new Date(b.last_watched) - new Date(a.last_watched)).slice(0, 50);
+  } catch (e) {
+    console.error('[history] iptv:', e.message); // tabela ainda não criada: segue só com os nossos
+    return rows;
+  }
+}
 
 router.get('/', async (req, res) => {
   try {
@@ -45,7 +58,7 @@ router.get('/', async (req, res) => {
     const { data: items, error } = await query;
 
     if (error) throw error;
-    if (!items || items.length === 0) return res.json([]);
+    if (!items || items.length === 0) return res.json(await withIptv(req, profileId, []));
 
     const movieIds = items.filter(i => i.content_type === 'movie').map(i => i.content_id);
     const episodeIds = items.filter(i => i.content_type === 'episode').map(i => i.content_id);
@@ -93,7 +106,7 @@ router.get('/', async (req, res) => {
       };
     });
 
-    res.json(enriched);
+    res.json(await withIptv(req, profileId, enriched));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -107,7 +120,10 @@ router.delete('/:id', async (req, res) => {
     const { data: row } = await supabase.from('watch_history')
       .select('id, content_type, content_id, series_id, profile_id')
       .eq('id', req.params.id).eq('user_id', req.user.id).single();
-    if (!row) return res.status(404).json({ error: 'Item não encontrado' });
+    if (!row) {
+      if (await iptvHistory.removeFromContinue(req.user.id, req.params.id).catch(() => false)) return res.json({ ok: true });
+      return res.status(404).json({ error: 'Item não encontrado' });
+    }
 
     let type = 'movie', id = row.content_id;
     if (row.content_type === 'episode') {

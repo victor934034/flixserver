@@ -2,6 +2,9 @@
 //  GET /api/iptv/vod/movies|series?search=&page=&limit=   lista sem o que já é do FlixHome
 //  GET /api/iptv/vod/movies/:id | series/:id              detalhes com os endereços de reprodução
 //  GET /api/iptv/vod/extra-episodes/:ourSeriesId          episódios que só o IPTV tem
+//  POST /api/iptv/vod/progress                            guarda onde parou (Continuar assistindo)
+//  GET  /api/iptv/vod/progress?vod_id=|our_series_id=     pontos salvos para retomar
+//  GET  /api/iptv/vod/subtitle-url?tmdb=&kind=&season=&episode=  legenda em português (se existir)
 //  GET /api/iptv/vod/web-stream?t=                        repasse HTTPS para o site
 const router = require('express').Router();
 const axios = require('axios');
@@ -9,6 +12,8 @@ const jwt = require('jsonwebtoken');
 const { authMiddleware } = require('../middleware/auth');
 const catalog = require('../services/iptvCatalog');
 const { getCredential } = require('../services/iptvAccess');
+const history = require('../services/iptvHistory');
+const subs = require('../services/iptvSubtitles');
 
 async function activeCred(userId) {
   const cred = await getCredential(userId);
@@ -40,6 +45,16 @@ router.get('/web-stream', async (req, res) => {
   } catch (e) {
     if (!res.headersSent) res.sendStatus(502); else res.destroy();
   }
+});
+
+// Legenda: o app/site baixa por endereço assinado (o player não manda login)
+router.get('/subtitle', async (req, res) => {
+  let t;
+  try { t = jwt.verify(String(req.query.t || ''), process.env.JWT_SECRET, { algorithms: ['HS256'] }); } catch { return res.sendStatus(403); }
+  if (t.k !== 'sub') return res.sendStatus(403);
+  const vtt = await subs.find(t.q);
+  if (!vtt) return res.sendStatus(404);
+  res.set({ 'Content-Type': 'text/vtt; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }).send(vtt);
 });
 
 router.use(authMiddleware, async (req, res, next) => {
@@ -77,6 +92,29 @@ function withUrls(req, type, versions) {
   return out;
 }
 const withEpisodeUrls = (req, episodes) => episodes.map(e => ({ ...e, versions: withUrls(req, 'series', e.versions) }));
+
+router.get('/subtitle-url', handle(async req => {
+  const q = { tmdb: req.query.tmdb, kind: req.query.kind === 'episode' ? 'episode' : 'movie', season: req.query.season, episode: req.query.episode };
+  if (!subs.valid(q) || !(await subs.find(q))) return { url: null };
+  const t = jwt.sign({ k: 'sub', q }, process.env.JWT_SECRET, { expiresIn: 8 * 3600 });
+  return { url: `/api/iptv/vod/subtitle?t=${t}` };
+}));
+
+router.post('/progress', async (req, res) => {
+  try { res.json(await history.saveProgress(req.user.id, req.body || {})); }
+  catch (e) {
+    if (e.status === 400) return res.status(400).json({ error: e.message });
+    console.error('[iptv-vod] progress:', e.message);
+    res.status(500).json({ error: 'Não foi possível guardar o ponto onde você parou.' });
+  }
+});
+router.get('/progress', async (req, res) => {
+  try {
+    res.json(await history.listProgress(req.user.id, {
+      profileId: req.query.profile_id, vodId: req.query.vod_id, ourSeriesId: req.query.our_series_id,
+    }));
+  } catch (e) { console.error('[iptv-vod] progress:', e.message); res.json([]); }
+});
 
 router.get('/extra-episodes/:seriesId', handle(async req =>
   withEpisodeUrls(req, await catalog.extraEpisodes(req.iptv, req.params.seriesId))));

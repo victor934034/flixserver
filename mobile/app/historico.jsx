@@ -17,7 +17,7 @@ export default function HistoricoScreen() {
 
   const fetchHistory = useCallback(() => {
     setLoading(true);
-    api.get('/history?limit=50')
+    api.get('/history?limit=50&iptv=1')
       .then(r => setItems(Array.isArray(r.data) ? r.data : []))
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -26,6 +26,10 @@ export default function HistoricoScreen() {
   useFocusEffect(fetchHistory);
 
   const navigate = (item) => {
+    if (item.iptv && !item.series_id) {
+      router.push({ pathname: '/iptv-titulo', params: { kind: item.iptv_kind === 'series' ? 'series' : 'movies', id: String(item.iptv_id) } });
+      return;
+    }
     const route = item.content_type === 'movie'
       ? `/filme/${item.content_id}`
       : `/serie/${item.series_id || item.content_id}`;

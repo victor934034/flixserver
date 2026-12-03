@@ -349,6 +349,7 @@ async function movieDetail(cred, id) {
   return {
     ...publicItem('movies', item),
     our_id: findOurs(await ours('movies'), { ...item, tmdb: item.tmdb || tmdbOf(info) }),
+    tmdb_id: item.tmdb || tmdbOf(info),
     synopsis: info.plot || info.description || '',
     genre: info.genre || '',
     duration: info.duration || '',
@@ -399,6 +400,7 @@ async function seriesDetail(cred, id) {
   return {
     ...publicItem('series', item),
     our_id: findOurs(await ours('series'), { ...item, tmdb: item.tmdb || tmdbOf(info) }),
+    tmdb_id: item.tmdb || tmdbOf(info),
     synopsis: info.plot || '',
     genre: info.genre || '',
     poster_url: item.poster || httpUrl(info.cover),

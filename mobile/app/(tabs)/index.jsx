@@ -27,6 +27,12 @@ function ContinueCard({ item, onRemove }) {
 
   const handlePress = async () => {
     if (pressing) return;
+    // veio do IPTV: abre a tela do título, que já oferece "Continuar" de onde parou
+    if (item.iptv) {
+      if (item.series_id) router.push(`/serie/${item.series_id}`);
+      else router.push({ pathname: '/iptv-titulo', params: { kind: item.iptv_kind === 'series' ? 'series' : 'movies', id: String(item.iptv_id) } });
+      return;
+    }
     if (item.content_type === 'movie') {
       router.push({ pathname: `/filme/${item.content_id}`, params: { startAt: String(Math.floor(item.progress)) } });
       return;
@@ -158,7 +164,7 @@ export default function HomeScreen() {
       return;
     }
     try {
-      const hRes = await api.get(`/history?limit=10&profile_id=${activeProfile.id}`);
+      const hRes = await api.get(`/history?limit=10&iptv=1&profile_id=${activeProfile.id}`);
       const history = Array.isArray(hRes.data) ? hRes.data : [];
       const filtered = history.filter(h => !h.completed && h.progress > 0 && h.title);
       setContinueItems(onePerTitle(filtered));
