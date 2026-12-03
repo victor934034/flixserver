@@ -4,6 +4,7 @@ import api from '../../../lib/api';
 import styles from '../filmes/novo/page.module.css';
 import BannersTrial from './BannersTrial';
 import AvisoIptv from './AvisoIptv';
+import LegendasAutomaticas from './LegendasAutomaticas';
 
 const DEFAULT_PLANS = [
   { id: 'monthly_2',   name: 'Mensal · 2 Telas',     price: 9.90,   promo_price: 2.90, duration_days: 30,  active: true,  badge: null,           description: 'Acesso por 1 mês',       highlight: false, max_streams: 2 },
@@ -255,6 +256,7 @@ export default function Configuracoes() {
 
       <AvisoIptv initialPublication={settings.iptv_notice_publication} />
       <BannersTrial />
+      <LegendasAutomaticas />
 
       {/* ── GRUPO DO TELEGRAM ── */}
       <section style={{ marginBottom: 40 }}>

@@ -145,6 +145,7 @@ app.use('/api/upload', uploadRouter);
 app.use('/api/tmdb', tmdbRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/admin/goanime', require('./routes/goAnimeVps'));
+app.use('/api/admin/subtitles', require('./routes/subtitleAuto'));
 app.use('/api/admin', adminRouter);
 app.use('/api/watchlist', watchlistRouter);
 app.use('/api/history', historyRouter);
@@ -438,4 +439,7 @@ httpServer.listen(PORT, localApi ? '127.0.0.1' : undefined, () => {
     checkFulfilledSuggestions(supabase).catch(e => console.error('[cron] pedidos atendidos:', e.message));
   setTimeout(runSuggestionAlerts, 4 * 60 * 1000);
   setInterval(runSuggestionAlerts, 15 * 60 * 1000);
+
+  // Legendas: procura sozinha a legenda em português de tudo que ainda não tem (liga/desliga em Configurações)
+  require('./services/subtitleAuto').start();
 });

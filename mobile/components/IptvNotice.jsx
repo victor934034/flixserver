@@ -8,6 +8,14 @@ import api from '../lib/api';
 
 const SEEN_KEY = 'seenIptvNoticePublication';
 
+const BENEFITS = [
+  ['tv-outline', 'Canais ao vivo: esportes, notícias, filmes, infantis e muito mais'],
+  ['film-outline', 'Mais de 60 mil filmes e séries direto no app, ao lado do catálogo do FlixHome'],
+  ['layers-outline', 'Série incompleta? O IPTV completa os episódios que faltam'],
+  ['chatbubble-ellipses-outline', 'Legendas em português buscadas automaticamente'],
+  ['phone-portrait-outline', 'Celular, TV e computador com a mesma conta'],
+];
+
 export default function IptvNotice() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -73,9 +81,17 @@ export default function IptvNotice() {
               <Ionicons name="tv-outline" size={26} color="#ff6670" />
             </View>
             <Text style={styles.title} accessibilityRole="header">IPTV no FlixHome</Text>
-            <Text style={styles.price}>A partir de R$ 11,90 por mês</Text>
+            <Text style={styles.price}>Mais de 60 mil conteúdos por R$ 11,90 ao mês</Text>
+            <View style={styles.list}>
+              {BENEFITS.map(([icon, text]) => (
+                <View key={text} style={styles.item}>
+                  <Ionicons name={icon} size={18} color="#4ADE80" style={styles.itemIcon} />
+                  <Text style={styles.itemText}>{text}</Text>
+                </View>
+              ))}
+            </View>
             <Text style={styles.message}>
-              O IPTV é a única opção paga do app. Os filmes continuam gratuitos.
+              O IPTV é a única opção paga do app. O catálogo do FlixHome continua gratuito.
             </Text>
             {trialHours > 0 && (
               <>
@@ -122,7 +138,11 @@ const styles = StyleSheet.create({
   },
   title: { color: '#fff', fontSize: 23, fontWeight: '800', textAlign: 'center' },
   price: { color: '#ff7880', fontSize: 18, fontWeight: '700', marginTop: 8, textAlign: 'center' },
-  message: { color: '#ded6d8', fontSize: 15, marginTop: 12, textAlign: 'center' },
+  list: { alignSelf: 'stretch', marginTop: 16, gap: 10 },
+  item: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  itemIcon: { marginTop: 1 },
+  itemText: { flex: 1, color: '#ded6d8', fontSize: 14, lineHeight: 20 },
+  message: { color: '#a89fa2', fontSize: 13, marginTop: 16, textAlign: 'center' },
   primary: { alignSelf: 'stretch', marginTop: 24, padding: 14, borderRadius: 12, backgroundColor: '#bb1024' },
   primaryText: { color: '#fff', fontSize: 15, fontWeight: '700', textAlign: 'center' },
   trial: { color: '#4ADE80', fontSize: 16, fontWeight: '700', marginTop: 14, textAlign: 'center' },

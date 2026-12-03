@@ -26,8 +26,15 @@ export default function AvisoIptv({ initialPublication }) {
   return (
     <section className={styles.tmdbBox}>
       <h2 className={styles.sectionTitle}>Aviso de IPTV no app</h2>
-      <p style={{ marginTop: 12 }}><strong>IPTV a partir de R$ 11,90 por mês</strong></p>
-      <p>O IPTV é a única opção paga do app. Os filmes continuam gratuitos.</p>
+      <p style={{ marginTop: 12 }}><strong>Mais de 60 mil conteúdos por R$ 11,90 ao mês</strong></p>
+      <ul style={{ margin: '8px 0 8px 18px' }}>
+        <li>Canais ao vivo: esportes, notícias, filmes, infantis e muito mais</li>
+        <li>Mais de 60 mil filmes e séries direto no app, ao lado do catálogo do FlixHome</li>
+        <li>Série incompleta? O IPTV completa os episódios que faltam</li>
+        <li>Legendas em português buscadas automaticamente</li>
+        <li>Celular, TV e computador com a mesma conta</li>
+      </ul>
+      <p>O IPTV é a única opção paga do app. O catálogo do FlixHome continua gratuito.</p>
       <p>🎁 Teste grátis por 1 hora, uma vez por pessoa. <small style={{ color: 'var(--text-muted)' }}>(aparece só para quem ainda pode testar, com o botão “Testar grátis”)</small></p>
       <p role="status" style={{ marginTop: 12, color: 'var(--text-muted)' }}>
         {saving ? 'Salvando...' : active ? 'Publicado' : 'Fora do ar'}
