@@ -11,12 +11,13 @@ const axios = require('axios');
 const jwt = require('jsonwebtoken');
 const { authMiddleware } = require('../middleware/auth');
 const catalog = require('../services/iptvCatalog');
-const { getCredential } = require('../services/iptvAccess');
+const external = require('../services/iptvExternal');
+const { safeOptions } = require('../services/safeHttp');
 const history = require('../services/iptvHistory');
 const subs = require('../services/iptvSubtitles');
 
 async function activeCred(userId) {
-  const cred = await getCredential(userId);
+  const cred = await external.getLiveCredential(userId);
   return cred?.active ? cred : null;
 }
 
@@ -32,8 +33,10 @@ router.get('/web-stream', async (req, res) => {
     const [id, ext] = t.f.split('.');
     const abort = new AbortController();
     res.on('close', () => abort.abort());
-    const upstream = await axios.get(catalog.mediaUrl(cred, t.m, id, ext), {
-      responseType: 'stream', timeout: 20000, maxRedirects: 5, signal: abort.signal,
+    const media = catalog.mediaUrl(cred, t.m, id, ext);
+    const upstream = await axios.get(media, {
+      ...(cred.external ? safeOptions(media) : { maxRedirects: 5 }),
+      responseType: 'stream', timeout: 20000, signal: abort.signal,
       headers: { 'Accept-Encoding': 'identity', ...(req.headers.range ? { Range: req.headers.range } : {}) },
       validateStatus: s => s === 200 || s === 206 || s === 416,
     });
@@ -59,8 +62,9 @@ router.get('/subtitle', async (req, res) => {
 
 router.use(authMiddleware, async (req, res, next) => {
   try {
-    if (!(await catalog.enabled())) return res.status(403).json({ error: 'Catálogo do IPTV desligado', code: 'vod_off' });
     req.iptv = await activeCred(req.user.id);
+    // a chave do admin vale para o nosso IPTV; quem tem fornecedor próprio sempre vê o catálogo dele
+    if (!req.iptv?.external && !(await catalog.enabled())) return res.status(403).json({ error: 'Catálogo do IPTV desligado', code: 'vod_off' });
     if (!req.iptv) return res.status(403).json({ error: 'Sem acesso IPTV ativo', code: 'no_iptv' });
     next();
   } catch (e) {
@@ -101,7 +105,7 @@ router.get('/subtitle-url', handle(async req => {
 }));
 
 router.post('/progress', async (req, res) => {
-  try { res.json(await history.saveProgress(req.user.id, req.body || {})); }
+  try { res.json(await history.saveProgress(req.user.id, req.body || {}, req.iptv.provider)); }
   catch (e) {
     if (e.status === 400) return res.status(400).json({ error: e.message });
     console.error('[iptv-vod] progress:', e.message);
@@ -111,7 +115,7 @@ router.post('/progress', async (req, res) => {
 router.get('/progress', async (req, res) => {
   try {
     res.json(await history.listProgress(req.user.id, {
-      profileId: req.query.profile_id, vodId: req.query.vod_id, ourSeriesId: req.query.our_series_id,
+      profileId: req.query.profile_id, vodId: req.query.vod_id, ourSeriesId: req.query.our_series_id, provider: req.iptv.provider,
     }));
   } catch (e) { console.error('[iptv-vod] progress:', e.message); res.json([]); }
 });

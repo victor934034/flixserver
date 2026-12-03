@@ -139,6 +139,9 @@ app.use('/api/referrals/apply', strictLimiter(10));
 app.use('/api/iptv/external', strictLimiter(10));
 app.use('/api/admin', strictLimiter(1500));
 
+// quem usa fornecedor próprio recebe o catálogo dele no lugar do nosso (vem antes das rotas do catálogo)
+app.use('/api', require('./routes/externalCatalog'));
+
 app.use('/api/movies', moviesRouter);
 app.use('/api/series', seriesRouter);
 app.use('/api/episodes', episodesRouter);

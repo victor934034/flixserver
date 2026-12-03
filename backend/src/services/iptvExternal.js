@@ -70,7 +70,23 @@ async function testLogin({ server_url, username, password }, http = axios) {
   throw fail(server_url ? 'Usuário ou senha não aceitos por esse servidor.' : 'Usuário ou senha não aceitos. Se o seu fornecedor tem um servidor próprio, digite o endereço.');
 }
 
+// o catálogo inteiro consulta isto a cada pedido: guarda por pouco tempo
+const cache = new Map();
+const CACHE_MS = 30000;
 async function getExternal(userId) {
+  const hit = cache.get(userId);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+  const value = await readExternal(userId);
+  if (cache.size > 5000) cache.clear();
+  cache.set(userId, { at: Date.now(), value });
+  return value;
+}
+
+// identifica o fornecedor (separa o "Continuar assistindo" de cada um)
+const providerKey = (ext) => (ext ? crypto.createHash('sha1').update(`${ext.server_url || ''}|${ext.username}`).digest('hex').slice(0, 16) : '');
+const providerOf = async (userId) => providerKey(await getExternal(userId));
+
+async function readExternal(userId) {
   const { data, error } = await supabase.from('iptv_external').select('server_url, username, password').eq('user_id', userId).maybeSingle();
   if (error || !data) return null; // sem a tabela (SQL ainda não rodado) o recurso só fica desligado
   try { return { server_url: data.server_url, username: data.username, password: decrypt(data.password) }; }
@@ -82,10 +98,10 @@ async function getLiveCredential(userId) {
   const ext = await getExternal(userId);
   if (!ext) {
     const own = await getCredential(userId);
-    return own ? { ...own, external: false, servers: ourServers() } : own;
+    return own ? { ...own, external: false, provider: '', servers: ourServers() } : own;
   }
   return {
-    external: true, active: true, expires_at: null,
+    external: true, active: true, expires_at: null, provider: providerKey(ext),
     xc_username: ext.username, xc_password: ext.password,
     server_url: ext.server_url, servers: ext.server_url ? [ext.server_url] : ourServers(),
   };
@@ -99,12 +115,14 @@ async function saveExternal(userId, body) {
     password: encrypt(input.password), updated_at: new Date().toISOString(),
   }, { onConflict: 'user_id' });
   if (error) throw fail('Não foi possível salvar agora.', 500);
+  cache.delete(userId);
   return { server_url: input.server_url, username: input.username };
 }
 
 async function removeExternal(userId) {
   const { error } = await supabase.from('iptv_external').delete().eq('user_id', userId);
   if (error) throw fail('Não foi possível remover agora.', 500);
+  cache.delete(userId);
 }
 
-module.exports = { parseInput, testLogin, encrypt, decrypt, netOptions, getExternal, getLiveCredential, saveExternal, removeExternal };
+module.exports = { providerKey, providerOf, parseInput, testLogin, encrypt, decrypt, netOptions, getExternal, getLiveCredential, saveExternal, removeExternal };

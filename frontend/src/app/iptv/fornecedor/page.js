@@ -27,7 +27,7 @@ export default function FornecedorPage() {
   async function save(e) {
     e.preventDefault();
     setBusy(true); setError('');
-    try { await api.put('/iptv/external', form, { timeout: 45000 }); router.push('/iptv'); }
+    try { await api.put('/iptv/external', form, { timeout: 45000 }); window.location.href = '/'; }
     catch (err) { setError(err.response?.data?.error || 'Não foi possível conectar agora.'); setBusy(false); }
   }
 
@@ -43,7 +43,7 @@ export default function FornecedorPage() {
       <main className={s.page}>
         <div className={s.panel}>
           <h1>IPTV de outro fornecedor</h1>
-          <p>Digite os dados que o seu fornecedor te passou. Os canais ao vivo dele aparecem aqui, no celular e na TV, na mesma conta.</p>
+          <p>Digite os dados que o seu fornecedor te passou. O app passa a mostrar os canais, filmes e séries dele no lugar do catálogo do FlixHome, aqui, no celular e na TV.</p>
           <form onSubmit={save} className={d.form}>
             <input className={d.input} value={form.server_url} onChange={set('server_url')} placeholder="Servidor, se o seu precisar (http://servidor.com:8080)" aria-label="Servidor" autoComplete="off" />
             <input className={d.input} value={form.username} onChange={set('username')} placeholder="Usuário" aria-label="Usuário" autoComplete="off" />

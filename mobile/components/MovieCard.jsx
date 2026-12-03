@@ -26,7 +26,8 @@ function MovieCard({ item, type, compact = false, cardWidth, progress }) {
   // useWindowDimensions só é necessário no modo compact — manter a chamada
   // é inofensivo, mas encapsula o motivo para não removê-la por engano.
   const { width: screenWidth } = useWindowDimensions();
-  const isSeries = type === 'series' || (type === 'mixed' && (item.total_seasons != null || item.year_start != null));
+  const isSeries = item.iptv && item.kind ? item.kind === 'series'
+    : type === 'series' || (type === 'mixed' && (item.total_seasons != null || item.year_start != null));
   const versionBadge = getVersionBadge(item, isSeries);
   const seen = useWatched().has(isSeries ? 'series' : 'movie', item.id) && !item.iptv;
   const route = item.iptv ? `/iptv-titulo?kind=${isSeries ? 'series' : 'movies'}&id=${item.id}`

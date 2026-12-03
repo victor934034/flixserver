@@ -6,6 +6,7 @@
 const crypto = require('crypto');
 const axios = require('axios');
 const { supabase, fetchAll } = require('./supabase');
+const { netOptions } = require('./iptvExternal');
 
 const KINDS = {
   movies: { categories: 'get_vod_categories', list: 'get_vod_streams', idField: 'stream_id', table: 'movies', yearField: 'year' },
@@ -14,13 +15,16 @@ const KINDS = {
 
 const servers = () => (process.env.IPTV_SERVER_URL || '').split(',').map(u => u.trim().replace(/\/$/, '')).filter(Boolean);
 
+// servidores da conta: os do fornecedor próprio ou os nossos
+const serversOf = (cred) => (cred?.servers?.length ? cred.servers : servers());
+
 // GET na player_api.php com failover. A mensagem de erro não leva a URL (tem usuário e senha).
 async function xc(cred, action, extra = '', timeout = 20000) {
   let lastErr;
-  for (const server of servers()) {
+  for (const server of serversOf(cred)) {
     try {
       const url = `${server}/player_api.php?username=${encodeURIComponent(cred.xc_username)}&password=${encodeURIComponent(cred.xc_password)}&action=${action}${extra}`;
-      const { data } = await axios.get(url, { timeout, maxContentLength: 120 * 1024 * 1024 });
+      const { data } = await axios.get(url, { timeout, maxContentLength: 120 * 1024 * 1024, ...(cred.external ? netOptions(server) : {}) });
       return data;
     } catch (e) { lastErr = new Error(`servidor IPTV: ${e.response?.status || e.code || 'falha'}`); }
   }
@@ -146,6 +150,9 @@ async function loadOurs(kind) {
   return oursCache[kind];
 }
 const ours = async (kind) => (await loadOurs(kind)).index;
+// com fornecedor próprio o catálogo do FlixHome sai de cena: nada nosso para esconder ou misturar
+const NONE = { index: indexOurs([], 'year'), entries: [] };
+const mineFor = (cred, kind) => (cred.external ? NONE : loadOurs(kind));
 
 // ───────────── cache do catálogo ─────────────
 // Contas com o mesmo pacote veem as mesmas categorias, então dividem o mesmo catálogo.
@@ -154,7 +161,7 @@ const categoryCache = new Map(); // usuário do painel → { at, categories }
 const catalogCache = new Map();  // tipo+categorias → { at, items, loading }
 
 async function categoriesOf(cred, kind) {
-  const key = `${kind}|${cred.xc_username}`;
+  const key = `${kind}|${cred.external ? cred.provider : ''}|${cred.xc_username}`;
   const hit = categoryCache.get(key);
   if (hit && Date.now() - hit.at < 10 * 60000) return hit.categories;
   const categories = await xc(cred, KINDS[kind].categories);
@@ -170,14 +177,14 @@ async function categoriesOf(cred, kind) {
 
 async function catalog(cred, kind) {
   const categories = await categoriesOf(cred, kind);
-  const key = `${kind}|${crypto.createHash('sha1').update(categories.map(c => c.category_id).sort().join(',')).digest('hex')}`;
+  const key = `${kind}|${cred.external ? cred.server_url || '' : ''}|${crypto.createHash('sha1').update(categories.map(c => c.category_id).sort().join(',')).digest('hex')}`;
   let entry = catalogCache.get(key);
   if (entry?.items && Date.now() - entry.at < CATALOG_TTL) return entry.items;
   if (!entry?.loading) {
     const loading = xc(cred, KINDS[kind].list, '', 90000).then(rows => {
       if (!Array.isArray(rows)) throw new Error('servidor IPTV não devolveu a lista');
       const items = buildItems(kind, rows, categories);
-      if (catalogCache.size >= 6) catalogCache.delete(catalogCache.keys().next().value);
+      if (catalogCache.size >= 12) catalogCache.delete(catalogCache.keys().next().value);
       catalogCache.set(key, { at: Date.now(), items });
       return items;
     }).catch(e => {
@@ -199,7 +206,7 @@ const publicItem = (kind, it) => ({
 
 async function list(cred, kind, query = {}) {
   const { page = 1, limit = 21 } = query;
-  const [items, index] = await Promise.all([catalog(cred, kind), ours(kind)]);
+  const [items, { index }] = await Promise.all([catalog(cred, kind), mineFor(cred, kind)]);
   const filters = readFilters(query);
   const size = Math.min(60, Math.max(1, Number(limit) || 21));
   const at = (Math.max(1, Number(page) || 1) - 1) * size;
@@ -289,12 +296,12 @@ const OUR_FIELDS = {
 
 // Filmes ou séries dos dois catálogos numa lista só: busca, filtra e ordena ANTES de paginar.
 //   source = 'all' (padrão) | 'iptv'
-async function browse(cred, kind, query = {}) {
+async function browse(cred, kind, query = {}, maxSize = 60) {
   const f = readFilters(query);
-  const size = Math.min(60, Math.max(1, Number(query.limit) || 24));
+  const size = Math.min(maxSize, Math.max(1, Number(query.limit) || 24));
   const page = Math.max(1, Number(query.page) || 1);
-  const onlyIptv = query.source === 'iptv';
-  const mine = await loadOurs(kind);
+  const onlyIptv = cred.external || query.source === 'iptv';
+  const mine = await mineFor(cred, kind);
   let iptvFailed = false;
   const items = await catalog(cred, kind).catch(e => { if (onlyIptv) throw e; iptvFailed = true; return []; });
 
@@ -329,7 +336,26 @@ async function findItem(cred, kind, id) {
 }
 
 const mediaUrl = (cred, type, id, ext) =>
-  `${servers()[0]}/${type}/${encodeURIComponent(cred.xc_username)}/${encodeURIComponent(cred.xc_password)}/${id}.${ext}`;
+  `${serversOf(cred)[0]}/${type}/${encodeURIComponent(cred.xc_username)}/${encodeURIComponent(cred.xc_password)}/${id}.${ext}`;
+
+// O painel nem sempre informa o TMDB, e é por ele que a legenda é encontrada
+const tmdbCache = new Map();
+async function guessTmdb(kind, item) {
+  if (!process.env.TMDB_API_KEY) return null;
+  const key = `${kind}|${item.norm}|${item.year || ''}`;
+  if (tmdbCache.has(key)) return tmdbCache.get(key);
+  try {
+    const movie = kind === 'movies';
+    const { data } = await axios.get(`https://api.themoviedb.org/3/search/${movie ? 'movie' : 'tv'}`, {
+      params: { api_key: process.env.TMDB_API_KEY, language: 'pt-BR', query: item.title }, timeout: 6000,
+    });
+    const hit = (data.results || []).find(r => [r.title, r.name, r.original_title, r.original_name].some(n => n && normalize(n) === item.norm)
+      && closeYears(yearOf(r.release_date || r.first_air_date), item.year));
+    if (tmdbCache.size > 2000) tmdbCache.clear();
+    tmdbCache.set(key, hit?.id || null);
+    return hit?.id || null;
+  } catch { return null; }
+}
 
 // versões no formato do player: { dubbing: {id, ext}, subtitled: {id, ext} }
 function versionsOf(variants) {
@@ -348,8 +374,8 @@ async function movieDetail(cred, id) {
   const info = raw?.info || {};
   return {
     ...publicItem('movies', item),
-    our_id: findOurs(await ours('movies'), { ...item, tmdb: item.tmdb || tmdbOf(info) }),
-    tmdb_id: item.tmdb || tmdbOf(info),
+    our_id: findOurs((await mineFor(cred, 'movies')).index, { ...item, tmdb: item.tmdb || tmdbOf(info) }),
+    tmdb_id: item.tmdb || tmdbOf(info) || await guessTmdb('movies', item),
     synopsis: info.plot || info.description || '',
     genre: info.genre || '',
     duration: info.duration || '',
@@ -399,8 +425,8 @@ async function seriesDetail(cred, id) {
   const { info, episodes } = await episodesOf(cred, item);
   return {
     ...publicItem('series', item),
-    our_id: findOurs(await ours('series'), { ...item, tmdb: item.tmdb || tmdbOf(info) }),
-    tmdb_id: item.tmdb || tmdbOf(info),
+    our_id: findOurs((await mineFor(cred, 'series')).index, { ...item, tmdb: item.tmdb || tmdbOf(info) }),
+    tmdb_id: item.tmdb || tmdbOf(info) || await guessTmdb('series', item),
     synopsis: info.plot || '',
     genre: info.genre || '',
     poster_url: item.poster || httpUrl(info.cover),
@@ -411,6 +437,7 @@ async function seriesDetail(cred, id) {
 
 // Série que existe nos dois: devolve só os episódios que o FlixHome ainda não tem
 async function extraEpisodes(cred, ourSeriesId) {
+  if (cred.external) return [];
   const { data: serie } = await supabase.from('series').select('id, tmdb_id, title, original_title, year_start').eq('id', ourSeriesId).maybeSingle();
   if (!serie) return [];
   const index = indexOurs([serie], 'year_start');

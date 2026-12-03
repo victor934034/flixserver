@@ -27,14 +27,14 @@ function cleanEntry(b) {
 
 const scope = (q, profileId) => (profileId && UUID.test(profileId) ? q.eq('profile_id', profileId) : q.is('profile_id', null));
 
-async function saveProgress(userId, body) {
+async function saveProgress(userId, body, provider = '') {
   const entry = cleanEntry(body);
   if (!entry) { const e = new Error('ref inválido'); e.status = 400; throw e; }
   const profileId = UUID.test(body.profile_id || '') ? body.profile_id : null;
   const progress = int(body.progress), duration = int(body.duration);
   const completed = duration > 0 && progress / duration >= 0.9;
-  const row = { ...entry, user_id: userId, profile_id: profileId, progress, duration, completed, last_watched: new Date().toISOString() };
-  const { data: found, error } = await scope(supabase.from('iptv_history').select('id').eq('user_id', userId).eq('ref', entry.ref), profileId).maybeSingle();
+  const row = { ...entry, provider, user_id: userId, profile_id: profileId, progress, duration, completed, last_watched: new Date().toISOString() };
+  const { data: found, error } = await scope(supabase.from('iptv_history').select('id').eq('user_id', userId).eq('provider', provider).eq('ref', entry.ref), profileId).maybeSingle();
   if (error) throw error;
   if (found) {
     const { user_id, profile_id, ref, kind, ...changes } = row;
@@ -49,8 +49,8 @@ async function saveProgress(userId, body) {
 }
 
 // Pontos já salvos (para retomar e marcar o que foi visto). Filtra por título do IPTV ou por série nossa.
-async function listProgress(userId, { profileId, vodId, ourSeriesId } = {}) {
-  let q = scope(supabase.from('iptv_history').select('ref, progress, duration, completed, last_watched').eq('user_id', userId), profileId);
+async function listProgress(userId, { profileId, vodId, ourSeriesId, provider = '' } = {}) {
+  let q = scope(supabase.from('iptv_history').select('ref, progress, duration, completed, last_watched').eq('user_id', userId).eq('provider', provider), profileId);
   if (vodId && /^\d+$/.test(vodId)) q = q.eq('vod_id', vodId);
   else if (ourSeriesId && UUID.test(ourSeriesId)) q = q.eq('our_series_id', ourSeriesId);
   else return [];
@@ -60,8 +60,8 @@ async function listProgress(userId, { profileId, vodId, ourSeriesId } = {}) {
 }
 
 // Linhas no formato do /history. Uma por série (a mais recente); filmes e séries juntos.
-async function asHistory(userId, profileId, limit = 50) {
-  const { data, error } = await scope(supabase.from('iptv_history').select('*').eq('user_id', userId), profileId)
+async function asHistory(userId, profileId, limit = 50, provider = '') {
+  const { data, error } = await scope(supabase.from('iptv_history').select('*').eq('user_id', userId).eq('provider', provider), profileId)
     .order('last_watched', { ascending: false }).limit(300);
   if (error) throw error;
   const seen = new Set(), out = [];
@@ -87,6 +87,7 @@ async function removeFromContinue(userId, id) {
   const { data: row } = await supabase.from('iptv_history').select('*').eq('id', id).eq('user_id', userId).maybeSingle();
   if (!row) return false;
   let q = scope(supabase.from('iptv_history').delete().eq('user_id', userId), row.profile_id).eq('completed', false);
+  q = q.eq('provider', row.provider || '');
   if (row.kind === 'movie') q = q.eq('ref', row.ref);
   else q = row.our_series_id ? q.eq('our_series_id', row.our_series_id) : q.eq('vod_kind', 'series').eq('vod_id', row.vod_id);
   const { error } = await q;

@@ -29,7 +29,8 @@ function HeroBanner({ items = [] }) {
 
   const item = list[activeIdx] || list[0];
   const isMovie = !item.total_seasons && !item.year_start;
-  const route = isMovie ? `/filme/${item.id}` : `/serie/${item.id}`;
+  const route = item.iptv ? `/iptv-titulo?kind=${item.kind}&id=${item.id}`
+    : isMovie ? `/filme/${item.id}` : `/serie/${item.id}`;
   const name = item.title || item.name || '';
   const bannerH = height * 0.54;
 

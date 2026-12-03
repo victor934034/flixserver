@@ -3,6 +3,7 @@ const { supabase } = require('../services/supabase');
 const { authMiddleware } = require('../middleware/auth');
 const { removeFromContinue } = require('../services/continueWatching');
 const iptvHistory = require('../services/iptvHistory');
+const { providerOf } = require('../services/iptvExternal');
 
 router.use(authMiddleware);
 
@@ -21,6 +22,13 @@ async function withIptv(req, profileId, rows) {
 router.get('/', async (req, res) => {
   try {
     const profileId = req.query.profile_id || req.headers['x-profile-id'] || null;
+
+    // fornecedor próprio: só o que foi visto no catálogo dele
+    const provider = await providerOf(req.user.id).catch(() => '');
+    if (provider) {
+      if (req.query.iptv !== '1') return res.json([]);
+      return res.json(await iptvHistory.asHistory(req.user.id, profileId, 50, provider));
+    }
 
     let query = supabase
       .from('watch_history')

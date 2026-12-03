@@ -19,11 +19,11 @@ function getVersionBadge(item, isSeries) {
 
 export default function MovieCard({ item, onRemove }) {
   const isSeries = item.type === 'series';
-  const href  = item.iptvHref || (isSeries ? `/serie/${item.id}` : `/filme/${item.id}`);
+  const href  = item.iptvHref || (item.iptv ? `/iptv/titulo?kind=${item.kind}&id=${item.id}` : null) || (isSeries ? `/serie/${item.id}` : `/filme/${item.id}`);
   const year  = item.year || item.year_start;
   const label = isSeries ? 'SÉRIE' : 'FILME';
   const versionBadge = getVersionBadge(item, isSeries);
-  const seen = useWatched().has(isSeries ? 'series' : 'movie', item.id);
+  const seen = useWatched().has(isSeries ? 'series' : 'movie', item.id) && !item.iptv;
 
   const card = (
     <Link href={href} className={styles.card}>

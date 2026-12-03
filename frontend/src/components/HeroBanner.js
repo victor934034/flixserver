@@ -53,7 +53,8 @@ export default function HeroBanner({ items = [] }) {
   if (!items.length) return null;
 
   const item = items[index];
-  const href = item.type === 'series' ? `/serie/${item.id}` : `/filme/${item.id}`;
+  const href = item.iptv ? `/iptv/titulo?kind=${item.kind}&id=${item.id}`
+    : item.type === 'series' ? `/serie/${item.id}` : `/filme/${item.id}`;
   const watchlistId = watchlistMap[item.id];
   const inList = !!watchlistId;
   const isSeries = item.type === 'series';

@@ -7,7 +7,7 @@ export const CHANGELOG = [
   {
     version: '1.8.0',
     items: [
-      'Já tem IPTV de outro fornecedor? Na aba IPTV, coloque o seu usuário e senha (e o servidor, se precisar) e assista os seus canais.',
+      'Já tem IPTV de outro fornecedor? Na aba IPTV, coloque o seu usuário e senha (e o servidor, se precisar): o app passa a mostrar os canais, filmes e séries dele, com Continuar assistindo e legendas.',
     ],
   },
   {

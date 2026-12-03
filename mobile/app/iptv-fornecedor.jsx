@@ -33,12 +33,12 @@ export default function IptvFornecedorScreen() {
     setBusy(true); setError('');
     try {
       await api.put('/iptv/external', { server_url: server, username, password }, { timeout: 45000 });
-      router.back();
+      router.replace('/(tabs)'); // o Início recarrega com o catálogo novo
     } catch (e) { setError(e.response?.data?.error || 'Não foi possível conectar agora.'); }
     setBusy(false);
   };
 
-  const remove = () => Alert.alert('Remover fornecedor', 'Os canais do seu fornecedor saem deste app. Continuar?', [
+  const remove = () => Alert.alert('Remover fornecedor', 'O catálogo do seu fornecedor sai do app e o do FlixHome volta. Continuar?', [
     { text: 'Cancelar', style: 'cancel' },
     { text: 'Remover', style: 'destructive', onPress: async () => {
       try { await api.delete('/iptv/external'); router.back(); }
@@ -55,7 +55,7 @@ export default function IptvFornecedorScreen() {
           <Ionicons name="arrow-back" size={22} color="#fff" />
         </TouchableOpacity>
         <Text style={s.title}>IPTV de outro fornecedor</Text>
-        <Text style={s.text}>Digite os dados que o seu fornecedor te passou. Os canais ao vivo dele aparecem aqui, na TV e no site, na mesma conta.</Text>
+        <Text style={s.text}>Digite os dados que o seu fornecedor te passou. O app passa a mostrar os canais, filmes e séries dele no lugar do catálogo do FlixHome, aqui, na TV e no site.</Text>
 
         <Text style={s.label}>Servidor (se o seu precisar)</Text>
         <TextInput style={s.input} value={server} onChangeText={setServer} placeholder="http://servidor.com:8080" placeholderTextColor="#555" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
