@@ -482,7 +482,7 @@ function Player({ navigation, route }) {
       // por vídeo, pra não entrar em loop se o remux também falhar).
       if (!remuxActive && !autoRemuxTriedRef.current) {
         autoRemuxTriedRef.current = true;
-        activateRemux();
+        activateRemux(/MediaCodecVideoRenderer|VideoRenderer error|Decoder init failed|video\/(hevc|av01|x-vnd\.on2\.vp9)|format_supported=NO/i.test(String(playerError?.message || '')));
       } else {
         setError(playerError?.message || 'Erro ao carregar o vídeo');
       }
@@ -644,7 +644,7 @@ function Player({ navigation, route }) {
   // desativa a faixa de audio incompativel em silencio). Mesmo endpoint de
   // remux ao vivo (video copiado, audio reencodado pra AAC) ja usado no
   // player web pra esse mesmo problema.
-  async function activateRemux() {
+  async function activateRemux(convertVideo = false) {
     if (remuxActive) return;
     const saved = positionRef.current;
     switchPosRef.current = saved;
@@ -655,7 +655,7 @@ function Player({ navigation, route }) {
     setRemuxActive(true);
     closePanel('audio');
     const token = await AsyncStorage.getItem('token');
-    const remuxUrl = `${BASE_URL}/remux?url=${encodeURIComponent(currentUrl)}`;
+    const remuxUrl = `${BASE_URL}/remux?url=${encodeURIComponent(currentUrl)}${convertVideo ? '&video=1' : ''}`;
     remuxSourceRef.current = { uri: remuxUrl, headers: token ? { Authorization: `Bearer ${token}` } : undefined };
     player.replace(remuxSourceRef.current);
   }
@@ -821,7 +821,7 @@ function Player({ navigation, route }) {
               label="Sem som?"
               sub={remuxActive ? 'Já corrigido' : 'Corrigir áudio'}
               active={remuxActive}
-              onPress={activateRemux}
+              onPress={() => activateRemux()}
               onFocus={onBtnFocus}
             />
           </View>

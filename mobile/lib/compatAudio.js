@@ -9,11 +9,15 @@ const AUDIO_ERROR = /MediaCodecAudioRenderer|AudioRenderer error|audio\/(eac3|ac
 
 export const isAudioCodecError = (message) => AUDIO_ERROR.test(String(message || ''));
 
+// Vídeo que o aparelho não decodifica (ex.: HEVC 10 bits): o servidor converte o vídeo para H.264
+const VIDEO_ERROR = /MediaCodecVideoRenderer|VideoRenderer error|Decoder init failed|video\/(hevc|av01|x-vnd\.on2\.vp9|dolby-vision)|format_supported=NO/i;
+export const isVideoCodecError = (message) => VIDEO_ERROR.test(String(message || ''));
+
 export const NO_COMPAT = { on: false, loading: false, offset: 0, duration: 0, target: 0, seekable: false };
 
 // Fonte convertida a partir de `at` segundos. Servidor antigo (sem /remux/info):
 // toca do começo, sem duração e sem permitir pular.
-export async function compatSource(url, at) {
+export async function compatSource(url, at, video = false) {
   const start = Math.max(0, Math.floor(at || 0));
   const base = String(api.defaults?.baseURL || '').replace(/\/$/, '');
   let info = null;
@@ -28,7 +32,7 @@ export async function compatSource(url, at) {
     duration: Number(info?.duration) || 0,
     seekable: !!info && Number(info.duration) > 0,
     source: {
-      uri: `${base}/remux?url=${encodeURIComponent(url)}${offset ? `&start=${offset}` : ''}`,
+      uri: `${base}/remux?url=${encodeURIComponent(url)}${offset ? `&start=${offset}` : ''}${video ? '&video=1' : ''}`,
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     },
   };

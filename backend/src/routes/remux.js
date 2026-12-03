@@ -57,6 +57,8 @@ router.get('/', authMiddleware, (req, res) => {
   if (!url) return res.status(400).json({ error: 'url obrigatória' });
   if (!allowedUrl(url)) return res.status(403).json({ error: 'URL não autorizada' });
   const start = startOf(req.query.start);
+  // video=1: aparelho sem decodificador do codec (ex.: HEVC 10 bits) -> converte o vídeo para H.264 8 bits
+  const video = req.query.video === '1';
 
   res.setHeader('Content-Type', 'video/mp4');
   res.setHeader('Cache-Control', 'no-store');
@@ -74,7 +76,10 @@ router.get('/', authMiddleware, (req, res) => {
     ...(start ? ['-noaccurate_seek', '-ss', String(start + 0.2)] : []),
     '-i', url,
     '-map', '0:v:0', '-map', '0:a?', // todas as faixas de áudio (mantém o dual áudio)
-    '-c:v', 'copy',          // copia vídeo sem re-encodar
+    ...(video
+      ? ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-profile:v', 'high',
+        '-vf', "scale='min(1280,iw)':-2", '-g', '48', '-sc_threshold', '0', '-threads', '0']
+      : ['-c:v', 'copy']),   // copia vídeo sem re-encodar
     '-c:a', 'aac',           // converte áudio para AAC (suportado por todos os aparelhos)
     '-b:a', '192k',
     '-ac', '2',              // estéreo (downmix de 5.1 se necessário)

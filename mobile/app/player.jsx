@@ -9,7 +9,7 @@ import { useEvent, useEventListener } from 'expo';
 import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router';
 import { introVisible, creditsStart } from '../lib/skipRules';
 import { makeSafeCastHooks } from '../lib/castSafe';
-import { isAudioCodecError, compatSource, NO_COMPAT } from '../lib/compatAudio';
+import { isAudioCodecError, isVideoCodecError, compatSource, NO_COMPAT } from '../lib/compatAudio';
 import { Ionicons } from '@expo/vector-icons';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as KeepAwake from 'expo-keep-awake';
@@ -272,6 +272,7 @@ function PlayerScreen() {
   const compatRef = useRef(NO_COMPAT);
   const compatRequestRef = useRef(0);
   const compatTriedRef = useRef(false);
+  const compatVideoRef = useRef(false); // converter também o vídeo (aparelho sem decodificador do codec)
   const setCompat = (next) => { compatRef.current = next; setCompatState(next); };
   const getPos = () => (compatRef.current.loading ? compatRef.current.target : compatRef.current.offset + player.currentTime);
   const getDur = () => (compatRef.current.on ? compatRef.current.duration : (player.duration || 0));
@@ -406,7 +407,7 @@ function PlayerScreen() {
     setSavedPosSec(null);
     setCompat({ ...compatRef.current, on: true, loading: true, target });
     player.pause();
-    const next = await compatSource(url, target);
+    const next = await compatSource(url, target, compatVideoRef.current);
     if (request !== compatRequestRef.current) return; // já pediram outro ponto ou outro vídeo
     setCompat({ on: true, loading: false, offset: next.offset, duration: next.duration, target: 0, seekable: next.seekable });
     player.replace(next.source);
@@ -425,6 +426,7 @@ function PlayerScreen() {
   const leaveCompat = () => {
     compatRequestRef.current += 1;
     compatTriedRef.current = false;
+    compatVideoRef.current = false;
     setCompat(NO_COMPAT);
   };
   // saindo do player, uma conversão pedida não pode começar depois
@@ -883,7 +885,8 @@ function PlayerScreen() {
   const retryPlayback = async () => {
     if (retrying) return;
     // áudio que o aparelho não toca (ou já convertendo): repetir o arquivo não adianta
-    if (compatRef.current.on || (isAudioCodecError(playerError?.message) && canConvert(versions[activeVer]))) {
+    if (videoUnsupported && canConvert(versions[activeVer])) compatVideoRef.current = true;
+    if (compatRef.current.on || ((audioUnsupported || videoUnsupported) && canConvert(versions[activeVer]))) {
       loadCompat(savedPosSec ?? getPos());
       return;
     }
@@ -912,12 +915,21 @@ function PlayerScreen() {
   // compatível, uma vez por arquivo, continuando de onde estava
   const canConvert = (url) => /^https?:\/\//i.test(String(url || ''));
   const audioUnsupported = status === 'error' && isAudioCodecError(playerError?.message);
+  const videoUnsupported = status === 'error' && isVideoCodecError(playerError?.message) && !audioUnsupported;
   useEffect(() => {
     if (!audioUnsupported || isCasting || compatTriedRef.current) return;
     if (canConvert(versions[activeVer])) loadCompat(savedPosSec ?? (posSec > 1 ? posSec : 0));
   }, [audioUnsupported]); // eslint-disable-line react-hooks/exhaustive-deps
+  // vídeo sem decodificador (HEVC 10 bits etc.): converte o vídeo para H.264, uma vez por arquivo
+  useEffect(() => {
+    if (!videoUnsupported || isCasting || compatVideoRef.current) return;
+    if (!canConvert(versions[activeVer])) return;
+    compatVideoRef.current = true;
+    loadCompat(savedPosSec ?? (posSec > 1 ? posSec : 0));
+  }, [videoUnsupported]); // eslint-disable-line react-hooks/exhaustive-deps
   // enquanto converte, a tela mostra "carregando" em vez do erro
-  const aboutToConvert = audioUnsupported && !compatTriedRef.current && !isCasting && canConvert(versions[activeVer]);
+  const aboutToConvert = !isCasting && canConvert(versions[activeVer])
+    && ((audioUnsupported && !compatTriedRef.current) || (videoUnsupported && !compatVideoRef.current));
   const showError = status === 'error' && !compat.loading && !aboutToConvert;
 
   // 404 do player: tenta sozinho uma vez a forma alternativa da URL antes
