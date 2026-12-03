@@ -33,6 +33,8 @@ async function xcApi(cred, action, extra = '', timeout = 12000) {
   throw lastErr;
 }
 
+const kidCategories = (list) => (Array.isArray(list) ? list : []).filter(c => external.kidSafe(c.category_name));
+
 // GET /iptv/plans — planos IPTV ativos (público)
 router.get('/plans', async (req, res) => {
   try {
@@ -105,7 +107,7 @@ router.get('/categories', authMiddleware, async (req, res) => {
     if (!cred || !cred.active) return res.status(403).json({ error: 'Sem acesso IPTV ativo' });
 
     const data = await xcApi(cred, 'get_live_categories', '', 10000);
-    res.json(data);
+    res.json((await external.forProfile(cred, req)).kids ? kidCategories(data) : data);
   } catch (err) {
     res.status(500).json({ error: safeMessage(err) });
   }
@@ -118,7 +120,9 @@ router.get('/streams', authMiddleware, async (req, res) => {
     if (!cred || !cred.active) return res.status(403).json({ error: 'Sem acesso IPTV ativo' });
 
     const data = await xcApi(cred, 'get_live_streams', req.query.category_id ? `&category_id=${encodeURIComponent(req.query.category_id)}` : '', 15000);
-    res.json(data);
+    if (!(await external.forProfile(cred, req)).kids) return res.json(data);
+    const allowed = new Set(kidCategories(await xcApi(cred, 'get_live_categories', '', 10000)).map(c => String(c.category_id)));
+    res.json((Array.isArray(data) ? data : []).filter(s => allowed.has(String(s.category_id))));
   } catch (err) {
     res.status(500).json({ error: safeMessage(err) });
   }

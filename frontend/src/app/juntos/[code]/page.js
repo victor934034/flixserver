@@ -9,6 +9,7 @@ import TogetherLobby from '../../../components/TogetherLobby';
 import api from '../../../lib/api';
 import { getToken } from '../../../lib/auth';
 import { useTogether } from '../../../lib/together';
+import { iptvSubtitles } from '../../../lib/iptvEpisodes';
 import styles from './page.module.css';
 
 export default function JuntosPage() {
@@ -34,8 +35,17 @@ export default function JuntosPage() {
   // carrega o vídeo quando a sala conecta
   useEffect(() => {
     if (tg.status !== 'ready' || !tg.room || content || !tg.started) return;
-    const path = tg.room.content_type === 'movie' ? `/movies/${tg.room.content_id}` : `/episodes/${tg.room.content_id}`;
-    api.get(path).then(r => setContent(r.data)).catch(() => setBlocked('Não foi possível carregar o conteúdo.'));
+    // título do IPTV: cada um abre com os endereços da própria conta
+    const load = tg.room.content_type === 'iptv'
+      ? api.get('/iptv/vod/play', { params: { ref: tg.room.content_id }, timeout: 100000 }).then(async ({ data }) => {
+        const subs = await iptvSubtitles({ tmdb: data.tmdb_id, kind: data.kind, season: data.season, episode: data.episode });
+        return {
+          title: data.title, iptv: true, tmdb_id: data.tmdb_id, season_number: data.season, episode_number: data.episode,
+          file_dubbing: data.versions.dubbing || null, file_subtitled: data.versions.subtitled || null, subtitle_pt: subs.pt || null,
+        };
+      })
+      : api.get(tg.room.content_type === 'movie' ? `/movies/${tg.room.content_id}` : `/episodes/${tg.room.content_id}`).then(r => r.data);
+    load.then(setContent).catch(e => setBlocked(e.response?.data?.error || 'Não foi possível carregar o conteúdo.'));
   }, [tg.status, tg.room, tg.started, content]);
 
   if (infoErr) return <><Navbar /><main className={styles.center}><div className={styles.card}><h1>Convite inválido</h1><p>{infoErr}</p><a className={styles.btn} href="/">Ir para o início</a></div></main></>;

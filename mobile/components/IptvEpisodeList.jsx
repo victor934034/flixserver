@@ -6,24 +6,27 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useParental } from '../contexts/ParentalContext';
 import { useProfile } from '../contexts/ProfileContext';
-import { loadIptvRows, resumeOf, iptvSubtitles } from '../lib/iptvEpisodes';
+import { loadIptvRows, resumeOf, iptvSubtitles, iptvDownloadId } from '../lib/iptvEpisodes';
+import { useDownloads } from '../contexts/DownloadContext';
+import IptvDownloadButton from './IptvDownloadButton';
 
 // ref: guarda onde parou ("m:<filme>" ou "s:<série>:<T>x<E>"); meta: título e capa para o "Continuar assistindo"
-export async function playIptv(router, title, versions, version, posterUrl, { ref, meta, profileId, vodId, tmdb, kind, season, episode } = {}) {
+export async function iptvPlayerParams(title, versions, version, posterUrl, { ref, meta, profileId, vodId, tmdb, kind, season, episode } = {}) {
   const chosen = versions[version] ? version : Object.keys(versions)[0];
   const [startAt, subtitles] = await Promise.all([
     ref ? resumeOf(ref, { profileId, vodId }) : 0,
     iptvSubtitles({ tmdb, kind, season, episode }),
   ]);
-  router.push({
-    pathname: '/player',
-    params: {
-      url: versions[chosen], title, type: 'iptv', currentVersion: chosen,
-      versions: JSON.stringify(versions), subtitles: JSON.stringify(subtitles), posterUrl: posterUrl || '',
-      ...(ref ? { iptvRef: ref, iptvMeta: JSON.stringify(meta || {}) } : {}),
-      ...(startAt > 5 ? { startAt: String(Math.floor(startAt)) } : {}),
-    },
-  });
+  return {
+    url: versions[chosen], title, type: 'iptv', currentVersion: chosen,
+    versions: JSON.stringify(versions), subtitles: JSON.stringify(subtitles), posterUrl: posterUrl || '',
+    ...(ref ? { iptvRef: ref, iptvMeta: JSON.stringify(meta || {}), iptvTmdb: String(tmdb || '') } : {}),
+    ...(startAt > 5 ? { startAt: String(Math.floor(startAt)) } : {}),
+  };
+}
+
+export async function playIptv(router, title, versions, version, posterUrl, options) {
+  router.push({ pathname: '/player', params: await iptvPlayerParams(title, versions, version, posterUrl, options) });
 }
 
 const code = (e) => `T${e.season_number}E${String(e.episode_number).padStart(2, '0')}`;
@@ -33,6 +36,7 @@ export default function IptvEpisodeList({ episodes, seriesTitle, posterUrl, vodI
   const router = useRouter();
   const { checkAccess } = useParental();
   const { activeProfile } = useProfile();
+  const { getStatus } = useDownloads();
   const seasons = [...new Set(episodes.map(e => e.season_number))].sort((a, b) => a - b);
   const [season, setSeason] = useState(null);
   const [marks, setMarks] = useState({});
@@ -64,7 +68,10 @@ export default function IptvEpisodeList({ episodes, seriesTitle, posterUrl, vodI
   const play = async (episode, version) => {
     if (!(await checkAccess({ age_rating: '18' }))) return;
     const title = `${seriesTitle} · ${code(episode)} · ${episode.title}`;
-    playIptv(router, title, episode.versions, version, posterUrl, {
+    // se já foi baixado, toca o arquivo do aparelho
+    const saved = vodId ? getStatus(iptvDownloadId(`s:${vodId}:${keyOf(episode)}`), version) : null;
+    const versions = saved?.state === 'done' ? { ...episode.versions, [version]: saved.filePath } : episode.versions;
+    playIptv(router, title, versions, version, posterUrl, {
       ref: vodId ? `s:${vodId}:${keyOf(episode)}` : undefined,
       meta: { title: seriesTitle, episode_title: episode.title, poster_url: posterUrl || '' },
       profileId: activeProfile?.id, vodId, tmdb, kind: 'episode', season: episode.season_number, episode: episode.episode_number,
@@ -105,6 +112,16 @@ export default function IptvEpisodeList({ episodes, seriesTitle, posterUrl, vodI
             {e.versions.dubbing && e.versions.subtitled ? (
               <TouchableOpacity style={styles.leg} onPress={() => play(e, 'subtitled')}><Text style={styles.legTxt}>LEG</Text></TouchableOpacity>
             ) : null}
+            {vodId ? (() => {
+              const version = e.versions.dubbing ? 'dubbing' : 'subtitled';
+              return (
+                <IptvDownloadButton item={{
+                  ref: `s:${vodId}:${keyOf(e)}`, version, url: e.versions[version], title: seriesTitle, type: 'episode', tmdb,
+                  posterUrl, thumbnailUrl: e.thumbnail_url, episodeLabel: `${code(e)} · ${e.title}`,
+                  meta: { title: seriesTitle, episode_title: e.title, poster_url: posterUrl || '' },
+                }} />
+              );
+            })() : null}
           </View>
         );
       })}

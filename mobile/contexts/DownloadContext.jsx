@@ -107,6 +107,8 @@ export function DownloadProvider({ children }) {
         downloadedAt: new Date().toISOString(),
         seriesId: meta.seriesId || null,
         episodeLabel: meta.episodeLabel || null,
+        // título do IPTV: guarda o ponto onde parou no histórico do IPTV
+        ...(meta.iptvRef ? { iptvRef: meta.iptvRef, iptvMeta: meta.iptvMeta || null, iptvTmdb: meta.iptvTmdb || null } : {}),
       };
       // get file size
       try {

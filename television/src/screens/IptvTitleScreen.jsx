@@ -3,7 +3,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Image, Pressable, ScrollView, FlatList, StyleSheet, ActivityIndicator, Dimensions } from 'react-native';
 import api from '../lib/api';
 import { useProfile } from '../contexts/ProfileContext';
-import { loadIptvRows, resumeOf, iptvSubtitles } from '../lib/iptvEpisodes';
+import { loadIptvRows, resumeOf, iptvSubtitles, asVodEpisodes, iptvEpisodeId, iptvListId } from '../lib/iptvEpisodes';
+import TogetherChooser from '../components/TogetherChooser';
+import { startTogether, joinTogether } from '../lib/together';
 
 const { width: W, height: H } = Dimensions.get('window');
 const S = Math.min(W / 1920, H / 1080);
@@ -30,6 +32,27 @@ export default function IptvTitleScreen({ navigation, route }) {
   const { activeProfile } = useProfile();
   const [marks, setMarks] = useState({});
   const [last, setLast] = useState(null); // último ponto salvo deste título
+  const [listItem, setListItem] = useState(null);
+  const [chooser, setChooser] = useState(null);
+  const listType = kind === 'series' ? 'series' : 'movie';
+
+  // está na Minha Lista?
+  useEffect(() => {
+    api.get('/watchlist', { params: { profile_id: activeProfile?.id } })
+      .then(res => setListItem((res.data || []).find(i => i.content_id === iptvListId(id) && i.content_type === listType) || null))
+      .catch(() => {});
+  }, [id, listType, activeProfile?.id]);
+
+  const toggleList = async () => {
+    try {
+      if (listItem) { await api.delete(`/watchlist/${listItem.watchlist_id}`); setListItem(null); return; }
+      const res = await api.post('/watchlist', {
+        content_type: listType, content_id: iptvListId(id), profile_id: activeProfile?.id || null,
+        title: data.title, poster_url: data.poster_url || null, year: data.year || null,
+      });
+      setListItem({ ...res.data, watchlist_id: res.data.id });
+    } catch {}
+  };
 
   const load = useCallback(async () => {
     setData(null); setError('');
@@ -67,16 +90,38 @@ export default function IptvTitleScreen({ navigation, route }) {
   }, [id, kind, activeProfile?.id]);
 
   // ref guarda onde parou; legenda em português buscada na hora (o IPTV não traz legenda)
-  const play = async (title, tracks, version, ep) => {
+  const playerParams = async (title, tracks, version, ep) => {
     const ref = kind === 'series' ? `s:${id}:${ep.season_number}x${ep.episode_number}` : `m:${id}`;
     const [startAt, subs] = await Promise.all([
       resumeOf(ref, { profileId: activeProfile?.id, vodId: String(id) }),
       iptvSubtitles({ tmdb: data.tmdb_id, kind: ep ? 'episode' : 'movie', season: ep?.season_number, episode: ep?.episode_number }),
     ]);
-    navigation.navigate('Player', {
-      url: tracks[version], title, tracks, subtitles: subs, startAt: startAt > 5 ? startAt : null,
-      contentMeta: { iptv_ref: ref, iptv_meta: { title: data.title, episode_title: ep?.title || '', poster_url: data.poster_url || '' } },
-    });
+    return {
+      url: tracks[version], title, tracks, subtitles: subs, startAt: startAt > 5 ? startAt : null, poster: data.poster_url || null,
+      // série: o player recebe a lista para o anterior e o próximo episódio
+      seriesContext: ep ? { seriesTitle: data.title, episodes: asVodEpisodes(data.episodes, id), currentEpId: iptvEpisodeId(ep.season_number, ep.episode_number) } : null,
+      contentMeta: { iptv_ref: ref, iptv_tmdb: data.tmdb_id || null, iptv_meta: { title: data.title, episode_title: ep?.title || '', poster_url: data.poster_url || '' } },
+    };
+  };
+  const play = async (...args) => navigation.navigate('Player', await playerParams(...args));
+
+  // "Assistir juntos": o filme, ou o episódio em que parou (senão o primeiro)
+  const openTogether = async () => {
+    let ep = null;
+    if (kind === 'series') {
+      const all = data.episodes || [];
+      const m = last && /:(\d+)x(\d+)$/.exec(last.ref);
+      ep = (m && all.find(e => e.season_number === Number(m[1]) && e.episode_number === Number(m[2]))) || all[0];
+      if (!ep) return;
+    }
+    const tracks = ep ? ep.versions : data.versions;
+    const version = tracks.dubbing ? 'dubbing' : 'subtitled';
+    setChooser(await playerParams(ep ? `${data.title} · ${code(ep)} · ${ep.title}` : data.title, tracks, version, ep));
+  };
+  const watchTogether = async (params) => {
+    if (!params) return;
+    try { await startTogether(navigation, { ...params, startAt: null }); }
+    catch { navigation.navigate('Player', params); }
   };
 
   if (!data) {
@@ -110,8 +155,17 @@ export default function IptvTitleScreen({ navigation, route }) {
           {kind === 'movies' && versions.map((v, i) => (
             <Btn key={v} preferred={i === 0} label={`${last && !last.completed && last.progress > 5 ? 'Continuar' : 'Assistir'} ${VERSION_LABEL[v] || v}`} onPress={() => play(data.title, data.versions, v)} />
           ))}
+          <Btn label={listItem ? '✓ Na Minha Lista' : '+ Minha Lista'} onPress={toggleList} />
+          <Btn label="Assistir juntos" onPress={openTogether} />
           <Btn label="Voltar" preferred={kind === 'movies' && !versions.length} onPress={() => navigation.goBack()} />
         </View>
+        <TogetherChooser
+          visible={!!chooser}
+          title={chooser?.title}
+          onCreate={() => watchTogether(chooser)}
+          onJoin={room => joinTogether(navigation, room)}
+          onClose={() => setChooser(null)}
+        />
 
         {kind === 'series' && (
           <>

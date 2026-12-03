@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api, { BASE_URL } from '../lib/api';
 import { useTogether } from '../lib/together';
+import { parseVodRef, iptvSubtitles, iptvSkipTimes } from '../lib/iptvEpisodes';
 import { introVisible, creditsStart } from '../lib/skipRules';
 import { useProfile } from '../contexts/ProfileContext';
 
@@ -154,7 +155,7 @@ const PlayBtn = React.forwardRef(function PlayBtn(
 // tela, e o novo só é criado um instante depois.
 // O que o histórico precisa saber do episódio que está tocando (do IPTV ou nosso)
 const epMeta = (ep, cur, seriesTitle) => (ep.iptv
-  ? { iptv_ref: ep.iptvRef, iptv_meta: { title: seriesTitle || cur?.iptv_meta?.title || '', episode_title: ep.title || '', poster_url: cur?.iptv_meta?.poster_url || '' }, series_id: cur?.series_id }
+  ? { iptv_ref: ep.iptvRef, iptv_tmdb: cur?.iptv_tmdb, iptv_meta: { title: seriesTitle || cur?.iptv_meta?.title || '', episode_title: ep.title || '', poster_url: cur?.iptv_meta?.poster_url || '' }, series_id: cur?.series_id }
   : { content_type: 'episode', content_id: ep.id, episode_id: ep.id, series_id: cur?.series_id });
 
 export default function PlayerScreen({ navigation, route }) {
@@ -248,8 +249,20 @@ function Player({ navigation, route }) {
       return;
     }
     recordStart(ep);
-    openNext(navigation, ep);
+    const vod = parseVodRef(ep?.contentMeta?.iptv_ref);
+    if (!vod) { openNext(navigation, ep); return; }
+    // série do IPTV: a legenda do episódio novo é buscada na hora (sem segurar a troca por muito tempo)
+    if (switchingEpRef.current) return;
+    switchingEpRef.current = true;
+    const subs = await Promise.race([
+      iptvSubtitles({ tmdb: ep.contentMeta.iptv_tmdb, kind: 'episode', season: vod.season, episode: vod.episode }),
+      new Promise(resolve => setTimeout(() => resolve({}), 6000)),
+    ]);
+    if (aliveRef.current) openNext(navigation, { ...ep, subtitles: subs });
   };
+  const switchingEpRef = useRef(false);
+  const aliveRef = useRef(true);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
 
   // O episódio novo entra já no "Continuar assistindo", mesmo se o app fechar em seguida
   const recordStart = (ep) => {
@@ -374,7 +387,9 @@ function Player({ navigation, route }) {
   playingRef.current = isPlaying;
 
   // ── Pular abertura / Próximo episódio ───────────────────────────────────────
-  const skipEpisodeId = contentMeta?.content_type === 'episode' ? contentMeta.content_id : null;
+  // do IPTV a chave é o próprio identificador (série do fornecedor ou episódio que completa uma nossa)
+  const iptvEp = /^(?:s:(\d+)|o:([0-9a-f-]{36})):(\d+)x(\d+)$/i.exec(contentMeta?.iptv_ref || '');
+  const skipEpisodeId = contentMeta?.content_type === 'episode' ? contentMeta.content_id : (iptvEp ? contentMeta.iptv_ref : null);
   const [skipInfo, setSkipInfo] = useState(null);       // { id, times }
   const [dismissedPrompt, setDismissedPrompt] = useState('');
   const promptRef = useRef(null);                       // lido pelo botão Voltar
@@ -384,9 +399,10 @@ function Player({ navigation, route }) {
     setDismissedPrompt('');
     if (!skipEpisodeId) return undefined;
     let alive = true;
-    api.get(`/episodes/${skipEpisodeId}/skip-times`)
-      .then(r => { if (alive) setSkipInfo({ id: skipEpisodeId, times: r.data }); })
-      .catch(() => {});
+    const ask = iptvEp
+      ? iptvSkipTimes({ tmdb: iptvEp[1] ? contentMeta.iptv_tmdb : null, seriesId: iptvEp[2], season: iptvEp[3], episode: iptvEp[4] })
+      : api.get(`/episodes/${skipEpisodeId}/skip-times`).then(r => r.data);
+    ask.then(times => { if (alive && times) setSkipInfo({ id: skipEpisodeId, times }); }).catch(() => {});
     return () => { alive = false; };
   }, [skipEpisodeId]);
 

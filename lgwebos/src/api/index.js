@@ -25,6 +25,9 @@ api.interceptors.request.use((config) => {
     if (token) config.headers.Authorization = 'Bearer ' + token;
     config.headers['X-Platform'] = 'tv';
     config.headers['X-Device-Id'] = tvDeviceId();
+    // o perfil infantil também filtra o catálogo de um fornecedor próprio de IPTV
+    const profile = JSON.parse(localStorage.getItem('profile') || 'null');
+    if (profile && profile.id) config.headers['X-Active-Profile'] = profile.id;
   } catch {}
   return config;
 });

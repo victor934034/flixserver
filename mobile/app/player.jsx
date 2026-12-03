@@ -25,7 +25,7 @@ import { useDownloads } from '../contexts/DownloadContext';
 import NetInfo from '@react-native-community/netinfo';
 import { getPref } from '../lib/prefs';
 import { normalizeVersions, altMediaUrl, normalizeMediaUrl } from '../lib/mediaUrl';
-import { loadExtraEpisodes } from '../lib/iptvEpisodes';
+import { loadExtraEpisodes, loadIptvRows, iptvSubtitles, iptvSkipTimes, parseVodRef, asVodEpisodes, iptvEpisodeId, keyOfRef } from '../lib/iptvEpisodes';
 
 let Brightness = null;
 try { Brightness = require('expo-brightness'); } catch {}
@@ -181,7 +181,18 @@ function PlayerScreen() {
   const versions = useMemo(() => normalizeVersions(params.versions ? JSON.parse(params.versions) : { dubbing: params.url }), [params.versions, params.url]);
   const availVer = useMemo(() => Object.keys(versions).filter(k => versions[k]), [versions]);
   const initVer = useRef((params.currentVersion && versions[params.currentVersion]) ? params.currentVersion : availVer[0]).current;
-  const subtitles = useMemo(() => (params.subtitles ? JSON.parse(params.subtitles) : {}), [params.subtitles]);
+  // Série do IPTV: a lista de episódios vem do fornecedor; epId é o episódio que está tocando
+  const vod = useMemo(() => parseVodRef(iptvRef), [iptvRef]);
+  const epId = vod ? iptvEpisodeId(vod.season, vod.episode) : id;
+  const isEp = type === 'episode' || !!vod;
+  const [vodTmdb, setVodTmdb] = useState(null);
+  const tmdb = vodTmdb || Number(params.iptvTmdb) || null;
+  // legenda do episódio seguinte chega depois da troca, para não atrasar o vídeo
+  const [lateSubs, setLateSubs] = useState(null);
+  const subtitles = useMemo(() => ({
+    ...(params.subtitles ? JSON.parse(params.subtitles) : {}),
+    ...(lateSubs && lateSubs.ref === iptvRef ? lateSubs.subs : {}),
+  }), [params.subtitles, lateSubs, iptvRef]);
   const availSubs = useMemo(() => Object.entries(subtitles).filter(([, u]) => u), [subtitles]);
   const paramNextEp = useMemo(() => (params.nextEpisode && params.nextEpisode !== 'undefined' ? JSON.parse(params.nextEpisode) : null), [params.nextEpisode]);
   const [episodes, setEpisodes] = useState([]);
@@ -190,22 +201,28 @@ function PlayerScreen() {
   // ficava sem o botao. Agora o player calcula sozinho pela lista da serie;
   // o param so serve de resposta imediata ate a lista carregar.
   const nextEp = useMemo(() => {
-    if (type === 'episode' && episodes.length) return pickAdjacentEp(episodes, id, 1);
+    if (isEp && episodes.length) return pickAdjacentEp(episodes, epId, 1);
     return paramNextEp;
-  }, [type, episodes, id, paramNextEp]);
+  }, [isEp, episodes, epId, paramNextEp]);
   const prevEp = useMemo(
-    () => (type === 'episode' && episodes.length ? pickAdjacentEp(episodes, id, -1) : null),
-    [type, episodes, id],
+    () => (isEp && episodes.length ? pickAdjacentEp(episodes, epId, -1) : null),
+    [isEp, episodes, epId],
   );
   // Abertura e créditos do episódio (sem internet ou sem dado, os botões não aparecem)
   const [skipTimes, setSkipTimes] = useState(null);
   useEffect(() => {
     setSkipTimes(null);
-    if (type !== 'episode' || !id) return;
     let alive = true;
-    api.get(`/episodes/${id}/skip-times`).then(r => { if (alive) setSkipTimes(r.data); }).catch(() => {});
+    // episódio do IPTV (de série do fornecedor ou que completa uma série nossa)
+    const extra = /^o:([0-9a-f-]{36}):(\d+)x(\d+)$/i.exec(String(iptvRef || ''));
+    if (vod || extra) {
+      iptvSkipTimes(vod ? { tmdb, season: vod.season, episode: vod.episode } : { seriesId: extra[1], season: extra[2], episode: extra[3] })
+        .then(data => { if (alive && data) setSkipTimes(data); });
+    } else if (type === 'episode' && id) {
+      api.get(`/episodes/${id}/skip-times`).then(r => { if (alive) setSkipTimes(r.data); }).catch(() => {});
+    }
     return () => { alive = false; };
-  }, [type, id]);
+  }, [type, id, iptvRef, tmdb]);
   const startAt = params.startAt && params.startAt !== 'undefined' ? Number(params.startAt) : 0;
 
   const initialSource = useRef({ uri: versions[initVer] }).current;
@@ -599,6 +616,18 @@ function PlayerScreen() {
     }).catch(() => {});
   }, [seriesId]);
 
+  // Série do IPTV: carrega os episódios (anterior, próximo e a lista dentro do player)
+  useEffect(() => {
+    if (!vod) return undefined;
+    let alive = true;
+    api.get(`/iptv/vod/series/${vod.vodId}`, { timeout: 100000 }).then(r => {
+      if (!alive) return;
+      setVodTmdb(r.data?.tmdb_id || null);
+      setEpisodes(asVodEpisodes(r.data?.episodes, vod.vodId));
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [vod?.vodId]);
+
   // Para filmes: busca uma recomendação ao entrar nos últimos 60s
   useEffect(() => {
     if (type === 'episode' || type === 'iptv' || nextEp || !showNextMovieCard || nextMovie) return;
@@ -980,7 +1009,7 @@ function PlayerScreen() {
   const autoDlNextRef = useRef(false);
   useEffect(() => {
     if (autoDlNextRef.current) return;
-    if (type !== 'episode' || !nextEp || durSec <= 0 || posSec / durSec < 0.5) return;
+    if (!isEp || !nextEp || durSec <= 0 || posSec / durSec < 0.5) return;
     autoDlNextRef.current = true;
     (async () => {
       try {
@@ -990,8 +1019,10 @@ function PlayerScreen() {
         const ver = nextEp[`file_${activeVer}`] ? activeVer
           : ['dubbing', 'subtitled', 'cinema', 'color', 'bw'].find(k => nextEp[`file_${k}`]);
         if (!ver) return;
-        if (getDownloadStatus(nextEp.id, ver).state !== 'none') return;
-        startDownload(nextEp.id, ver, nextEp[`file_${ver}`], {
+        const dlKey = nextEp.downloadId || nextEp.id;
+        if (getDownloadStatus(dlKey, ver).state !== 'none') return;
+        startDownload(dlKey, ver, nextEp[`file_${ver}`], {
+          ...(nextEp.downloadId ? { iptvRef: nextEp.iptvRef, iptvTmdb: tmdb, iptvMeta: { title: seriesName || '', episode_title: nextEp.title || '', poster_url: posterUrl || '' } } : {}),
           title: seriesName || String(title || ''),
           type: 'episode',
           episodeLabel: `T${nextEp.season_number}E${pad(nextEp.episode_number)}${nextEp.title ? ` · ${nextEp.title}` : ''}`,
@@ -1006,11 +1037,12 @@ function PlayerScreen() {
   // Apaga o download quando o episodio termina (opcional).
   const autoDeletedRef = useRef(false);
   const deleteWatchedDownload = async () => {
-    if (autoDeletedRef.current || type !== 'episode') return;
+    if (autoDeletedRef.current || !isEp) return;
     autoDeletedRef.current = true;
     try {
       if (!(await getPref('autoDeleteWatched'))) return;
-      if (getDownloadStatus(id, activeVer).state === 'done') deleteDownload(id, activeVer);
+      const dlKey = vod ? `iptv-${String(iptvRef).replace(/:/g, '-')}` : id;
+      if (getDownloadStatus(dlKey, activeVer).state === 'done') deleteDownload(dlKey, activeVer);
     } catch {}
   };
   useEffect(() => { if (isEnded) deleteWatchedDownload(); }, [isEnded]);
@@ -1065,7 +1097,7 @@ function PlayerScreen() {
     if (!ep || !epHasFile(ep) || switchingRef.current) return;
     const vers = { dubbing: ep.file_dubbing || null, subtitled: ep.file_subtitled || null, cinema: ep.file_cinema || null, color: ep.file_color || null, bw: ep.file_bw || null };
     const ver = vers[activeVer] ? activeVer : Object.keys(vers).find(k => vers[k]);
-    const dl = getDownloadStatus?.(ep.id, ver);
+    const dl = getDownloadStatus?.(ep.downloadId || ep.id, ver);
     if (!isCasting && dl?.state === 'done' && dl.filePath) vers[ver] = dl.filePath;
     const after = pickAdjacentEp(episodes, ep.id, 1);
     const navParams = {
@@ -1081,9 +1113,16 @@ function PlayerScreen() {
     if (ep.iptv) {
       navParams.iptvRef = ep.iptvRef;
       navParams.iptvMeta = JSON.stringify({ title: seriesName || '', episode_title: ep.title || '', poster_url: posterUrl || '' });
+      navParams.iptvTmdb = vod ? String(tmdb || '') : '';
     }
+    // episódio de série do IPTV não tem número nosso
+    if (parseVodRef(ep.iptvRef)) { delete navParams.id; navParams.type = 'iptv'; }
     if (after) navParams.nextEpisode = JSON.stringify(buildNavEpParam(after));
     swapTo(navParams);
+    if (parseVodRef(ep.iptvRef)) {
+      iptvSubtitles({ tmdb, kind: 'episode', season: ep.season_number, episode: ep.episode_number })
+        .then(subs => setLateSubs({ ref: ep.iptvRef, subs }));
+    }
     // O novo episódio entra já no "Continuar assistindo", mesmo se o app fechar em seguida
     if (!ep.iptv) api.post('/history', {
       content_type: 'episode', content_id: String(ep.id), episode_id: String(ep.id),
@@ -1133,6 +1172,7 @@ function PlayerScreen() {
     subtitle_es: ep.subtitle_es || null,
     iptv: ep.iptv || undefined,
     iptvRef: ep.iptvRef || undefined,
+    downloadId: ep.downloadId || undefined,
   });
 
   const SheetBody = sheet === 'episodes' ? View : ScrollView;
@@ -1140,6 +1180,17 @@ function PlayerScreen() {
   // Progresso por episodio (barra + "assistido") vem do historico do perfil
   const [epProgressMap, setEpProgressMap] = useState({});
   const loadEpProgress = () => {
+    if (vod) {
+      loadIptvRows({ profileId: activeProfile?.id, vodId: vod.vodId }).then(rows => {
+        const m = {};
+        for (const h of rows) {
+          const key = keyOfRef(h.ref);
+          if (key && h.duration > 0 && !m[key]) m[key] = { ratio: Math.min(h.progress / h.duration, 1), done: !!h.completed || h.progress / h.duration > 0.92 };
+        }
+        setEpProgressMap(m);
+      });
+      return;
+    }
     if (!activeProfile?.id) return;
     api.get('/history', { params: { limit: 200, profile_id: activeProfile.id } }).then(r => {
       const m = {};
@@ -1153,7 +1204,7 @@ function PlayerScreen() {
 
   const openEpisodesSheet = () => {
     loadEpProgress();
-    const cur = sortedEps.find(e => String(e.id) === String(id));
+    const cur = sortedEps.find(e => String(e.id) === String(epId));
     setActiveSheetSeason(cur?.season_number || seasonNums[0] || 1);
     openSheet('episodes');
   };
@@ -1549,7 +1600,7 @@ function PlayerScreen() {
                 </TouchableOpacity>
               </>}
 
-              {seriesId && <>
+              {(seriesId || vod) && <>
                 <View style={styles.actionDiv} />
                 <TouchableOpacity style={styles.actionBtn} onPress={openEpisodesSheet}>
                   <Ionicons name="list-outline" size={15} color="#fff" />
@@ -1891,16 +1942,16 @@ function PlayerScreen() {
                     showsVerticalScrollIndicator={false}
                     onLayout={() => {
                       // Abre ja rolado no episodio que esta tocando
-                      const i = sheetSeasonEps.findIndex(e => String(e.id) === String(id));
+                      const i = sheetSeasonEps.findIndex(e => String(e.id) === String(epId));
                       if (i > 0) sheetListRef.current?.scrollToIndex({ index: i, animated: false, viewPosition: 0.3 });
                     }}
                     onScrollToIndexFailed={() => {}}
                     renderItem={({ item: ep }) => {
                       const epUrl = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
-                      const isActive = String(ep.id) === String(id);
+                      const isActive = String(ep.id) === String(epId);
                       const prog = epProgressMap[String(ep.id)];
                       const ver = ep.file_dubbing ? 'dubbing' : ep.file_subtitled ? 'subtitled' : ep.file_cinema ? 'cinema' : ep.file_color ? 'color' : 'bw';
-                      const isDownloaded = !!epUrl && getDownloadStatus?.(ep.id, ver)?.state === 'done';
+                      const isDownloaded = !!epUrl && getDownloadStatus?.(ep.downloadId || ep.id, ver)?.state === 'done';
                       return (
                         <TouchableOpacity
                           style={[styles.epRow, isActive && styles.epRowActive]}

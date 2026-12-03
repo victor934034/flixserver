@@ -1,4 +1,5 @@
 // "Assistir juntos" na TV: sincronia + chat (Socket.IO). Sem voz.
+import { iptvSubtitles } from './iptvEpisodes';
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -97,8 +98,8 @@ const subsOf = c => ({ pt: c.subtitle_pt || null, en: c.subtitle_en || null, es:
 export async function startTogether(navigation, playerParams) {
   const meta = playerParams.contentMeta || {};
   const { data: room } = await api.post('/together/rooms', {
-    content_type: meta.content_type === 'movie' ? 'movie' : 'episode',
-    content_id: String(meta.content_id),
+    content_type: meta.iptv_ref ? 'iptv' : meta.content_type === 'movie' ? 'movie' : 'episode',
+    content_id: String(meta.iptv_ref || meta.content_id),
     title: playerParams.title,
     poster_url: playerParams.poster || null,
   });
@@ -106,9 +107,22 @@ export async function startTogether(navigation, playerParams) {
   return room;
 }
 
+// Sala de um título do IPTV: cada um abre com os endereços da própria conta
+async function joinIptv(navigation, info) {
+  const { data } = await api.get('/iptv/vod/play', { params: { ref: info.content_id }, timeout: 100000 });
+  const url = data.versions.dubbing || data.versions.subtitled;
+  if (!url) throw new Error('Vídeo indisponível');
+  const subtitles = await iptvSubtitles({ tmdb: data.tmdb_id, kind: data.kind, season: data.season, episode: data.episode });
+  navigation.navigate('Player', {
+    url, title: info.title, poster: info.poster_url, tracks: data.versions, subtitles, room: info.code,
+    contentMeta: { iptv_ref: data.ref, iptv_tmdb: data.tmdb_id, iptv_meta: { title: data.title, episode_title: data.episode_title, poster_url: data.poster_url || '' } },
+  });
+}
+
 // Convidado: busca o conteúdo da sala e abre o player
 export async function joinTogether(navigation, code) {
   const { data: info } = await api.get(`/together/rooms/${code}`);
+  if (info.content_type === 'iptv') return joinIptv(navigation, info);
   const isMovie = info.content_type === 'movie';
   const { data: c } = await api.get(isMovie ? `/movies/${info.content_id}` : `/episodes/${info.content_id}`);
   const tracks = tracksOf(c);

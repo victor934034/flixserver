@@ -63,14 +63,17 @@ export default function VideoPlayer({ content, onProgress, startAt = 0, onClose,
 
   // Só episódio tem abertura/créditos
   const skipEpisodeId = content?.season_number != null && !content.iptv ? content.id : null;
+  // episódio do IPTV: pelo TMDB (série do fornecedor) ou pela nossa série que ele completa
+  const iptvSkip = content?.iptv && content.season_number > 0 && (content.tmdb_id || content.series_id)
+    ? `tmdb=${content.tmdb_id || ''}&series_id=${content.series_id || ''}&season=${content.season_number}&episode=${content.episode_number}` : null;
   useEffect(() => {
     setSkipTimes(null);
     setNextDismissed(false);
-    if (!skipEpisodeId) return;
+    if (!skipEpisodeId && !iptvSkip) return;
     let alive = true;
-    api.get(`/episodes/${skipEpisodeId}/skip-times`).then(r => { if (alive) setSkipTimes(r.data); }).catch(() => {});
+    api.get(skipEpisodeId ? `/episodes/${skipEpisodeId}/skip-times` : `/iptv/vod/skip-times?${iptvSkip}`).then(r => { if (alive) setSkipTimes(r.data); }).catch(() => {});
     return () => { alive = false; };
-  }, [skipEpisodeId]);
+  }, [skipEpisodeId, iptvSkip]);
 
   const showIntroSkip = introVisible(skipTimes, currentTime, duration);
   const credits = creditsStart(skipTimes, duration);

@@ -40,8 +40,8 @@ export default function MinhaListaScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const navigate = (item) => {
-    const route = item.content_type === 'movie'
-      ? `/filme/${item.content_id}`
+    const route = item.iptv ? `/iptv-titulo?kind=${item.kind}&id=${item.id}`
+      : item.content_type === 'movie' ? `/filme/${item.content_id}`
       : `/serie/${item.content_id}`;
     router.push(route);
   };

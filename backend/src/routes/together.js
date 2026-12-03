@@ -4,6 +4,9 @@ const { supabase } = require('../services/supabase');
 const { authMiddleware } = require('../middleware/auth');
 const { sendPush } = require('../services/notifications');
 const { rooms, invites, createRoom, publicRoom } = require('../services/together');
+const external = require('../services/iptvExternal');
+
+const IPTV_REF = /^(m:\d+|s:\d+:\d+x\d+)$/;
 const multer = require('multer');
 const { uploadFile } = require('../services/backblaze');
 
@@ -26,19 +29,28 @@ router.use(rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: 'Muitas r
 
 const APP_URL = () => process.env.FRONTEND_URL || 'https://movies0-movie.mgf7wb.easypanel.host';
 
-// POST /api/together/rooms { content_type: 'movie'|'episode', content_id, title, poster_url, control }
+// POST /api/together/rooms { content_type: 'movie'|'episode'|'iptv', content_id, title, poster_url, control }
+// no IPTV o content_id é o identificador do título: "m:<filme>" ou "s:<série>:<T>x<E>" 
 router.post('/rooms', async (req, res) => {
   const { content_type, content_id, title, poster_url, control } = req.body || {};
-  if (!['movie', 'episode'].includes(content_type) || !content_id) return res.status(400).json({ error: 'Conteúdo inválido' });
+  const iptv = content_type === 'iptv';
+  if (!(['movie', 'episode'].includes(content_type) || (iptv && IPTV_REF.test(String(content_id)))) || !content_id) {
+    return res.status(400).json({ error: 'Conteúdo inválido' });
+  }
   const { data: u } = await supabase.from('users').select('id, name').eq('id', req.user.id).single();
+  const source = iptv ? await external.catalogSource(req.user.id) : null;
   const room = createRoom({ host: { id: req.user.id, name: u?.name || 'Anfitrião' }, content_type, content_id, title, poster_url, control });
+  room.source = source;
   res.status(201).json({ ...publicRoom(room), link: `${APP_URL()}/juntos/${room.code}` });
 });
 
 // GET /api/together/rooms/:code — dados da sala (tela "Entrar pelo link")
-router.get('/rooms/:code', (req, res) => {
+router.get('/rooms/:code', async (req, res) => {
   const r = rooms.get(String(req.params.code).toUpperCase());
   if (!r) return res.status(404).json({ error: 'Sala não encontrada ou encerrada.' });
+  if (r.source && r.source !== await external.catalogSource(req.user.id)) {
+    return res.status(403).json({ error: 'Essa sala é de um título do IPTV de outro fornecedor. Só entra quem usa o mesmo.' });
+  }
   res.json({ ...publicRoom(r), link: `${APP_URL()}/juntos/${r.code}` });
 });
 

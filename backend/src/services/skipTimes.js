@@ -116,6 +116,30 @@ async function getSkipTimes(supabase, episodeId) {
   return pending.get(episodeId);
 }
 
+// Episódio que vem do IPTV (não existe na nossa tabela): mesma consulta, pelo TMDB, guardada na memória
+async function getByTmdb(tmdbId, season, episode) {
+  const tmdb = Number(tmdbId), s = Number(season), e = Number(episode);
+  if (![tmdb, s, e].every(n => Number.isInteger(n) && n > 0)) return EMPTY;
+  const key = `t:${tmdb}:${s}:${e}`;
+  const stored = memory.get(key);
+  if (stored && fresh(stored)) return publicView(stored);
+  if (!pending.has(key)) {
+    pending.set(key, (async () => {
+      let found = sanitize(EMPTY);
+      try {
+        const imdbId = await imdbIdOf(tmdb);
+        if (imdbId) found = await askIntroDb(imdbId, s, e);
+      } catch { found = null; }
+      if (!found) return stored ? publicView(stored) : EMPTY;
+      const result = { ...found, source: hasAny(found) ? 'introdb' : null, manual: false, checked_at: Date.now() };
+      memory.set(key, result);
+      if (memory.size > 5000) memory.delete(memory.keys().next().value);
+      return publicView(result);
+    })().finally(() => pending.delete(key)));
+  }
+  return pending.get(key);
+}
+
 // Correção feita no admin: nunca é sobrescrita pela busca automática
 async function saveManual(supabase, episodeId, input) {
   const values = sanitize(input);
@@ -138,4 +162,4 @@ async function clearStored(supabase, episodeId) {
 
 const _reset = () => { memory.clear(); imdbIds.clear(); pending.clear(); recent = []; blockedUntil = 0; };
 
-module.exports = { getSkipTimes, saveManual, clearStored, sanitize, _reset };
+module.exports = { getByTmdb, getSkipTimes, saveManual, clearStored, sanitize, _reset };

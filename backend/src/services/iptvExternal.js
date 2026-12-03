@@ -107,6 +107,39 @@ async function getLiveCredential(userId) {
   };
 }
 
+// Perfil infantil no fornecedor próprio: o painel não informa idade, então só entra o que está
+// em categoria infantil. Os aplicativos dizem o perfil no cabeçalho X-Active-Profile.
+const kidsCache = new Map();
+async function isKidsProfile(userId, profileId) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(profileId || ''))) return false;
+  const key = `${userId}|${profileId}`;
+  const hit = kidsCache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+  const { data, error } = await supabase.from('profiles').select('is_kids').eq('id', profileId).eq('user_id', userId).maybeSingle();
+  if (error) return true; // na dúvida, filtra
+  if (kidsCache.size > 5000) kidsCache.clear();
+  kidsCache.set(key, { at: Date.now(), value: !!data?.is_kids });
+  return !!data?.is_kids;
+}
+async function forProfile(cred, req) {
+  if (!cred?.external) return cred;
+  const kids = await isKidsProfile(req.user.id, req.headers['x-active-profile'] || req.query?.profile_id);
+  return kids ? { ...cred, kids: true } : cred;
+}
+
+const KIDS_WORDS = /\b(infantil|infantis|kids?|criancas?|desenhos?|animacao|animation|familia|family|disney)\b/;
+const GROWN_WORDS = /\b(terror|horror|crime|policial|suspense|thriller|guerra|war|adultos?|adult|animes?|erotico)\b/;
+function kidSafe(text) {
+  const t = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ');
+  return KIDS_WORDS.test(t) && !GROWN_WORDS.test(t);
+}
+
+// De qual servidor vêm os números dos títulos: só quem usa o mesmo abre o mesmo filme
+async function catalogSource(userId) {
+  const server = (await getExternal(userId))?.server_url;
+  return server ? crypto.createHash('sha1').update(server.toLowerCase()).digest('hex').slice(0, 16) : 'flixhome';
+}
+
 async function saveExternal(userId, body) {
   const input = parseInput(body);
   await testLogin(input);
@@ -125,4 +158,4 @@ async function removeExternal(userId) {
   cache.delete(userId);
 }
 
-module.exports = { providerKey, providerOf, parseInput, testLogin, encrypt, decrypt, netOptions, getExternal, getLiveCredential, saveExternal, removeExternal };
+module.exports = { catalogSource, forProfile, kidSafe, isKidsProfile, providerKey, providerOf, parseInput, testLogin, encrypt, decrypt, netOptions, getExternal, getLiveCredential, saveExternal, removeExternal };

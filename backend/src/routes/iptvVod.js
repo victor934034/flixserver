@@ -15,6 +15,8 @@ const external = require('../services/iptvExternal');
 const { safeOptions } = require('../services/safeHttp');
 const history = require('../services/iptvHistory');
 const subs = require('../services/iptvSubtitles');
+const skipTimes = require('../services/skipTimes');
+const { supabase } = require('../services/supabase');
 
 async function activeCred(userId) {
   const cred = await external.getLiveCredential(userId);
@@ -62,7 +64,7 @@ router.get('/subtitle', async (req, res) => {
 
 router.use(authMiddleware, async (req, res, next) => {
   try {
-    req.iptv = await activeCred(req.user.id);
+    req.iptv = await external.forProfile(await activeCred(req.user.id), req);
     // a chave do admin vale para o nosso IPTV; quem tem fornecedor próprio sempre vê o catálogo dele
     if (!req.iptv?.external && !(await catalog.enabled())) return res.status(403).json({ error: 'Catálogo do IPTV desligado', code: 'vod_off' });
     if (!req.iptv) return res.status(403).json({ error: 'Sem acesso IPTV ativo', code: 'no_iptv' });
@@ -119,6 +121,38 @@ router.get('/progress', async (req, res) => {
     }));
   } catch (e) { console.error('[iptv-vod] progress:', e.message); res.json([]); }
 });
+
+// Abertura e créditos: série do IPTV (tmdb) ou episódio do IPTV dentro de uma série nossa (series_id)
+router.get('/skip-times', handle(async req => {
+  let { tmdb } = req.query;
+  if (!tmdb && /^[0-9a-f-]{36}$/i.test(String(req.query.series_id || ''))) {
+    const { data } = await supabase.from('series').select('tmdb_id').eq('id', req.query.series_id).maybeSingle();
+    tmdb = data?.tmdb_id;
+  }
+  return skipTimes.getByTmdb(tmdb, req.query.season, req.query.episode);
+}));
+
+// Um título pelo identificador ("m:<filme>" ou "s:<série>:<T>x<E>"), já com os endereços DESTA conta.
+// Usado por quem entra numa sala do "Assistir juntos".
+router.get('/play', handle(async req => {
+  const m = /^(?:m:(\d+)|s:(\d+):(\d+)x(\d+))$/.exec(String(req.query.ref || ''));
+  if (!m) return null;
+  if (m[1]) {
+    const movie = await catalog.movieDetail(req.iptv, m[1]);
+    if (!movie) return null;
+    return {
+      ref: m[0], kind: 'movie', vod_id: m[1], title: movie.title, episode_title: '', poster_url: movie.poster_url,
+      tmdb_id: movie.tmdb_id, versions: withUrls(req, 'movie', movie.versions),
+    };
+  }
+  const serie = await catalog.seriesDetail(req.iptv, m[2]);
+  const ep = serie?.episodes.find(e => e.season_number === Number(m[3]) && e.episode_number === Number(m[4]));
+  if (!ep) return null;
+  return {
+    ref: m[0], kind: 'episode', vod_id: m[2], title: serie.title, episode_title: ep.title || '', poster_url: serie.poster_url,
+    tmdb_id: serie.tmdb_id, season: ep.season_number, episode: ep.episode_number, versions: withUrls(req, 'series', ep.versions),
+  };
+}));
 
 router.get('/extra-episodes/:seriesId', handle(async req =>
   withEpisodeUrls(req, await catalog.extraEpisodes(req.iptv, req.params.seriesId))));

@@ -96,14 +96,26 @@ export function IptvEpisodes({ episodes, seriesTitle, posterUrl, vodId, tmdb, he
   if (!episodes.length) return null;
   const play = async (ep, version) => {
     if (!(await checkAccess({ age_rating: '18' }))) return;
-    onPlay(await prepareIptvPlay({
+    onPlay(await prepare(ep, version));
+  };
+  // o player recebe também como abrir o episódio seguinte (mantendo dublado/legendado quando houver)
+  async function prepare(ep, version) {
+    const ordered = [...episodes].sort((a, b) => a.season_number - b.season_number || a.episode_number - b.episode_number);
+    const next = ordered[ordered.findIndex(e => code(e) === code(ep)) + 1];
+    const chosen = ep.versions[version] ? version : Object.keys(ep.versions)[0];
+    const playing = await prepareIptvPlay({
       title: `${seriesTitle} · ${code(ep)} · ${ep.title}`,
-      versions: { [version]: ep.versions[version] },
+      versions: { [chosen]: ep.versions[chosen] },
       ref: vodId ? `s:${vodId}:${ep.season_number}x${ep.episode_number}` : undefined,
       meta: { title: seriesTitle, episode_title: ep.title, poster_url: posterUrl || '' },
       profileId: activeProfile?.id, vodId, tmdb, kind: 'episode', season: ep.season_number, episode: ep.episode_number,
-    }));
-  };
+    });
+    return {
+      ...playing, tmdb, season: ep.season_number, episode: ep.episode_number,
+      next: next ? () => prepare(next, version) : null,
+      nextLabel: next ? `${code(next)}: ${next.title}` : undefined,
+    };
+  }
   return (
     <section className={s.section}>
       {heading && <h2>{heading}</h2>}
@@ -126,14 +138,16 @@ export function IptvEpisodes({ episodes, seriesTitle, posterUrl, vodId, tmdb, he
 
 // Filme ou episódio do IPTV no mesmo player do FlixHome, em tela cheia por cima da página.
 // playing: { title, versions: { dubbing, subtitled }, ref, meta, startAt, subtitle, profileId }
-export function IptvPlayerOverlay({ playing, onClose }) {
+export function IptvPlayerOverlay({ playing: opened, onClose }) {
+  const [playing, setPlaying] = useState(opened);
+  useEffect(() => { setPlaying(opened); }, [opened]);
   useEffect(() => {
     if (!playing) return undefined;
     const onKey = e => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [playing, onClose]);
-  if (!playing) return null;
+  if (!playing || !opened) return null;
   const save = (current, total) => {
     if (!playing.ref || !current || !total) return;
     api.post('/iptv/vod/progress', {
@@ -147,11 +161,13 @@ export function IptvPlayerOverlay({ playing, onClose }) {
     file_subtitled: playing.versions?.subtitled || null,
     subtitle_pt: playing.subtitle || null,
     iptv: true,
+    tmdb_id: playing.tmdb || null, season_number: playing.season, episode_number: playing.episode,
   };
+  const goNext = playing.next ? () => playing.next().then(setPlaying).catch(() => {}) : undefined;
   return (
     <div className={s.overlay} style={{ alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ width: 'min(100vw, 177.7vh)' }}>
-        <VideoPlayer key={playing.ref || playing.title} content={content} startAt={playing.startAt || 0} onProgress={save} onClose={onClose} overlayTitle={playing.title} />
+        <VideoPlayer key={playing.ref || playing.title} content={content} startAt={playing.startAt || 0} onProgress={save} onClose={onClose} overlayTitle={playing.title} onNextEpisode={goNext} nextEpisodeLabel={playing.nextLabel} />
       </div>
     </div>
   );

@@ -8,6 +8,10 @@ export const CHANGELOG = [
     version: '1.8.0',
     items: [
       'Já tem IPTV de outro fornecedor? Na aba IPTV, coloque o seu usuário e senha (e o servidor, se precisar): o app passa a mostrar os canais, filmes e séries dele, com Continuar assistindo e legendas.',
+      'No IPTV, as séries passam sozinhas para o próximo episódio e têm o botão Pular abertura.',
+      'Filmes e séries do IPTV agora entram na Minha Lista e no Assistir juntos.',
+      'No celular dá para baixar filmes e episódios do IPTV e assistir sem internet.',
+      'Com IPTV de outro fornecedor, o perfil infantil mostra só o que está em categoria infantil.',
     ],
   },
   {

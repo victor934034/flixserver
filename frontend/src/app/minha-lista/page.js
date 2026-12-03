@@ -54,12 +54,16 @@ export default function MinhaListaPage() {
 
         <div className={styles.grid}>
           {shown.map(item => {
-            const href = item.content_type === 'series' ? `/serie/${item.content_id}` : `/filme/${item.content_id}`;
+            const href = item.iptv ? `/iptv/titulo?kind=${item.kind}&id=${item.id}`
+              : item.content_type === 'series' ? `/serie/${item.content_id}` : `/filme/${item.content_id}`;
             return (
               <div key={item.watchlist_id || item.id} className={styles.card}>
                 <Link href={href} className={styles.cardLink}>
                   <div className={styles.poster}>
-                    {item.poster_url ? (
+                    {item.iptv && item.poster_url ? (
+                      // capas do IPTV vêm de qualquer endereço: sem o otimizador de imagens
+                      <img src={item.poster_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={e => { e.currentTarget.style.display = 'none'; }} />
+                    ) : item.poster_url ? (
                       <Image src={item.poster_url} alt={item.title || ''} fill sizes="200px" style={{ objectFit: 'cover' }} />
                     ) : (
                       <div className={styles.noImg}>{item.title?.[0] || '?'}</div>

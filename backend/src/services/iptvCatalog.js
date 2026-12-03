@@ -6,7 +6,7 @@
 const crypto = require('crypto');
 const axios = require('axios');
 const { supabase, fetchAll } = require('./supabase');
-const { netOptions } = require('./iptvExternal');
+const { netOptions, kidSafe } = require('./iptvExternal');
 
 const KINDS = {
   movies: { categories: 'get_vod_categories', list: 'get_vod_streams', idField: 'stream_id', table: 'movies', yearField: 'year' },
@@ -196,7 +196,8 @@ async function catalog(cred, kind) {
     entry = { ...(entry || {}), loading };
     catalogCache.set(key, entry);
   }
-  return entry.items || entry.loading; // lista vencida continua servindo enquanto atualiza
+  const all = await (entry.items || entry.loading); // lista vencida continua servindo enquanto atualiza
+  return cred.kids ? all.filter(it => kidSafe(it.genreText)) : all;
 }
 
 const publicItem = (kind, it) => ({

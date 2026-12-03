@@ -1,4 +1,5 @@
 // "Assistir juntos" na TV (web): sincronia play/pause/seek via Socket.IO. Sem voz/chat.
+import { iptvSubtitles } from './iptvEpisodes.js';
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import api, { BASE_URL } from '../api/index.js';
@@ -79,17 +80,30 @@ export function useTogether(code) {
 export async function startTogetherWeb(navigate, playerState) {
   const meta = playerState.contentMeta || {};
   const { data: room } = await api.post('/api/together/rooms', {
-    content_type: meta.content_type === 'movie' ? 'movie' : 'episode',
-    content_id: String(meta.content_id),
+    content_type: meta.iptv_ref ? 'iptv' : meta.content_type === 'movie' ? 'movie' : 'episode',
+    content_id: String(meta.iptv_ref || meta.content_id),
     title: playerState.title,
     poster_url: null,
   });
   navigate('/player', { state: Object.assign({}, playerState, { room: room.code }) });
 }
 
+// Sala de um título do IPTV: cada um abre com os endereços da própria conta
+async function joinIptv(navigate, info) {
+  const { data } = await api.get('/api/iptv/vod/play', { params: { ref: info.content_id }, timeout: 100000 });
+  const url = data.versions.dubbing || data.versions.subtitled;
+  if (!url) throw new Error('Vídeo indisponível');
+  const subtitles = await iptvSubtitles({ tmdb: data.tmdb_id, kind: data.kind, season: data.season, episode: data.episode });
+  navigate('/player', { state: {
+    url, title: info.title, tracks: data.versions, subtitles, room: info.code,
+    contentMeta: { iptv_ref: data.ref, iptv_tmdb: data.tmdb_id, iptv_meta: { title: data.title, episode_title: data.episode_title, poster_url: data.poster_url || '' } },
+  }});
+}
+
 // Convidado
 export async function joinTogetherWeb(navigate, code) {
   const { data: info } = await api.get('/api/together/rooms/' + code);
+  if (info.content_type === 'iptv') return joinIptv(navigate, info);
   const isMovie = info.content_type === 'movie';
   const { data: c } = await api.get(isMovie ? '/api/movies/' + info.content_id : '/api/episodes/' + info.content_id);
   const tracks = { dubbing: c.file_dubbing || null, subtitled: c.file_subtitled || null, cinema: c.file_cinema || null, color: c.file_color || null, bw: c.file_bw || null };

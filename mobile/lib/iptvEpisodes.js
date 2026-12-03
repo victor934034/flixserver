@@ -59,3 +59,33 @@ export async function iptvSubtitles({ tmdb, kind, season, episode }) {
     return data?.url ? { pt: `${origin}${data.url}` } : {};
   } catch { return {}; }
 }
+
+// ── Série do IPTV: lista de episódios no player (anterior/próximo), download e pular abertura ──
+export function parseVodRef(ref) {
+  const m = /^s:(\d+):(\d+)x(\d+)$/.exec(String(ref || ''));
+  return m ? { vodId: m[1], season: Number(m[2]), episode: Number(m[3]) } : null;
+}
+export const iptvDownloadId = (ref) => `iptv-${String(ref).replace(/:/g, '-')}`;
+
+// episódios de /iptv/vod/series/:id no formato do player
+export function asVodEpisodes(list, vodId) {
+  return (Array.isArray(list) ? list : []).map(e => {
+    const ref = `s:${vodId}:${e.season_number}x${e.episode_number}`;
+    return {
+      id: iptvEpisodeId(e.season_number, e.episode_number), iptv: true, iptvRef: ref, downloadId: iptvDownloadId(ref),
+      season_number: e.season_number, episode_number: e.episode_number, title: e.title, thumbnail_url: e.thumbnail_url || null,
+      file_dubbing: e.versions?.dubbing || null, file_subtitled: e.versions?.subtitled || null,
+    };
+  }).filter(e => e.file_dubbing || e.file_subtitled);
+}
+
+export async function iptvSkipTimes({ tmdb, seriesId, season, episode }) {
+  if (!tmdb && !seriesId) return null;
+  try {
+    const { data } = await api.get('/iptv/vod/skip-times', { params: { tmdb: tmdb || undefined, series_id: seriesId || undefined, season, episode }, timeout: 15000 });
+    return data;
+  } catch { return null; }
+}
+
+// Minha Lista: o título do IPTV entra como "iptv-<número>"
+export const iptvListId = (vodId) => `iptv-${vodId}`;

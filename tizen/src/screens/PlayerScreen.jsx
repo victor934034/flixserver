@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useLayoutEffect, useCallback, useMe
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTogether } from '../lib/together.js';
 import { introVisible, creditsStart } from '../lib/skipRules.js';
+import { parseVodRef, iptvSubtitles, iptvSkipTimes } from '../lib/iptvEpisodes.js';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import api, { historyAPI, BASE_URL } from '../api/index.js';
@@ -192,7 +193,7 @@ function PanelOpt({ label, sub, active, focused, onClick }) {
 // perdia. A pausa dá tempo de a TV liberar o decodificador de vídeo.
 // O que o histórico precisa saber do episódio que está tocando (do IPTV ou nosso)
 const epMeta = (ep, cur, seriesTitle) => (ep.iptv
-  ? { iptv_ref: ep.iptvRef, iptv_meta: { title: seriesTitle || (cur && cur.iptv_meta && cur.iptv_meta.title) || '', episode_title: ep.title || '', poster_url: (cur && cur.iptv_meta && cur.iptv_meta.poster_url) || '' }, series_id: cur && cur.series_id }
+  ? { iptv_ref: ep.iptvRef, iptv_tmdb: cur && cur.iptv_tmdb, iptv_meta: { title: seriesTitle || (cur && cur.iptv_meta && cur.iptv_meta.title) || '', episode_title: ep.title || '', poster_url: (cur && cur.iptv_meta && cur.iptv_meta.poster_url) || '' }, series_id: cur && cur.series_id }
   : { content_type: 'episode', content_id: ep.id, episode_id: ep.id, series_id: cur && cur.series_id });
 
 export default function PlayerScreen() {
@@ -480,7 +481,9 @@ function Player() {
 
   // ── Pular abertura / Próximo episódio ───────────────────────────────────────
   // Aviso flutuante, independente dos controles: OK faz a ação, Voltar esconde.
-  const skipEpisodeId = contentMeta && contentMeta.content_type === 'episode' ? contentMeta.content_id : null;
+  // do IPTV a chave é o próprio identificador (série do fornecedor ou episódio que completa uma nossa)
+  const iptvEp = /^(?:s:(\d+)|o:([0-9a-f-]{36})):(\d+)x(\d+)$/i.exec((contentMeta && contentMeta.iptv_ref) || '');
+  const skipEpisodeId = contentMeta && contentMeta.content_type === 'episode' ? contentMeta.content_id : (iptvEp ? contentMeta.iptv_ref : null);
   const [skipInfo, setSkipInfo] = useState(null);       // { id, times }
   const [dismissedPrompt, setDismissedPrompt] = useState('');
 
@@ -489,9 +492,10 @@ function Player() {
     setDismissedPrompt('');
     if (!skipEpisodeId) return undefined;
     let alive = true;
-    api.get('/api/episodes/' + skipEpisodeId + '/skip-times')
-      .then(r => { if (alive) setSkipInfo({ id: skipEpisodeId, times: r.data }); })
-      .catch(() => {});
+    const ask = iptvEp
+      ? iptvSkipTimes({ tmdb: iptvEp[1] ? contentMeta.iptv_tmdb : null, seriesId: iptvEp[2], season: iptvEp[3], episode: iptvEp[4] })
+      : api.get('/api/episodes/' + skipEpisodeId + '/skip-times').then(r => r.data);
+    ask.then(times => { if (alive && times) setSkipInfo({ id: skipEpisodeId, times }); }).catch(() => {});
     return () => { alive = false; };
   }, [skipEpisodeId]);
 
@@ -513,11 +517,25 @@ function Player() {
   }
 
   // O progresso do atual é salvo ao sair; o novo entra já no "Continuar assistindo"
+  const switchingEpRef = useRef(false);
   function goEpisode(ep) {
     if (ep.contentMeta && ep.contentMeta.content_type === 'episode') {
       historyAPI.save({ ...ep.contentMeta, progress: 1, duration: 0, only_if_new: true, profile_id: activeProfile ? activeProfile.id : null }).catch(() => {});
     }
-    navigate('/player', { state: ep, replace: true });
+    const vod = parseVodRef(ep.contentMeta && ep.contentMeta.iptv_ref);
+    if (!vod) { navigate('/player', { state: ep, replace: true }); return; }
+    // série do IPTV: a legenda do episódio novo é buscada na hora (sem segurar a troca por muito tempo)
+    if (switchingEpRef.current) return;
+    switchingEpRef.current = true;
+    const from = window.location.href;
+    Promise.race([
+      iptvSubtitles({ tmdb: ep.contentMeta.iptv_tmdb, kind: 'episode', season: vod.season, episode: vod.episode }),
+      new Promise(resolve => setTimeout(() => resolve({}), 6000)),
+    ]).then(subs => {
+      switchingEpRef.current = false;
+      // se a pessoa saiu do player enquanto a legenda vinha, não volta
+      if (window.location.href === from) navigate('/player', { state: Object.assign({}, ep, { subtitles: subs }), replace: true });
+    });
   }
 
   const leftBtns = useMemo(() => {

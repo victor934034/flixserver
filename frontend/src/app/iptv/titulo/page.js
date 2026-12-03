@@ -6,7 +6,8 @@ import Navbar from '../../../components/Navbar';
 import api from '../../../lib/api';
 import { useParental } from '../../../contexts/ParentalContext';
 import { useProfile } from '../../../contexts/ProfileContext';
-import { loadIptvRows } from '../../../lib/iptvEpisodes';
+import { loadIptvRows, iptvListId } from '../../../lib/iptvEpisodes';
+import TogetherButton from '../../../components/TogetherButton';
 import { IptvEpisodes, IptvPlayerOverlay, prepareIptvPlay } from '../../../components/IptvVod';
 
 const button = { background: '#E50914', color: '#fff', border: 0, borderRadius: 8, padding: '12px 22px', fontWeight: 800, cursor: 'pointer', textDecoration: 'none', display: 'inline-block' };
@@ -23,6 +24,18 @@ function Content() {
   const [error, setError] = useState('');
   const [playing, setPlaying] = useState(null);
   const close = useCallback(() => setPlaying(null), []);
+  const [listItem, setListItem] = useState(null);
+  const [listError, setListError] = useState('');
+  const listType = kind === 'series' ? 'series' : 'movie';
+
+  // está na Minha Lista?
+  useEffect(() => {
+    setListItem(null);
+    if (!id) return;
+    api.get('/watchlist', { params: { profile_id: activeProfile?.id } })
+      .then(r => setListItem((r.data || []).find(i => i.content_id === iptvListId(id) && i.content_type === listType) || null))
+      .catch(() => {});
+  }, [id, listType, activeProfile?.id]);
 
   const load = useCallback(() => {
     setData(null); setError('');
@@ -54,6 +67,27 @@ function Content() {
     }));
   };
 
+  const toggleList = async () => {
+    setListError('');
+    try {
+      if (listItem) {
+        await api.delete(`/watchlist/${listItem.watchlist_id}`);
+        setListItem(null);
+      } else {
+        const r = await api.post('/watchlist', {
+          content_type: listType, content_id: iptvListId(id), profile_id: activeProfile?.id || null,
+          title: data.title, poster_url: data.poster_url || null, year: data.year || null,
+        });
+        setListItem({ ...r.data, watchlist_id: r.data.id });
+      }
+    } catch (e) { setListError(e.response?.data?.error || 'Não foi possível salvar agora.'); }
+  };
+  // "Assistir juntos": o filme, ou o primeiro episódio ainda não visto
+  const first = kind === 'series' ? [...(data.episodes || [])].sort((a, b) => a.season_number - b.season_number || a.episode_number - b.episode_number)[0] : null;
+  const roomRef = kind === 'series' ? (first && `s:${id}:${first.season_number}x${first.episode_number}`) : `m:${id}`;
+  const roomTitle = first ? `${data.title} · T${first.season_number}E${String(first.episode_number).padStart(2, '0')} · ${first.title}` : data.title;
+  const quiet = { ...button, background: '#1f1f1f', border: '1px solid #2a2a2a' };
+
   return (
     <>
       <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap' }}>
@@ -65,7 +99,10 @@ function Content() {
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             {kind === 'movies' && Object.keys(data.versions || {}).map(v => <button key={v} style={button} onClick={() => play(v)}>▶ {last && !last.completed && last.progress > 5 ? 'Continuar' : 'Assistir'} {v === 'subtitled' ? 'Legendado' : 'Dublado'}</button>)}
             {kind === 'series' && data.our_id && <Link href={`/serie/${data.our_id}`} style={button}>Abrir no FlixHome</Link>}
+            <button type="button" style={quiet} onClick={toggleList}>{listItem ? '✓ Na Minha Lista' : '+ Minha Lista'}</button>
+            {roomRef && <TogetherButton contentType="iptv" contentId={roomRef} title={roomTitle} poster={data.poster_url} style={quiet} />}
           </div>
+          {listError && <p role="alert" style={{ color: '#f87171' }}>{listError}</p>}
         </div>
       </div>
       {kind === 'series' && <IptvEpisodes episodes={data.episodes || []} seriesTitle={data.title} posterUrl={data.poster_url} vodId={String(id)} tmdb={data.tmdb_id} onPlay={setPlaying} />}

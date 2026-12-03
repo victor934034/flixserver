@@ -1,6 +1,6 @@
 // Detalhes de um filme ou série que vem do IPTV — com a mesma cara das telas do FlixHome
 import { useEffect, useState, useCallback } from 'react';
-import { View, Text, ScrollView, StyleSheet, Image, TouchableOpacity, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Image, TouchableOpacity, ActivityIndicator, useWindowDimensions, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,8 +8,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../lib/api';
 import { useParental } from '../contexts/ParentalContext';
 import { useProfile } from '../contexts/ProfileContext';
-import { loadIptvRows } from '../lib/iptvEpisodes';
-import IptvEpisodeList, { playIptv } from '../components/IptvEpisodeList';
+import { loadIptvRows, iptvListId, iptvDownloadId } from '../lib/iptvEpisodes';
+import IptvEpisodeList, { playIptv, iptvPlayerParams } from '../components/IptvEpisodeList';
+import IptvDownloadButton from '../components/IptvDownloadButton';
+import TogetherChooser from '../components/TogetherChooser';
+import { startTogetherIptv } from '../lib/togetherNav';
+import { useDownloads } from '../contexts/DownloadContext';
 
 export default function IptvTitleScreen() {
   const { kind, id } = useLocalSearchParams();
@@ -21,6 +25,11 @@ export default function IptvTitleScreen() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [last, setLast] = useState(null); // último ponto salvo deste título
+  const [listItem, setListItem] = useState(null);
+  const [listBusy, setListBusy] = useState(false);
+  const [togetherOpen, setTogetherOpen] = useState(false);
+  const { getStatus } = useDownloads();
+  const listType = kind === 'series' ? 'series' : 'movie';
 
   const load = useCallback(async () => {
     setError(''); setData(null);
@@ -32,6 +41,33 @@ export default function IptvTitleScreen() {
     } catch (e) { setError(e.response?.data?.error || 'Não foi possível abrir este título.'); }
   }, [kind, id]);
   useEffect(() => { load(); }, [load]);
+
+  // está na Minha Lista?
+  useFocusEffect(useCallback(() => {
+    let alive = true;
+    api.get('/watchlist').then(r => {
+      if (alive) setListItem((r.data || []).find(i => i.content_id === iptvListId(id) && i.content_type === listType) || null);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [id, listType]));
+
+  const toggleList = async () => {
+    if (listBusy) return;
+    setListBusy(true);
+    try {
+      if (listItem) {
+        await api.delete(`/watchlist/${listItem.watchlist_id}`);
+        setListItem(null);
+      } else {
+        const res = await api.post('/watchlist', {
+          content_type: listType, content_id: iptvListId(id),
+          title: data.title, poster_url: data.poster_url || null, year: data.year || null,
+        });
+        setListItem({ ...res.data, watchlist_id: res.data.id });
+      }
+    } catch (e) { Alert.alert('Minha Lista', e.response?.data?.error || 'Não foi possível salvar agora.'); }
+    setListBusy(false);
+  };
 
   // onde a pessoa parou (atualiza ao voltar do player)
   useFocusEffect(useCallback(() => {
@@ -46,7 +82,7 @@ export default function IptvTitleScreen() {
   }, [id, activeProfile?.id]));
 
   const base = (version, episode) => {
-    const isSeries = kind === 'series';
+    const isSeries = kind === 'series' && !!episode;
     return {
       ref: isSeries ? `s:${id}:${episode.season_number}x${episode.episode_number}` : `m:${id}`,
       meta: { title: data.title, episode_title: episode?.title || '', poster_url: data.poster_url || '' },
@@ -58,7 +94,9 @@ export default function IptvTitleScreen() {
   // sem classificação de idade: o controle parental trata como 18
   const playMovie = async (version) => {
     if (!(await checkAccess({ age_rating: '18' }))) return;
-    playIptv(router, data.title, data.versions, version, data.poster_url, base(version));
+    const saved = getStatus(iptvDownloadId(`m:${id}`), version);
+    const versions = saved.state === 'done' ? { ...data.versions, [version]: saved.filePath } : data.versions;
+    playIptv(router, data.title, versions, version, data.poster_url, base(version));
   };
 
   // série: continua do episódio em que parou (ou do seguinte, se terminou); senão, do primeiro
@@ -78,6 +116,16 @@ export default function IptvTitleScreen() {
     const e = pick.ep;
     playIptv(router, `${data.title} · T${e.season_number}E${String(e.episode_number).padStart(2, '0')} · ${e.title}`,
       e.versions, e.versions.dubbing ? 'dubbing' : 'subtitled', data.poster_url, base('', e));
+  };
+
+  // sala do "Assistir juntos": o filme, ou o episódio do botão Assistir
+  const createRoom = async () => {
+    if (!(await checkAccess({ age_rating: '18' }))) return;
+    const e = kind === 'series' ? pick?.ep : null;
+    const versions = e ? e.versions : data.versions;
+    const title = e ? `${data.title} · T${e.season_number}E${String(e.episode_number).padStart(2, '0')} · ${e.title}` : data.title;
+    const params = await iptvPlayerParams(title, versions, versions.dubbing ? 'dubbing' : 'subtitled', data.poster_url, base('', e));
+    await startTogetherIptv(router, { ref: params.iptvRef, title, poster: data.poster_url, params });
   };
 
   const movieResumes = kind !== 'series' && last && !last.completed && last.progress > 5;
@@ -120,10 +168,16 @@ export default function IptvTitleScreen() {
             {kind !== 'series' ? (
               <View style={{ gap: 10, marginBottom: 16 }}>
                 {Object.keys(data.versions || {}).map(version => (
-                  <TouchableOpacity key={version} style={styles.btnPlay} onPress={() => playMovie(version)}>
-                    <Ionicons name="play" size={18} color="#000" />
-                    <Text style={styles.btnPlayText}>{movieResumes ? 'Continuar' : 'Assistir'}{version === 'subtitled' ? ' · Legendado' : ' · Dublado'}</Text>
-                  </TouchableOpacity>
+                  <View key={version} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                    <TouchableOpacity style={[styles.btnPlay, { flex: 1 }]} onPress={() => playMovie(version)}>
+                      <Ionicons name="play" size={18} color="#000" />
+                      <Text style={styles.btnPlayText}>{movieResumes ? 'Continuar' : 'Assistir'}{version === 'subtitled' ? ' · Legendado' : ' · Dublado'}</Text>
+                    </TouchableOpacity>
+                    <IptvDownloadButton style={{ height: 48, minWidth: 48 }} item={{
+                      ref: `m:${id}`, version, url: data.versions[version], title: data.title, type: 'movie', tmdb: data.tmdb_id,
+                      posterUrl: data.poster_url, meta: { title: data.title, episode_title: '', poster_url: data.poster_url || '' },
+                    }} />
+                  </View>
                 ))}
               </View>
             ) : pick && (
@@ -136,6 +190,19 @@ export default function IptvTitleScreen() {
                 </TouchableOpacity>
               </View>
             )}
+
+            <View style={styles.actions}>
+              <TouchableOpacity style={styles.action} onPress={toggleList} disabled={listBusy}>
+                {listBusy ? <ActivityIndicator size="small" color="#E50914" />
+                  : <Ionicons name={listItem ? 'heart' : 'heart-outline'} size={20} color={listItem ? '#E50914' : '#fff'} />}
+                <Text style={styles.actionTxt}>{listItem ? 'Na Minha Lista' : 'Minha Lista'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.action} onPress={async () => { if (await checkAccess({ age_rating: '18' })) setTogetherOpen(true); }}>
+                <Ionicons name="people-outline" size={20} color="#fff" />
+                <Text style={styles.actionTxt}>Assistir juntos</Text>
+              </TouchableOpacity>
+            </View>
+            <TogetherChooser visible={togetherOpen} title={data.title} onClose={() => setTogetherOpen(false)} onCreate={createRoom} />
 
             {!!data.synopsis && <Text style={styles.synopsis}>{data.synopsis}</Text>}
 
@@ -163,5 +230,8 @@ const styles = StyleSheet.create({
   rating: { color: '#ffa500', fontSize: 13, fontWeight: '600' },
   btnPlay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', paddingVertical: 14, borderRadius: 8, gap: 8 },
   btnPlayText: { color: '#000', fontSize: 16, fontWeight: '700' },
+  actions: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+  action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 8, borderWidth: 1, borderColor: '#333' },
+  actionTxt: { color: '#fff', fontWeight: '700', fontSize: 13 },
   synopsis: { color: '#ccc', fontSize: 14, lineHeight: 22, marginBottom: 20 },
 });

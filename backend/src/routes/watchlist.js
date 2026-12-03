@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const { supabase } = require('../services/supabase');
 const { authMiddleware } = require('../middleware/auth');
+const iptvList = require('../services/iptvWatchlist');
 
 router.use(authMiddleware);
 
@@ -16,10 +17,12 @@ router.get('/', async (req, res) => {
 
     query = profileId ? query.eq('profile_id', profileId) : query.is('profile_id', null);
 
-    const { data: items, error } = await query;
+    // com fornecedor próprio a lista é só a dele (o catálogo do FlixHome sai de cena)
+    const [{ data: ownItems, error }, fromIptv] = await Promise.all([query, iptvList.list(req, profileId)]);
 
     if (error) throw error;
-    if (!items || items.length === 0) return res.json([]);
+    const items = (await iptvList.onlyProvider(req.user.id)) ? [] : (ownItems || []);
+    if (items.length === 0) return res.json(fromIptv);
 
     const movieIds = items.filter(i => i.content_type === 'movie').map(i => i.content_id);
     const seriesIds = items.filter(i => i.content_type === 'series').map(i => i.content_id);
@@ -44,7 +47,7 @@ router.get('/', async (req, res) => {
       return { ...item, ...(meta || {}), id: item.content_id, watchlist_id: item.id };
     });
 
-    res.json(enriched);
+    res.json([...enriched, ...fromIptv].sort((a, b) => String(b.added_at || '').localeCompare(String(a.added_at || ''))));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -57,6 +60,11 @@ router.post('/', async (req, res) => {
   }
 
   try {
+    if (iptvList.isIptvId(content_id)) {
+      const { status, body } = await iptvList.add(req.user.id, req.body, req.headers['x-active-profile']);
+      return res.status(status).json(body);
+    }
+
     let findQ = supabase
       .from('watchlist')
       .select('id')
@@ -83,6 +91,9 @@ router.post('/', async (req, res) => {
 
 router.delete('/:id', async (req, res) => {
   try {
+    if (await iptvList.remove(req.user.id, req.params.id, req.query.profile_id || req.headers['x-profile-id'] || null)) {
+      return res.json({ success: true });
+    }
     // 1) Tenta pelo ID da linha da lista
     const { data: byRow, error } = await supabase
       .from('watchlist')

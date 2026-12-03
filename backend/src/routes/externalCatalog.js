@@ -13,7 +13,7 @@ router.use(async (req, res, next) => {
     const user = jwt.verify(header.slice(7), process.env.JWT_SECRET, { algorithms: ['HS256'] });
     if (!(await external.getExternal(user.id))) return next();
     req.user = user;
-    req.iptv = await external.getLiveCredential(user.id);
+    req.iptv = await external.forProfile(await external.getLiveCredential(user.id), req);
     res.set('Cache-Control', 'no-store');
     return handle(req, res, next);
   } catch { return next(); }
@@ -40,13 +40,13 @@ async function find(cred, kind, query, max) {
 }
 
 const SECTIONS = { new: { sort: 'created_at' }, released: { sort: 'release_date' }, popular: { sort: 'rating' } };
-const EMPTY = /^\/(episodes\/section\/recent|collections|collections\/upcoming|recommendations|recommendations\/top10|watchlist|categories)\/?$/;
+const EMPTY = /^\/(episodes\/section\/recent|collections|collections\/upcoming|recommendations|recommendations\/top10|categories)\/?$/;
 
 async function handle(req, res, next) {
   const path = req.path;
   const q = req.query;
   let m;
-  if (path === '/content-version') return res.json({ v: `fornecedor-${req.iptv.provider}` });
+  if (path === '/content-version') return res.json({ v: `fornecedor-${req.iptv.provider}${req.iptv.kids ? '-infantil' : ''}` });
   if (EMPTY.test(path)) return res.json([]);
   if (path === '/movies/surprise') return res.status(404).json({ error: 'Nenhum filme encontrado' });
   if ((m = /^\/(movies|series)\/?$/.exec(path))) {

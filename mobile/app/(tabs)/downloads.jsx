@@ -26,8 +26,9 @@ export default function DownloadsScreen() {
       params: {
         url: dl.filePath,
         title: dl.episodeLabel ? `${dl.title} · ${dl.episodeLabel}` : dl.title,
-        id: dl.contentId,
-        type: dl.type,
+        ...(dl.iptvRef
+          ? { type: 'iptv', iptvRef: dl.iptvRef, iptvMeta: JSON.stringify(dl.iptvMeta || {}), iptvTmdb: String(dl.iptvTmdb || ''), posterUrl: dl.posterUrl || '' }
+          : { id: dl.contentId, type: dl.type }),
         versions: JSON.stringify({ [dl.version]: dl.filePath }),
         subtitles: JSON.stringify({}),
         ...(dl.seriesId ? { seriesId: dl.seriesId } : {}),
