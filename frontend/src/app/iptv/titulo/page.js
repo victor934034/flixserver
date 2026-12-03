@@ -49,10 +49,10 @@ function Content() {
   }, [kind, id, router]);
   useEffect(() => { load(); }, [load]);
 
-  // onde a pessoa parou neste filme (atualiza ao fechar o player)
+  // onde a pessoa parou neste título (atualiza ao fechar o player)
   useEffect(() => {
-    if (kind !== 'movies' || !id) return;
-    loadIptvRows({ profileId: activeProfile?.id, vodId: String(id) }).then(rows => setLast(rows.find(r => r.ref.startsWith('m:')) || null));
+    if (!id) return;
+    loadIptvRows({ profileId: activeProfile?.id, vodId: String(id) }).then(rows => setLast(rows.find(r => r.ref.startsWith(kind === 'series' ? 's:' : 'm:')) || null));
   }, [kind, id, activeProfile?.id, playing]);
 
   if (error) return <><p role="alert">{error}</p><button style={button} onClick={load}>Tentar de novo</button></>;
@@ -82,8 +82,10 @@ function Content() {
       }
     } catch (e) { setListError(e.response?.data?.error || 'Não foi possível salvar agora.'); }
   };
-  // "Assistir juntos": o filme, ou o primeiro episódio ainda não visto
-  const first = kind === 'series' ? [...(data.episodes || [])].sort((a, b) => a.season_number - b.season_number || a.episode_number - b.episode_number)[0] : null;
+  // "Assistir juntos": o filme, ou o episódio em que parou (senão o primeiro)
+  const stopped = last && /:(\d+)x(\d+)$/.exec(last.ref);
+  const ordered = kind === 'series' ? [...(data.episodes || [])].sort((a, b) => a.season_number - b.season_number || a.episode_number - b.episode_number) : [];
+  const first = (stopped && ordered.find(e => e.season_number === Number(stopped[1]) && e.episode_number === Number(stopped[2]))) || ordered[0] || null;
   const roomRef = kind === 'series' ? (first && `s:${id}:${first.season_number}x${first.episode_number}`) : `m:${id}`;
   const roomTitle = first ? `${data.title} · T${first.season_number}E${String(first.episode_number).padStart(2, '0')} · ${first.title}` : data.title;
   const quiet = { ...button, background: '#1f1f1f', border: '1px solid #2a2a2a' };
