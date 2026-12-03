@@ -10,6 +10,11 @@ import api from '../lib/api';
 
 const { width: W } = Dimensions.get('window');
 
+// A tela do login por codigo foi desenhada em 1920x1080 (igual a LG/Tizen),
+// mas a Android TV mede em dp (normalmente 960x540). Sem converter, tudo sai
+// com o dobro do tamanho e estoura a tela.
+const px = (v) => (v * W) / 1920;
+
 // ── Tab button ────────────────────────────────────────────────────────────────
 function TabBtn({ label, active, onPress, onFocus, onBlur, hasTVPreferredFocus }) {
   const [focused, setFocused] = useState(false);
@@ -228,10 +233,10 @@ function RemoteLogin({ onSuccess, onSwitch }) {
               {code.split('').map((c, i) => <View key={i} style={styles.dBox}><Text style={styles.dBoxTxt}>{c}</Text></View>)}
             </View>
             <View style={styles.dCallout}>
-              <Ionicons name="mail-outline" size={28} color="#FBBF24" />
+              <Ionicons name="mail-outline" size={px(28)} color="#FBBF24" />
               <Text style={styles.dCalloutTxt}>O código do e-mail não chegou? Olhe também a caixa de <Text style={{ color: '#FBBF24', fontWeight: '900' }}>spam / lixo eletrônico</Text> no celular.</Text>
             </View>
-            <View style={{ flexDirection: 'row', gap: 20, marginTop: 28 }}>
+            <View style={{ flexDirection: 'row', gap: px(20), marginTop: px(28) }}>
               <TouchableHighlight onPress={requestCode} underlayColor="rgba(255,255,255,0.1)" style={styles.dBtn} hasTVPreferredFocus>
                 <Text style={styles.dBtnTxt}>Gerar novo código</Text>
               </TouchableHighlight>
@@ -242,7 +247,7 @@ function RemoteLogin({ onSuccess, onSwitch }) {
           </View>
           <View style={styles.dQrCol}>
             <View style={styles.dQr}>
-              <Image source={{ uri: qrUri }} style={{ width: 360, height: 360 }} />
+              <Image source={{ uri: qrUri }} style={{ width: px(360), height: px(360) }} />
             </View>
             <Text style={styles.dExpire}>Código expira em 10 min</Text>
           </View>
@@ -264,7 +269,7 @@ export default function LoginScreen({ navigation }) {
 
   if (tab === 'remote') {
     return (
-      <View style={[styles.container, { alignItems: 'stretch', justifyContent: 'center', padding: 70 }]}>
+      <View style={[styles.container, { alignItems: 'stretch', justifyContent: 'center', padding: px(70) }]}>
         <LinearGradient colors={['#1a0606', '#0A0A0A', '#0A0A0A']} style={StyleSheet.absoluteFill} start={{ x: 1, y: 0.4 }} end={{ x: 0, y: 0.6 }} />
         <RemoteLogin onSuccess={onSuccess} onSwitch={() => setTab('direct')} />
       </View>
@@ -308,23 +313,23 @@ export default function LoginScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  dWrap: { flexDirection: 'row', gap: 60, alignItems: 'center' },
-  dLogo: { color: '#E50914', fontSize: 22, fontWeight: '900', letterSpacing: 10, marginBottom: 26 },
-  dTitle: { color: '#fff', fontSize: 62, fontWeight: '900', marginBottom: 24 },
-  dStep: { flexDirection: 'row', alignItems: 'center', gap: 18, marginBottom: 14 },
-  dNum: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
-  dNumTxt: { color: '#fff', fontWeight: '800', fontSize: 22 },
-  dStepTxt: { color: '#CFCFCF', fontSize: 28 },
-  dBoxes: { flexDirection: 'row', gap: 14, marginVertical: 24 },
-  dBox: { width: 84, height: 94, borderRadius: 14, backgroundColor: '#1F1F1F', borderWidth: 1, borderColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
-  dBoxTxt: { color: '#fff', fontSize: 54, fontWeight: '900' },
-  dCallout: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 22, borderRadius: 16, backgroundColor: 'rgba(251,191,36,0.08)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.35)' },
-  dCalloutTxt: { flex: 1, color: '#FDE68A', fontSize: 26 },
-  dBtn: { paddingHorizontal: 34, paddingVertical: 18, borderRadius: 12, backgroundColor: '#1F1F1F', borderWidth: 3, borderColor: '#2A2A2A' },
-  dBtnTxt: { color: '#fff', fontSize: 26, fontWeight: '800' },
-  dQrCol: { alignItems: 'center', gap: 20 },
-  dQr: { width: 400, height: 400, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  dExpire: { color: '#A3A3A3', fontSize: 24 },
+  dWrap: { flexDirection: 'row', gap: px(60), alignItems: 'center' },
+  dLogo: { color: '#E50914', fontSize: px(22), fontWeight: '900', letterSpacing: px(10), marginBottom: px(26) },
+  dTitle: { color: '#fff', fontSize: px(62), fontWeight: '900', marginBottom: px(24) },
+  dStep: { flexDirection: 'row', alignItems: 'center', gap: px(18), marginBottom: px(14) },
+  dNum: { width: px(40), height: px(40), borderRadius: px(20), backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
+  dNumTxt: { color: '#fff', fontWeight: '800', fontSize: px(22) },
+  dStepTxt: { color: '#CFCFCF', fontSize: px(28) },
+  dBoxes: { flexDirection: 'row', gap: px(14), marginVertical: px(24) },
+  dBox: { width: px(84), height: px(94), borderRadius: px(14), backgroundColor: '#1F1F1F', borderWidth: 1, borderColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
+  dBoxTxt: { color: '#fff', fontSize: px(54), fontWeight: '900' },
+  dCallout: { flexDirection: 'row', alignItems: 'center', gap: px(16), padding: px(22), borderRadius: px(16), backgroundColor: 'rgba(251,191,36,0.08)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.35)' },
+  dCalloutTxt: { flex: 1, color: '#FDE68A', fontSize: px(26) },
+  dBtn: { paddingHorizontal: px(34), paddingVertical: px(18), borderRadius: px(12), backgroundColor: '#1F1F1F', borderWidth: 3, borderColor: '#2A2A2A' },
+  dBtnTxt: { color: '#fff', fontSize: px(26), fontWeight: '800' },
+  dQrCol: { alignItems: 'center', gap: px(20) },
+  dQr: { width: px(400), height: px(400), borderRadius: px(24), backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  dExpire: { color: '#A3A3A3', fontSize: px(24) },
   container: {
     flex: 1,
     justifyContent: 'center',
