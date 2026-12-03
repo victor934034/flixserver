@@ -136,6 +136,7 @@ app.use('/api/auth/reset-password', strictLimiter(15));
 app.use('/api/payments/checkout', strictLimiter(15));
 app.use('/api/payments/trial/start', strictLimiter(10));
 app.use('/api/referrals/apply', strictLimiter(10));
+app.use('/api/iptv/external', strictLimiter(10));
 app.use('/api/admin', strictLimiter(1500));
 
 app.use('/api/movies', moviesRouter);

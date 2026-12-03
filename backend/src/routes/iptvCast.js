@@ -9,7 +9,8 @@ const router = require('express').Router();
 const axios = require('axios');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const { getCredential } = require('../services/iptvAccess');
+const { getLiveCredential } = require('../services/iptvExternal');
+const { safeOptions } = require('../services/safeHttp');
 
 const TTL_SEC = 12 * 3600;
 const UA = 'Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
@@ -61,10 +62,12 @@ function rewritePlaylist(req, text, from, exp) {
   }).join('\n');
 }
 
-const get = (url, stream) => axios.get(url, {
+// listas e trechos podem apontar para qualquer lugar (fornecedor de terceiros): nunca para a rede interna
+const get = async (url, stream) => axios.get(url, {
+  ...safeOptions(url),
   responseType: stream ? 'stream' : 'text',
   transformResponse: stream ? undefined : (r => r),
-  timeout: 15000, maxRedirects: 5, headers: { 'User-Agent': UA },
+  timeout: 15000, headers: { 'User-Agent': UA },
   validateStatus: s => s < 400,
 });
 const finalUrl = (r, fallback) => (r.request && r.request.res && r.request.res.responseUrl) || fallback;
@@ -80,11 +83,11 @@ router.get('/:streamId.m3u8', async (req, res) => {
   try { t = jwt.verify(String(req.query.t || ''), secret()); } catch { return res.sendStatus(403); }
   if (t.k !== 'cast' || t.s !== String(req.params.streamId)) return res.sendStatus(403);
   try {
-    const cred = await getCredential(t.u);
+    const cred = await getLiveCredential(t.u);
     if (!cred?.active) return res.sendStatus(403);
     const exp = cred.expires_at ? Math.min(t.exp, Math.floor(Date.parse(cred.expires_at) / 1000)) : t.exp;
     let lastErr;
-    for (const server of servers()) {
+    for (const server of (cred.servers?.length ? cred.servers : servers())) {
       const up = `${server}/live/${encodeURIComponent(cred.xc_username)}/${encodeURIComponent(cred.xc_password)}/${encodeURIComponent(req.params.streamId)}.m3u8`;
       try {
         const r = await get(up, false);

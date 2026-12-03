@@ -27,11 +27,13 @@ export default function IptvPage() {
   const [expiresAt, setExpiresAt] = useState(null);
   const [trialBusy, setTrialBusy] = useState(false);
   const [trialErr, setTrialErr] = useState('');
+  const [external, setExternal] = useState(null); // fornecedor próprio
   const cache = useMemo(() => ({}), []);
 
   const checkStatus = useCallback(() => {
     api.get('/iptv/status').then(r => {
       setStatus(r.data.status);
+      setExternal(r.data.external || null);
       setTrial(r.data.trial || null);
       setExpiresAt(r.data.expires_at || r.data.trial?.expires_at || null);
       if (r.data.status === 'pending') setPending(r.data);
@@ -115,7 +117,8 @@ export default function IptvPage() {
             {trial?.available && <button className={s.btn} onClick={startTrial} disabled={trialBusy}>{trialBusy ? 'Criando seu acesso…' : `Testar grátis por ${trial.hours} ${trial.hours === 1 ? 'hora' : 'horas'}`}</button>}
             {trial?.used && <p>Seu teste grátis acabou. Assine para continuar assistindo.</p>}
             {trialErr && <p role="alert">{trialErr}</p>}
-            <Link href="/iptv/planos" className={s.btn}>Ver planos IPTV</Link>
+            <Link href="/iptv/planos" className={s.btn}>Ver planos a partir de R$ 11,90 · mais de 60 mil conteúdos</Link>
+            <Link href="/iptv/fornecedor" style={{ marginTop: 14, textDecoration: 'underline' }}>Já tenho IPTV de outro fornecedor</Link>
           </div>
         )}
 
@@ -137,7 +140,8 @@ export default function IptvPage() {
           <>
             <div className={s.head}>
               <h1>Ao vivo</h1>
-              <span className={s.badge}>{trial?.expires_at ? `Teste grátis até ${new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'IPTV ativo'}</span>
+              {external && <Link href="/iptv/fornecedor">Editar fornecedor</Link>}
+              <span className={s.badge}>{external ? 'Meu fornecedor' : trial?.expires_at ? `Teste grátis até ${new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'IPTV ativo'}</span>
               {trial?.expires_at && <Link href="/iptv/planos">Assinar</Link>}
               <div className={s.searchBox}><span>⌕</span><input placeholder="Buscar canal ou programa" value={search} onChange={e => setSearch(e.target.value)} /></div>
             </div>

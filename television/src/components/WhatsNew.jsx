@@ -6,8 +6,9 @@ import { useProfile } from '../contexts/ProfileContext';
 
 // Novidades mostradas na primeira abertura de cada versão.
 // A CADA versão com mudança para o usuário, troque VERSION e ITEMS.
-export const VERSION = '1.7.0';
+export const VERSION = '1.8.0';
 const ITEMS = [
+  'Já tem IPTV de outro fornecedor? Cadastre pelo celular ou site, na aba IPTV, e os seus canais aparecem aqui na TV.',
   'Séries incompletas agora são completadas com os episódios do IPTV, no mesmo lugar e do mesmo jeito.',
   'O que você assiste do IPTV entra no Continuar assistindo e volta de onde parou.',
   'Legendas em português buscadas automaticamente, inclusive para o que vem do IPTV.',

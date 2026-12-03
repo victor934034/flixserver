@@ -5,6 +5,7 @@ const { authMiddleware } = require('../middleware/auth');
 const { castUrlFor } = require('./iptvCast');
 const trial = require('../services/iptvTrial');
 const { getCredential: getUserCred } = require('../services/iptvAccess');
+const external = require('../services/iptvExternal');
 
 // IPTV_SERVER_URL aceita vários servidores separados por vírgula
 // (ex: http://onexx.live,http://onexx.sbs,http://onexx.pro). O primeiro é o
@@ -16,13 +17,16 @@ function xcServers() {
 }
 function xcServerUrl() { return xcServers()[0]; }
 
+// mensagens do axios podem trazer o endereço, que tem usuário e senha
+const safeMessage = (e) => String(e?.message || 'erro').replace(/https?:\/\/\S+/g, '[url]').slice(0, 200);
+
 // GET na API player_api.php com failover entre os servidores.
 async function xcApi(cred, action, extra = '', timeout = 12000) {
   let lastErr;
-  for (const server of xcServers()) {
+  for (const server of (cred.servers?.length ? cred.servers : xcServers())) {
     try {
       const url = `${server}/player_api.php?username=${encodeURIComponent(cred.xc_username)}&password=${encodeURIComponent(cred.xc_password)}&action=${action}${extra}`;
-      const { data } = await axios.get(url, { timeout });
+      const { data } = await axios.get(url, { timeout, ...(cred.external ? external.netOptions(server) : {}) });
       return data;
     } catch (e) { lastErr = e; }
   }
@@ -48,6 +52,10 @@ router.get('/plans', async (req, res) => {
 // GET /iptv/status — estado IPTV do usuário
 router.get('/status', authMiddleware, async (req, res) => {
   try {
+    // fornecedor próprio cadastrado: os canais ao vivo vêm dele
+    const ext = await external.getExternal(req.user.id);
+    if (ext) return res.json({ status: 'active', expires_at: null, trial: null, external: { server_url: ext.server_url, username: ext.username } });
+
     const cred = await getUserCred(req.user.id);
 
     if (cred && cred.active) {
@@ -93,55 +101,71 @@ router.post('/trial', authMiddleware, async (req, res) => {
 // GET /iptv/categories — proxy para XC API
 router.get('/categories', authMiddleware, async (req, res) => {
   try {
-    const cred = await getUserCred(req.user.id);
+    const cred = await external.getLiveCredential(req.user.id);
     if (!cred || !cred.active) return res.status(403).json({ error: 'Sem acesso IPTV ativo' });
 
     const data = await xcApi(cred, 'get_live_categories', '', 10000);
     res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeMessage(err) });
   }
 });
 
 // GET /iptv/streams?category_id=X — proxy para XC API
 router.get('/streams', authMiddleware, async (req, res) => {
   try {
-    const cred = await getUserCred(req.user.id);
+    const cred = await external.getLiveCredential(req.user.id);
     if (!cred || !cred.active) return res.status(403).json({ error: 'Sem acesso IPTV ativo' });
 
     const data = await xcApi(cred, 'get_live_streams', req.query.category_id ? `&category_id=${encodeURIComponent(req.query.category_id)}` : '', 15000);
     res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeMessage(err) });
   }
 });
 
 // GET /iptv/stream-url/:streamId — retorna URL de reprodução
 router.get('/stream-url/:streamId', authMiddleware, async (req, res) => {
   try {
-    const cred = await getUserCred(req.user.id);
+    const cred = await external.getLiveCredential(req.user.id);
     if (!cred || !cred.active) return res.status(403).json({ error: 'Sem acesso IPTV ativo' });
 
-    const server = xcServerUrl();
+    const server = cred.servers?.[0] || xcServerUrl();
     const { streamId } = req.params;
     const fmt = req.query.fmt || 'm3u8';
     const url = `${server}/live/${encodeURIComponent(cred.xc_username)}/${encodeURIComponent(cred.xc_password)}/${streamId}.${fmt}`;
 
     res.json({ url });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeMessage(err) });
   }
 });
 
 // GET /iptv/cast-url/:streamId — endereço do canal pro Chromecast (passa pelo proxy com CORS/HTTPS)
 router.get('/cast-url/:streamId', authMiddleware, async (req, res) => {
   try {
-    const cred = await getUserCred(req.user.id);
+    const cred = await external.getLiveCredential(req.user.id);
     if (!cred || !cred.active) return res.status(403).json({ error: 'Sem acesso IPTV ativo' });
     res.json({ url: castUrlFor(req, req.user.id, req.params.streamId) });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: safeMessage(err) });
   }
+});
+
+// PUT /iptv/external — cadastra o IPTV de outro fornecedor (confere o login antes de salvar)
+router.put('/external', authMiddleware, async (req, res) => {
+  try {
+    res.json({ ok: true, ...(await external.saveExternal(req.user.id, req.body)) });
+  } catch (err) {
+    if (!err.status) console.error('[iptv-externo]', safeMessage(err));
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Não foi possível salvar agora.' });
+  }
+});
+
+// DELETE /iptv/external — volta para o IPTV do FlixHome
+router.delete('/external', authMiddleware, async (req, res) => {
+  try { await external.removeExternal(req.user.id); res.json({ ok: true }); }
+  catch (err) { res.status(err.status || 500).json({ error: err.message }); }
 });
 
 // POST /iptv/subscribe - compat com apps antigos: aponta pra pagina de pagamento propria (Asaas)

@@ -3,7 +3,7 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   ActivityIndicator, TextInput, RefreshControl, AppState, Modal,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -52,6 +52,8 @@ export default function IptvScreen() {
 
   const appStateRef = useRef(AppState.currentState);
   const statusRef   = useRef(status);
+  const [external, setExternal] = useState(null); // fornecedor próprio
+  const providerRef = useRef(null);
   useEffect(() => { statusRef.current = status; }, [status]);
 
   const fetchCategories = useCallback(async (showRefresh = false) => {
@@ -71,8 +73,15 @@ export default function IptvScreen() {
       const { data } = await api.get('/iptv/status');
       setTrial(data.trial || null);
       setExpiresAt(data.expires_at || data.trial?.expires_at || null);
-      if (data.status === 'active' && statusRef.current !== 'active') {
+      setExternal(data.external || null);
+      const provider = data.external ? `${data.external.server_url}|${data.external.username}` : '';
+      const changed = providerRef.current !== null && providerRef.current !== provider;
+      providerRef.current = provider;
+      if (data.status === 'active' && (statusRef.current !== 'active' || changed)) {
         _memCache = null;
+        chCache.current = {};
+        setCatId(null);
+        setChans([]);
         setStatus('loading');
         setCategories([]);
         setLoadKey(k => k + 1);
@@ -96,6 +105,9 @@ export default function IptvScreen() {
     setExpiresAt(null);
     setStatus('none');
   }, [token]);
+
+  // voltou de outra tela (ex.: cadastrou ou removeu o fornecedor próprio)
+  useFocusEffect(useCallback(() => { if (token) checkStatus(); }, [token, checkStatus]));
 
   // Main load effect — re-runs on loadKey change
   useEffect(() => {
@@ -276,7 +288,11 @@ export default function IptvScreen() {
         </TouchableOpacity>
       ) : null}
       <TouchableOpacity style={trial?.available ? styles.ghostBtn : styles.bigBtn} onPress={() => router.push('/iptv-plans')} activeOpacity={0.9}>
-        <Text style={styles.bigBtnTxt}>Ver planos IPTV</Text>
+        <Text style={styles.bigBtnTxt}>Ver planos a partir de R$ 11,90</Text>
+        <Text style={{ color: '#fff', fontSize: 12, opacity: 0.85, marginTop: 2 }}>Mais de 60 mil conteúdos</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={styles.ghostBtn} onPress={() => router.push('/iptv-fornecedor')} activeOpacity={0.9}>
+        <Text style={styles.ghostTxt}>Já tenho IPTV de outro fornecedor</Text>
       </TouchableOpacity>
     </View>
   );
@@ -304,7 +320,11 @@ export default function IptvScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.liveHead}>
         <Text style={styles.liveH1}>Ao vivo</Text>
-        {trial?.expires_at ? (
+        {external ? (
+          <TouchableOpacity style={styles.activeBadge} onPress={() => router.push('/iptv-fornecedor')}>
+            <Text style={styles.activeTxt}>Meu fornecedor · Editar</Text>
+          </TouchableOpacity>
+        ) : trial?.expires_at ? (
           <TouchableOpacity style={styles.activeBadge} onPress={() => router.push('/iptv-plans')}>
             <Text style={styles.activeTxt}>Teste até {new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · Assinar</Text>
           </TouchableOpacity>

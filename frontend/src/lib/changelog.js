@@ -5,6 +5,12 @@ export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com
 
 export const CHANGELOG = [
   {
+    version: '1.8.0',
+    items: [
+      'Já tem IPTV de outro fornecedor? Na aba IPTV, coloque o seu usuário e senha (e o servidor, se precisar) e assista os seus canais.',
+    ],
+  },
+  {
     version: '1.7.0',
     items: [
       'Séries incompletas agora são completadas com os episódios do IPTV, no mesmo lugar e do mesmo jeito.',

@@ -175,6 +175,7 @@ export default function IptvScreen() {
         <Btn red={!canTry} label="Ver planos IPTV" focused={btn === (canTry ? 1 : 0)} onClick={() => navigate('/subscription?tab=iptv')} />
         <Btn label="Voltar" focused={btn === (canTry ? 2 : 1)} onClick={() => navigate('/')} />
       </div>
+      <div style={{ fontSize: 22, color: '#A3A3A3', marginTop: 28 }}>Já tem IPTV de outro fornecedor? Cadastre pelo celular ou pelo site, na aba IPTV, com esta mesma conta.</div>
     </Center>
   );
 
