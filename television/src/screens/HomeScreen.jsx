@@ -961,6 +961,7 @@ export default function HomeScreen({ navigation }) {
 
   function playFeatured() {
     if (!heroItem) return;
+    if (heroItem.iptv) { openDetail(heroItem); return; } // do IPTV: os endereços vêm na tela do título
     const url = heroItem.file_dubbing || heroItem.file_subtitled || heroItem.file_cinema || heroItem.file_4k;
     if (url) {
       navigation.navigate('Player', {
