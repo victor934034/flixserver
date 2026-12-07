@@ -6,6 +6,9 @@ const KEY = 'flixhome_prefs_v1';
 const DEFAULTS = {
   autoDownloadNext: false,   // baixa o próximo episódio sozinho (só no Wi-Fi)
   autoDeleteWatched: false,  // apaga o download depois de assistir até o fim
+  videoFit: 'contain',       // enquadramento do vídeo: contain | cover | fill
+  videoZoomRemember: false,  // lembra o nível de zoom entre vídeos
+  videoZoomLevel: 1,
 };
 
 let cache = null;

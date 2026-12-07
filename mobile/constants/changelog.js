@@ -5,6 +5,14 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
+    version: '1.9.1',
+    items: [
+      'Novo botão “Tela” no player (filmes, séries e canais ao vivo): escolha Ajustar, Preencher ou Esticar a imagem.',
+      'Zoom de 100% a 400%: use a pinça com dois dedos, arraste para mover a imagem ou ajuste pelo painel.',
+      'Toque duas vezes na tela para alternar entre Ajustar e Preencher. Dá para lembrar o zoom nos próximos vídeos.',
+    ],
+  },
+  {
     version: '1.9.0',
     items: [
       'IPTV: os canais favoritos agora ficam na sua conta e aparecem iguais no celular, no site e na TV.',

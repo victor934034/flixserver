@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet, StatusBar, Image, Animated, PanResponder,
-  FlatList, ActivityIndicator, Dimensions,
+  FlatList, ActivityIndicator, Dimensions, ScrollView,
 } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEvent } from 'expo';
@@ -12,6 +12,8 @@ import * as KeepAwake from 'expo-keep-awake';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { iptvQueue, setQueue, streamUrl, iptvFav, isFavorite } from '../lib/iptvStore';
 import api from '../lib/api';
+import { useVideoZoom, fitLabel } from '../lib/videoZoom';
+import { ZoomPanel, ZoomToast } from '../components/VideoZoom';
 import { makeSafeCastHooks } from '../lib/castSafe';
 
 // Chromecast: o módulo nativo só existe em build (não no Expo Go) — sem ele o botão some e o player segue normal.
@@ -50,6 +52,9 @@ export default function IptvPlayerScreen() {
   const [attempt, setAttempt] = useState(0); // 0 m3u8, 1 ts, 2 pelo servidor (HTTPS)
   const [failed, setFailed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const Z = useVideoZoom();
+  const lastTapRef = useRef(0);
   const [hint, setHint] = useState(null); // { name, num, dir }
 
   // ─── Favoritos, vistos agora e canal anterior ───
@@ -222,7 +227,12 @@ export default function IptvPlayerScreen() {
   })).current;
 
   const openDrawer = () => { setTab('list'); setDrawer(true); };
-  const onTap = () => { if (drawer) { setDrawer(false); return; } const n = !ctrlOn; fade(n); if (n) schedHide(); };
+  const onTap = () => {
+    if (drawer) { setDrawer(false); return; }
+    if (zoomOpen) { setZoomOpen(false); return; }
+    const now = Date.now(); // toque duplo alterna Ajustar/Preencher
+    if (now - lastTapRef.current < 280) { lastTapRef.current = 0; Z.toggleQuick(); } else lastTapRef.current = now;
+    const n = !ctrlOn; fade(n); if (n) schedHide(); };
   const togglePlay = () => { if (isPlaying) player.pause(); else player.play(); schedHide(); };
 
   const q = iptvQueue.list;
@@ -232,7 +242,9 @@ export default function IptvPlayerScreen() {
   return (
     <View style={s.root} {...pan.panHandlers}>
       <StatusBar hidden />
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} surfaceType="textureView" />
+      <Animated.View style={[StyleSheet.absoluteFill, Z.frameStyle]}>
+        <VideoView player={player} style={StyleSheet.absoluteFill} contentFit={Z.fit} nativeControls={false} surfaceType="textureView" />
+      </Animated.View>
 
       {isBuffering && !failed && !isCasting && (
         <View style={s.overlay} pointerEvents="none"><ActivityIndicator size="large" color={ACCENT} /><Text style={s.bufText}>Carregando canal…</Text></View>
@@ -264,7 +276,12 @@ export default function IptvPlayerScreen() {
         </View>
       )}
 
-      {!failed && <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onTap} activeOpacity={1} />}
+      {!failed && (
+        <View style={StyleSheet.absoluteFill} {...Z.panHandlers}>
+          <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onTap} activeOpacity={1} />
+        </View>
+      )}
+      <ZoomToast zoom={Z} />
 
       {/* próximo/anterior canal */}
       {hint && (
@@ -315,6 +332,10 @@ export default function IptvPlayerScreen() {
             <TouchableOpacity onPress={togglePlay} style={s.pp}><Ionicons name={isPlaying ? 'pause' : 'play'} size={26} color="#fff" /></TouchableOpacity>
             <View style={s.quality}><Ionicons name="cellular" size={14} color="#22C55E" /><Text style={s.qTxt}>Ao vivo · {attempt === 0 ? 'HLS' : attempt === 1 ? 'TS' : 'Seguro'}</Text></View>
             <View style={{ flex: 1 }} />
+            <TouchableOpacity style={s.quality} onPress={() => setZoomOpen(true)} accessibilityLabel="Tela e zoom">
+              <Ionicons name="expand-outline" size={15} color={Z.zoomed || Z.fit !== 'contain' ? ACCENT : '#fff'} />
+              <Text style={[s.qTxt, (Z.zoomed || Z.fit !== 'contain') && { color: ACCENT }]}>{Z.zoomed ? `${Math.round(Z.zoom * 100)}%` : Z.fit !== 'contain' ? fitLabel(Z.fit) : 'Tela'}</Text>
+            </TouchableOpacity>
             {previous && <TouchableOpacity style={s.quality} onPress={goPrevious}><Ionicons name="return-up-back" size={15} color="#fff" /><Text style={[s.qTxt, { maxWidth: 140 }]} numberOfLines={1}>{previous.name}</Text></TouchableOpacity>}
             {q.length > 1 && (
               <>
@@ -324,6 +345,15 @@ export default function IptvPlayerScreen() {
             )}
           </View>
         </Animated.View>
+      )}
+
+      {zoomOpen && (
+        <View style={[s.drawer, { width: Math.max(300, Math.min(360, Dimensions.get('window').width * 0.5)), paddingTop: Math.max(insets.top, 12), paddingHorizontal: 0, backgroundColor: 'rgba(14,14,14,0.92)' }]}>
+          <TouchableOpacity style={[s.dClose, { position: 'absolute', top: Math.max(insets.top, 12), right: 12, zIndex: 2 }]} onPress={() => setZoomOpen(false)}><Ionicons name="close" size={20} color="#fff" /></TouchableOpacity>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+            <ZoomPanel zoom={Z} accent={ACCENT} />
+          </ScrollView>
+        </View>
       )}
 
       {/* gaveta de canais */}

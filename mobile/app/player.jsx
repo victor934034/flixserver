@@ -24,6 +24,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useDownloads } from '../contexts/DownloadContext';
 import NetInfo from '@react-native-community/netinfo';
 import { getPref } from '../lib/prefs';
+import { useVideoZoom, fitLabel } from '../lib/videoZoom';
+import { ZoomPanel, ZoomToast } from '../components/VideoZoom';
 import { normalizeVersions, altMediaUrl, normalizeMediaUrl } from '../lib/mediaUrl';
 import { loadExtraEpisodes, loadIptvRows, iptvSubtitles, iptvSkipTimes, parseVodRef, asVodEpisodes, iptvEpisodeId, keyOfRef } from '../lib/iptvEpisodes';
 
@@ -321,6 +323,8 @@ function PlayerScreen() {
   const [activeAudio, setActiveAudio] = useState(null);
   const [subtitleCues, setSubtitleCues] = useState([]);
   const [speed, setSpeed] = useState(1);
+  const Z = useVideoZoom();
+  const lastTapRef = useRef(0);
   const [ctrlVisible, setCtrlVisible] = useState(true);
   // Botões flutuantes (pular abertura, próximo): com os controles abertos ficam acima da linha do tempo
   const floatingBottom = Math.max(insets.bottom, 14) + (ctrlVisible ? 124 : 24);
@@ -738,6 +742,10 @@ function PlayerScreen() {
     if (locked) return;
     if (sheet) { setSheet(null); return; }
     if (isCasting) return;
+    // toque duplo = alterna Ajustar/Preencher (os dois toques invertem os controles, então o efeito se anula)
+    const now = Date.now();
+    if (now - lastTapRef.current < 280) { lastTapRef.current = 0; Z.toggleQuick(); }
+    else lastTapRef.current = now;
     const next = !ctrlVisible;
     fadeCtrl(next);
     if (next) schedHide();
@@ -1358,12 +1366,13 @@ function PlayerScreen() {
     <View style={{ flex: 1, backgroundColor: '#000', width, height }}>
 
       {/* ── Video ── */}
+      <Animated.View style={[StyleSheet.absoluteFill, Z.frameStyle]}>
       <VideoView
         key={surfaceKey}
         onFirstFrameRender={() => { firstFrameRef.current = true; }}
         player={player}
         style={StyleSheet.absoluteFill}
-        contentFit="contain"
+        contentFit={Z.fit}
         nativeControls={false}
         surfaceType="textureView"
         fullscreenOptions={{ isFullscreenSupported: false }}
@@ -1382,6 +1391,7 @@ function PlayerScreen() {
           waitsToMinimizeStalling: true,
         }}
       />
+      </Animated.View>
 
       {/* Buffering */}
       {!showError && (isBuffering || compat.loading || aboutToConvert) && (
@@ -1401,7 +1411,10 @@ function PlayerScreen() {
       })()}
 
       {/* Tap area */}
-      <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onTap} activeOpacity={1} />
+      <View style={StyleSheet.absoluteFill} {...Z.panHandlers}>
+        <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onTap} activeOpacity={1} />
+      </View>
+      <ZoomToast zoom={Z} />
 
       {/* Transmitindo para Chromecast — o vídeo local fica pausado; os controles
           de baixo (play, seek, barra, legenda, versão, episódios) atuam na TV.
@@ -1569,6 +1582,13 @@ function PlayerScreen() {
               <TouchableOpacity style={styles.actionBtn} onPress={() => openSheet('speed')}>
                 <Ionicons name="speedometer-outline" size={15} color="#fff" />
                 <Text style={styles.actionBtnText}>{speed}x</Text>
+              </TouchableOpacity>
+              <View style={styles.actionDiv} />
+              <TouchableOpacity style={styles.actionBtn} onPress={() => openSheet('zoom')}>
+                <Ionicons name="expand-outline" size={15} color={Z.zoomed || Z.fit !== 'contain' ? '#E50914' : '#fff'} />
+                <Text style={[styles.actionBtnText, (Z.zoomed || Z.fit !== 'contain') && { color: '#E50914' }]}>
+                  {Z.zoomed ? `${Math.round(Z.zoom * 100)}%` : Z.fit !== 'contain' ? fitLabel(Z.fit) : 'Tela'}
+                </Text>
               </TouchableOpacity>
               <View style={styles.actionDiv} />
               <TouchableOpacity style={styles.actionBtn} onPress={() => setLocked(true)}>
@@ -1746,7 +1766,7 @@ function PlayerScreen() {
 
       {/* ── SHEETS ── */}
       {sheet && (
-        <TouchableOpacity style={styles.sheetBg} onPress={() => setSheet(null)} activeOpacity={1}>
+        <TouchableOpacity style={[styles.sheetBg, sheet === 'zoom' && { backgroundColor: 'transparent' }]} onPress={() => setSheet(null)} activeOpacity={1}>
           <TouchableOpacity
             activeOpacity={1}
             style={[styles.sheet, { paddingTop: Math.max(insets.top, 10), paddingBottom: Math.max(insets.bottom, 10), paddingRight: Math.max(insets.right, 0) }]}
@@ -1755,6 +1775,8 @@ function PlayerScreen() {
             style={sheet === 'episodes' ? { flex: 1 } : { flex: 1 }}
             {...(sheet === 'episodes' ? {} : { showsVerticalScrollIndicator: false, contentContainerStyle: { paddingBottom: 24 } })}
           >
+
+            {sheet === 'zoom' && <ZoomPanel zoom={Z} accent="#E50914" />}
 
             {sheet === 'speed' && <>
               <Text style={styles.sheetTitle}>Velocidade de reprodução</Text>
