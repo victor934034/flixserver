@@ -7,6 +7,7 @@ export const CHANGELOG = [
   {
     version: '1.9.1',
     items: [
+      'Agora dá para comentar o que achou de cada filme e série, no fim da página do título. Comentários com palavrões pesados ou links ficam ocultos, e dá para denunciar. Perfis infantis não veem comentários.',
       'Novo botão “Tela” no player (filmes, séries e canais ao vivo): escolha Ajustar, Preencher ou Esticar a imagem.',
       'Zoom de 100% a 400%: use a pinça com dois dedos, arraste para mover a imagem ou ajuste pelo painel.',
       'Toque duas vezes na tela para alternar entre Ajustar e Preencher. Dá para lembrar o zoom nos próximos vídeos.',

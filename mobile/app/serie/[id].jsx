@@ -11,6 +11,7 @@ import api from '../../lib/api';
 import { startTogether } from '../../lib/togetherNav';
 import TogetherChooser from '../../components/TogetherChooser';
 import WatchedButton from '../../components/WatchedButton';
+import Comments from '../../components/Comments';
 import { resumeFrom, episodeMarks } from '../../lib/skipRules';
 import { useWatched } from '../../lib/watched';
 import { useDownloads } from '../../contexts/DownloadContext';
@@ -607,6 +608,7 @@ export default function SerieDetail() {
           );
         })}
       </View>
+      <View style={{ paddingHorizontal: 16 }}><Comments type="series" id={String(serie.id)} /></View>
       <View style={{ paddingBottom: 32 }} />
       <TogetherChooser
         visible={!!togetherEp}

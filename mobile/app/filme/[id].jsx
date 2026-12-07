@@ -11,6 +11,7 @@ import api from '../../lib/api';
 import { startTogether } from '../../lib/togetherNav';
 import TogetherChooser from '../../components/TogetherChooser';
 import WatchedButton from '../../components/WatchedButton';
+import Comments from '../../components/Comments';
 import { useDownloads } from '../../contexts/DownloadContext';
 import { useParental } from '../../contexts/ParentalContext';
 import { useProfile } from '../../contexts/ProfileContext';
@@ -354,6 +355,8 @@ export default function FilmeDetail() {
             })}
           </View>
         )}
+
+        <Comments type="movie" id={String(movie.id)} />
       </View>
     </ScrollView>
   );

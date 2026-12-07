@@ -23,6 +23,7 @@ const paymentsRouter = require('./routes/payments');
 const suggestionsRouter = require('./routes/suggestions');
 const streamsRouter = require('./routes/streams');
 const likesRouter = require('./routes/likes');
+const commentsRouter = require('./routes/comments');
 const iptvRouter = require('./routes/iptv');
 const remuxRouter = require('./routes/remux');
 const subtitleRouter = require('./routes/subtitle');
@@ -163,6 +164,7 @@ app.use('/api/payments', paymentsRouter);
 app.use('/api/suggestions', suggestionsRouter);
 app.use('/api/streams', streamsRouter);
 app.use('/api/likes', likesRouter);
+app.use('/api/comments', commentsRouter);
 // antes do /api/iptv: o repasse de vídeo não passa pelas regras das outras rotas
 app.use('/api/iptv/vod', require('./routes/iptvVod'));
 app.use('/api/iptv', iptvRouter);
