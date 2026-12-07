@@ -5,6 +5,14 @@ export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com
 
 export const CHANGELOG = [
   {
+    version: '1.9.0',
+    items: [
+      'IPTV: os canais favoritos agora ficam na sua conta e aparecem iguais no celular, no site e na TV.',
+      'IPTV: nova lista “Vistos agora” e, quem tem favoritos, já abre neles.',
+      'No player ao vivo dá para favoritar o canal pelo botão ou pela tecla F.',
+    ],
+  },
+  {
     version: '1.8.0',
     items: [
       'Já tem IPTV de outro fornecedor? Na aba IPTV, coloque o seu usuário e senha (e o servidor, se precisar): o app passa a mostrar os canais, filmes e séries dele, com Continuar assistindo e legendas.',

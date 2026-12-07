@@ -17,6 +17,8 @@ export const KEY = {
   STOP:      413,
   FAST_FWD:  417,
   REWIND:    412,
+  CH_UP:     427,
+  CH_DOWN:   428,
 };
 
 // Keeps a stable event listener but always calls the latest handler ref.

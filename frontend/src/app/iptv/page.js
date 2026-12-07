@@ -5,12 +5,13 @@ import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import api from '../../lib/api';
 import { getToken } from '../../lib/auth';
+import { iptvFav, isFavorite } from '../../lib/iptvFav';
 import s from './live.module.css';
 
 const FAV = '__fav';
+const RECENT = '__recent';
 const COLORS = ['#1F4D32', '#7A2E14', '#2A4A7A', '#4A2A5A', '#2F6F85', '#4F7A1F', '#3F3F46', '#7A5A1F'];
 const colorOf = (n) => COLORS[[...String(n || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
-const loadFavs = () => { try { return JSON.parse(localStorage.getItem('iptv_favs') || '[]'); } catch { return []; } };
 
 export default function IptvPage() {
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function IptvPage() {
   const [loadingCh, setLoadingCh] = useState(false);
   const [search, setSearch] = useState('');
   const [favs, setFavs] = useState([]);
+  const [recents, setRecents] = useState([]);
   const [opening, setOpening] = useState(null);
   const [trial, setTrial] = useState(null);
   const [expiresAt, setExpiresAt] = useState(null);
@@ -38,14 +40,15 @@ export default function IptvPage() {
       setExpiresAt(r.data.expires_at || r.data.trial?.expires_at || null);
       if (r.data.status === 'pending') setPending(r.data);
       if (r.data.status === 'active') {
-        api.get('/iptv/categories').then(c => { const l = Array.isArray(c.data) ? c.data : []; setCats(l); if (l.length) setCatId(x => x || l[0].category_id); }).catch(() => {});
+        api.get('/iptv/categories').then(c => { const l = Array.isArray(c.data) ? c.data : []; setCats(l); iptvFav.load().catch(() => []).then(saved => setCatId(x => x || (saved.length ? FAV : l[0]?.category_id || FAV))); }).catch(() => {});
       }
     }).catch(() => setStatus('none'));
   }, []);
 
   useEffect(() => {
     if (!getToken()) { router.replace('/login'); return; }
-    setFavs(loadFavs());
+    iptvFav.load().then(setFavs).then(() => iptvFav.sync()).then(setFavs).catch(() => {});
+    iptvFav.recent().then(setRecents).catch(() => {});
     checkStatus();
   }, [router, checkStatus]);
 
@@ -75,7 +78,7 @@ export default function IptvPage() {
   }
 
   useEffect(() => {
-    if (!catId || catId === FAV) return;
+    if (!catId || catId === FAV || catId === RECENT) return;
     if (cache[catId]) { setChans(cache[catId]); return; }
     setLoadingCh(true);
     api.get('/iptv/streams', { params: { category_id: catId } })
@@ -83,14 +86,15 @@ export default function IptvPage() {
       .catch(() => setChans([])).finally(() => setLoadingCh(false));
   }, [catId, cache]);
 
-  const base = catId === FAV ? favs : chans;
+  const base = catId === FAV ? favs : catId === RECENT ? recents : chans;
   const shown = search.trim() ? base.filter(c => (c.name || '').toLowerCase().includes(search.toLowerCase())) : base;
-  const cur = catId === FAV ? { category_name: 'Favoritos' } : cats.find(c => c.category_id === catId);
+  const cur = catId === FAV ? { category_name: 'Favoritos' } : catId === RECENT ? { category_name: 'Vistos agora' } : cats.find(c => c.category_id === catId);
 
-  function toggleFav(ch, e) {
+  async function toggleFav(ch, e) {
     e.stopPropagation();
-    const next = favs.some(f => f.stream_id === ch.stream_id) ? favs.filter(f => f.stream_id !== ch.stream_id) : [...favs, { stream_id: ch.stream_id, name: ch.name, stream_icon: ch.stream_icon }];
-    setFavs(next); try { localStorage.setItem('iptv_favs', JSON.stringify(next)); } catch {}
+    const { list, synced } = await iptvFav.toggle(ch);
+    setFavs(list);
+    synced.then(setFavs).catch(() => {});
   }
 
   async function openChannel(ch, index) {
@@ -148,6 +152,7 @@ export default function IptvPage() {
             <div className={s.layout}>
               <aside className={s.side}>
                 <button className={`${s.cat} ${catId === FAV ? s.catOn : ''}`} onClick={() => setCatId(FAV)}><span>★ Favoritos</span><em>{favs.length}</em></button>
+                <button className={`${s.cat} ${catId === RECENT ? s.catOn : ''}`} onClick={() => setCatId(RECENT)}><span>↺ Vistos agora</span><em>{recents.length}</em></button>
                 {cats.map(c => (
                   <button key={c.category_id} className={`${s.cat} ${catId === c.category_id ? s.catOn : ''}`} onClick={() => setCatId(c.category_id)}>
                     <span>{c.category_name}</span><em>{cache[c.category_id]?.length ?? ''}</em>
@@ -157,13 +162,13 @@ export default function IptvPage() {
               <section>
                 <div className={s.secHead}><h2>{cur?.category_name || ''}</h2><span>{loadingCh ? 'Carregando…' : `${shown.length} canais`}</span></div>
                 {!loadingCh && shown.length === 0 ? (
-                  <p className={s.msg}>{catId === FAV ? 'Nenhum favorito ainda. Clique na ★ de um canal.' : 'Nenhum canal encontrado.'}</p>
+                  <p className={s.msg}>{catId === FAV ? 'Nenhum favorito ainda. Clique na ★ de um canal.' : catId === RECENT ? 'Os canais que você assistir aparecem aqui.' : 'Nenhum canal encontrado.'}</p>
                 ) : (
                   <div className={s.grid}>
                     {shown.map((ch, i) => {
-                      const fav = favs.some(f => f.stream_id === ch.stream_id);
+                      const fav = isFavorite(favs, ch.stream_id);
                       return (
-                        <div key={ch.stream_id} className={s.ch} role="button" tabIndex={0} onClick={() => openChannel(ch, i)} onKeyDown={e => { if (e.key === 'Enter') openChannel(ch, i); }}>
+                        <div key={ch.stream_id} className={s.ch} role="button" tabIndex={0} onClick={() => openChannel(ch, i)} onKeyDown={e => { if (e.key === 'Enter') openChannel(ch, i); else if (e.key.toLowerCase() === 'f') toggleFav(ch, e); }}>
                           <div className={s.chTop}>
                             <div className={s.logo} style={{ background: colorOf(ch.name) }}>
                               {ch.stream_icon ? <img src={ch.stream_icon} alt="" onError={e => { e.target.style.display = 'none'; }} /> : String(ch.name || '?').slice(0, 5).toUpperCase()}

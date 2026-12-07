@@ -2,6 +2,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import api from '../../../lib/api';
+import { iptvFav, isFavorite } from '../../../lib/iptvFav';
 import s from './live.module.css';
 
 function loadQueue() { try { return JSON.parse(sessionStorage.getItem('iptv_queue') || 'null') || { list: [], index: 0, cat: '' }; } catch { return { list: [], index: 0, cat: '' }; } }
@@ -9,7 +10,8 @@ function loadQueue() { try { return JSON.parse(sessionStorage.getItem('iptv_queu
 function Inner() {
   const sp = useSearchParams();
   const router = useRouter();
-  const [cur, setCur] = useState({ url: sp.get('url') || '', name: sp.get('name') || 'Canal', logo: sp.get('logo') || '' });
+  const [cur, setCur] = useState({ id: sp.get('id'), url: sp.get('url') || '', name: sp.get('name') || 'Canal', logo: sp.get('logo') || '' });
+  const [favs, setFavs] = useState([]);
   const [queue, setQueue] = useState({ list: [], index: 0, cat: '' });
   const [buffering, setBuffering] = useState(true);
   const [error, setError] = useState('');
@@ -22,7 +24,15 @@ function Inner() {
   const hideT = useRef(null);
   const hintT = useRef(null);
 
-  useEffect(() => { setQueue(loadQueue()); }, []);
+  useEffect(() => { setQueue(loadQueue()); iptvFav.load().then(setFavs).catch(() => {}); }, []);
+  useEffect(() => { if (cur.id) iptvFav.addRecent({ stream_id: Number(cur.id), name: cur.name, stream_icon: cur.logo }).catch(() => {}); }, [cur.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isFav = !!cur.id && isFavorite(favs, cur.id);
+  const toggleFav = useCallback(async () => {
+    if (!cur.id) return;
+    const { list, synced } = await iptvFav.toggle({ stream_id: Number(cur.id), name: cur.name, stream_icon: cur.logo });
+    setFavs(list);
+    synced.then(setFavs).catch(() => {});
+  }, [cur]);
 
   const poke = useCallback(() => {
     setUiOn(true); clearTimeout(hideT.current);
@@ -54,7 +64,7 @@ function Inner() {
     const q = queue; const ch = q.list[i]; if (!ch) return;
     try {
       const { data } = await api.get(`/iptv/stream-url/${ch.stream_id}`, { params: { fmt: 'm3u8' } });
-      setCur({ url: data.url, name: ch.name || 'Canal', logo: ch.stream_icon || '' });
+      setCur({ id: String(ch.stream_id), url: data.url, name: ch.name || 'Canal', logo: ch.stream_icon || '' });
       const nq = { ...q, index: i }; setQueue(nq);
       try { sessionStorage.setItem('iptv_queue', JSON.stringify(nq)); } catch {}
     } catch { setError('timeout'); }
@@ -73,11 +83,12 @@ function Inner() {
       poke();
       if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(1); }
       else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+      else if (e.key.toLowerCase() === 'f') toggleFav();
       else if (e.key === 'Escape') { if (drawer) setDrawer(false); else router.back(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, poke, drawer, router]);
+  }, [go, poke, drawer, router, toggleFav]);
 
   if (!cur.url) return <div className={s.root}><p className={s.errTxt}>Canal inválido.</p></div>;
   const sub = queue.cat;
@@ -92,10 +103,11 @@ function Inner() {
         {cur.logo ? <img src={cur.logo} alt="" className={s.logo} /> : null}
         <div className={s.info}><b>{cur.name}</b>{sub && <small>{sub}</small>}</div>
         <span className={s.livePill}><i />AO VIVO</span>
+        {cur.id && <button className={s.listBtn} onClick={toggleFav} aria-pressed={isFav}>{isFav ? '★ Favorito' : '☆ Favoritar'}</button>}
         {queue.list.length > 1 && <button className={s.listBtn} onClick={() => setDrawer(v => !v)}>☰ Canais</button>}
       </div>
 
-      {queue.list.length > 1 && <div className={`${s.tip} ${uiOn ? '' : s.hidden}`}>Teclas ↑ ↓ trocam de canal</div>}
+      {queue.list.length > 1 && <div className={`${s.tip} ${uiOn ? '' : s.hidden}`}>Teclas ↑ ↓ trocam de canal · F favorita</div>}
 
       {hint && (
         <div className={s.hint}>
@@ -127,7 +139,7 @@ function Inner() {
               <button key={c.stream_id} className={i === queue.index ? s.dOn : ''} onClick={() => { setDrawer(false); if (i !== queue.index) load(i); }}>
                 <em>{100 + i + 1}</em>
                 {c.stream_icon ? <img src={c.stream_icon} alt="" /> : <span className={s.noLogo} />}
-                <span>{c.name}</span>
+                <span>{c.name}{isFavorite(favs, c.stream_id) ? ' ★' : ''}</span>
               </button>
             ))}
           </div>

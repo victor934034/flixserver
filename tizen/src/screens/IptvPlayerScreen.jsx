@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
+import { iptvAPI } from '../api/index.js';
+import { iptvFav, isFavorite } from '../lib/iptvFav.js';
 
 const ACCENT   = '#c91c2c';
 const HIDE_MS  = 5000;
@@ -8,7 +10,12 @@ const HIDE_MS  = 5000;
 export default function IptvPlayerScreen() {
   const navigate  = useNavigate();
   const { state } = useLocation();
-  const { url = '', name = '', logo = '' } = state || {};
+  const { url = '', id = null, name = '', logo = '', queue = [], index = 0, base = 0 } = state || {};
+  const [favs, setFavs] = useState([]);
+  const [zapTo, setZapTo] = useState(null);     // canal escolhido, ainda não aberto
+  const zapRef = useRef(null);
+  const zapTimer = useRef(null);
+  const alive = useRef(true);
 
   const videoRef    = useRef(null);
   const hideTimer   = useRef(null);
@@ -30,9 +37,43 @@ export default function IptvPlayerScreen() {
   }, [schedHide]);
 
   useEffect(() => {
+    alive.current = true;
     schedHide();
-    return () => clearTimeout(hideTimer.current);
+    iptvFav.load().then(setFavs).catch(() => {});
+    return () => { alive.current = false; clearTimeout(hideTimer.current); clearTimeout(zapTimer.current); };
   }, []);
+
+  useEffect(() => {
+    setBuffering(true); setHasError(false); setZapTo(null);
+    zapRef.current = null;
+    if (id != null) iptvFav.addRecent({ stream_id: id, name, stream_icon: logo }).catch(() => {});
+  }, [url]);
+
+  // vários toques seguidos só escolhem o canal; abre o último
+  function zap(delta) {
+    if (queue.length < 2) return;
+    const i = ((zapRef.current === null ? index : zapRef.current) + delta + queue.length) % queue.length;
+    zapRef.current = i;
+    setZapTo(i);
+    clearTimeout(zapTimer.current);
+    zapTimer.current = setTimeout(async () => {
+      const ch = queue[i];
+      if (i === index) { zapRef.current = null; setZapTo(null); return; }
+      try {
+        const { data } = await iptvAPI.streamUrl(ch.stream_id);
+        if (alive.current) navigate('/iptv-player', { replace: true, state: { ...state, url: data.url, id: ch.stream_id, name: ch.name, logo: ch.stream_icon || '', index: i } });
+      } catch (e) { zapRef.current = null; setZapTo(null); }
+    }, 700);
+  }
+
+  async function toggleFav() {
+    if (id == null) return;
+    const { list, synced } = await iptvFav.toggle({ stream_id: id, name, stream_icon: logo });
+    setFavs(list);
+    synced.then(setFavs).catch(() => {});
+    showCtrl();
+  }
+  const isFav = id != null && isFavorite(favs, id);
 
   function togglePlay() {
     const v = videoRef.current;
@@ -55,13 +96,16 @@ export default function IptvPlayerScreen() {
 
   useKeyDown(e => {
     const k = e.keyCode;
-    if (k === KEY.BACK || k === KEY.BACKSPACE) { e.preventDefault(); navigate(-1); return; }
+    if (k === KEY.BACK || k === KEY.BACKSPACE || k === 461) { e.preventDefault(); navigate(-1); return; }
     if (k === KEY.ENTER || k === KEY.PLAY || k === KEY.PAUSE) {
       e.preventDefault();
       if (hasError) { retry(); return; }
       togglePlay();
       return;
     }
+    if (k === KEY.UP || k === KEY.CH_UP || k === 33) { e.preventDefault(); zap(1); }
+    if (k === KEY.DOWN || k === KEY.CH_DOWN || k === 34) { e.preventDefault(); zap(-1); }
+    if (k === KEY.YELLOW || k === 70) { e.preventDefault(); toggleFav(); }
     showCtrl();
   });
 
@@ -91,6 +135,13 @@ export default function IptvPlayerScreen() {
         onCanPlay={() => setBuffering(false)}
         onError={() => { setHasError(true); setBuffering(false); }}
       />
+
+      {zapTo !== null && queue[zapTo] && (
+        <div style={{ position: 'absolute', top: 130, right: 52, zIndex: 10, display: 'flex', gap: 18, alignItems: 'center', padding: '18px 28px', borderRadius: 14, background: 'rgba(16,16,16,0.94)', color: '#fff' }}>
+          <b style={{ fontSize: 36 }}>{100 + base + zapTo + 1}</b>
+          <span style={{ fontSize: 24, fontWeight: 800 }}>{queue[zapTo].name}</span>
+        </div>
+      )}
 
       {/* Buffering spinner */}
       {buffering && !hasError && (
@@ -163,6 +214,8 @@ export default function IptvPlayerScreen() {
             {name}
           </div>
 
+          {isFav && <span style={{ fontSize: 26, color: '#FBBF24' }}>★</span>}
+
           {/* LIVE badge */}
           <div style={{
             display: 'flex', alignItems: 'center', gap: 7,
@@ -219,7 +272,7 @@ export default function IptvPlayerScreen() {
             )}
           </button>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', fontWeight: 500 }}>
-            📡 Transmissão ao vivo
+            📡 Transmissão ao vivo{queue.length > 1 ? ' · ▲▼ ou Canal +/− trocam de canal' : ''} · botão amarelo {isFav ? 'tira dos favoritos' : 'favorita'}
           </div>
         </div>
       </div>

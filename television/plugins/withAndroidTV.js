@@ -2,7 +2,8 @@
 //  - declara o recurso "leanback" e que touchscreen não é obrigatório
 //  - adiciona a categoria LEANBACK_LAUNCHER (aparece na tela inicial da TV)
 //  - define o banner (320x180) usado no launcher da TV
-const { withAndroidManifest, withDangerousMod } = require('@expo/config-plugins');
+//  - ignora o "tamanho da letra" do sistema, que estourava as telas em algumas TVs
+const { withAndroidManifest, withDangerousMod, withMainActivity, withMainApplication } = require('@expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
@@ -16,7 +17,31 @@ const withBanner = (config) => withDangerousMod(config, ['android', async (cfg) 
   return cfg;
 }]);
 
+const FONT_MARK = 'flixhome-tv-font';
+const FONT_CODE = `
+  // ${FONT_MARK}: as telas são proporcionais à TV; a letra ampliada do sistema as estourava
+  override fun attachBaseContext(base: Context) {
+    val config = Configuration(base.resources.configuration)
+    config.fontScale = 1f
+    super.attachBaseContext(base.createConfigurationContext(config))
+  }
+`;
+
+function fixFontScale(cfg) {
+  let src = cfg.modResults.contents;
+  if (src.includes(FONT_MARK)) return cfg;
+  ['android.content.Context', 'android.content.res.Configuration'].forEach(name => {
+    if (!new RegExp('^import ' + name + '$', 'm').test(src)) src = src.replace(/^package .*$/m, line => line + String.fromCharCode(10, 10) + 'import ' + name);
+  });
+  const open = /class (MainActivity|MainApplication)[^{]*[{]/;
+  if (!open.test(src)) throw new Error('withAndroidTV: classe principal não encontrada');
+  cfg.modResults.contents = src.replace(open, m => m + FONT_CODE);
+  return cfg;
+}
+
 module.exports = function withAndroidTV(config) {
+  config = withMainActivity(config, fixFontScale);
+  config = withMainApplication(config, fixFontScale);
   config = withAndroidManifest(config, (cfg) => {
     const m = cfg.modResults.manifest;
 

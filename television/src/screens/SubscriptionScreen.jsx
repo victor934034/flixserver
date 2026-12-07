@@ -213,7 +213,7 @@ export default function SubscriptionScreen({ navigation, route }) {
     return (
       <View style={[s.root, { padding: r(60), backgroundColor: '#0A0A0A' }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ color: ACCENT, fontSize: r(22), fontWeight: '900', letterSpacing: 10 }}>FLIXHOME</Text>
+          <Text style={{ color: ACCENT, fontSize: r(22), fontWeight: '900', letterSpacing: r(20) }}>FLIXHOME</Text>
           <Text style={{ color: '#4ADE80', fontSize: r(24), fontWeight: '700' }}>Pagamento seguro</Text>
         </View>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: r(70) }}>
@@ -342,7 +342,7 @@ export default function SubscriptionScreen({ navigation, route }) {
       {/* Status */}
       {!!statusMsg && (
         <View style={s.statusBox}>
-          {!!qrUrl && <Image source={{ uri: qrUrl }} style={{ width: 220, height: 220, backgroundColor: '#fff', borderRadius: 12, alignSelf: 'center', marginBottom: 14 }} />}
+          {!!qrUrl && <Image source={{ uri: qrUrl }} style={{ width: r(440), height: r(440), backgroundColor: '#fff', borderRadius: r(24), alignSelf: 'center', marginBottom: r(28) }} />}
           <Text style={[
             s.statusTxt,
             statusMsg.startsWith('Erro') && { color: '#ff6b6b' }

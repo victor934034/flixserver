@@ -153,7 +153,7 @@ const ContentCard = React.forwardRef(function ContentCard({ item, onPress, onFoc
             )
           }
           {!!item.rank && <Text style={s.cardRank}>{item.rank}</Text>}
-          {seen && <Text style={{ position: 'absolute', right: 5, bottom: 5, zIndex: 2, backgroundColor: '#4ade80', color: '#052e12', fontSize: 10, fontWeight: '900', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4 }}>✓ VISTO</Text>}
+          {seen && <Text style={{ position: 'absolute', right: r(10), bottom: r(10), zIndex: 2, backgroundColor: '#4ade80', color: '#052e12', fontSize: r(20), fontWeight: '900', paddingHorizontal: r(10), paddingVertical: r(4), borderRadius: r(8) }}>✓ VISTO</Text>}
           {versionBadge && (
             <View style={s.cardVerBadge}>
               <Text style={s.cardVerBadgeTxt}>{versionBadge}</Text>

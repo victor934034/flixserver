@@ -5,6 +5,15 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
+    version: '1.9.0',
+    items: [
+      'IPTV: os canais favoritos agora ficam na sua conta e aparecem iguais no celular, no site e na TV.',
+      'IPTV: nova lista “Vistos agora” e, quem tem favoritos, já abre neles.',
+      'No player ao vivo: estrela para favoritar, botões de canal anterior e próximo, voltar ao último canal e lista com Favoritos e Vistos.',
+      'Segure o dedo em um canal para favoritar. Transmitindo para a TV, o celular vira controle dos canais.',
+    ],
+  },
+  {
     version: '1.8.0',
     items: [
       'Já tem IPTV de outro fornecedor? Na aba IPTV, coloque o seu usuário e senha (e o servidor, se precisar): o app passa a mostrar os canais, filmes e séries dele, com Continuar assistindo e legendas.',

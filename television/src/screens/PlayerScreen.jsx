@@ -13,6 +13,9 @@ import { useTogether } from '../lib/together';
 import { parseVodRef, iptvSubtitles, iptvSkipTimes } from '../lib/iptvEpisodes';
 import { introVisible, creditsStart } from '../lib/skipRules';
 import { useProfile } from '../contexts/ProfileContext';
+import { iptvFav, isFavorite } from '../lib/iptvFav';
+import { useTvKeys } from '../lib/tvKeys';
+import LiveChannelList from '../components/LiveChannelList';
 
 const { width: W, height: H } = Dimensions.get('window');
 const S = Math.min(W / 1920, H / 1080);
@@ -244,7 +247,7 @@ function Player({ navigation, route }) {
       try {
         const ch = live.list[ep.liveIndex];
         const { data } = await api.get(`/iptv/stream-url/${ch.stream_id}`, { params: { fmt: 'm3u8' } });
-        openNext(navigation, { url: data.url, title: ch.name, tracks: { dubbing: data.url }, subtitles: {}, live: { ...live, index: ep.liveIndex } });
+        if (aliveRef.current) openNext(navigation, { url: data.url, title: ch.name, tracks: { dubbing: data.url }, subtitles: {}, live: { ...live, index: ep.liveIndex, back: live.index } });
       } catch {}
       return;
     }
@@ -292,6 +295,8 @@ function Player({ navigation, route }) {
   const nextBtnRef  = useRef(null);
   const audioBtnRef = useRef(null);
   const subBtnRef   = useRef(null);
+  const listBtnRef  = useRef(null);
+  const favBtnRef   = useRef(null);
 
   // Animated values — atualizados via .setValue() sem causar re-render
   const progressAnim = useRef(new Animated.Value(0)).current;
@@ -383,6 +388,78 @@ function Player({ navigation, route }) {
 
   const currentUrl = tracks[trackKey] || initialUrl;
 
+  // ── Canal ao vivo: troca pelo controle, lista de canais e favoritos ─────────
+  const channel = live ? live.list[live.index] : null;
+  const numberOf = (i) => 100 + (live?.base || 0) + i + 1;
+  const [favs, setFavs] = useState([]);
+  const [drawer, setDrawer] = useState(false);
+  const [zapTo, setZapTo] = useState(null);     // canal escolhido, ainda não aberto
+  const [digits, setDigits] = useState('');
+  const [notice, setNotice] = useState('');
+  const [grabList, setGrabList] = useState(false);
+  const drawerRef = useRef(false);
+  drawerRef.current = drawer;
+  const zapTimer = useRef(null);
+  const zapRef = useRef(null);
+  const digitsRef = useRef('');
+  const noticeTimer = useRef(null);
+
+  useEffect(() => {
+    if (!live) return undefined;
+    let alive = true;
+    iptvFav.load().then(l => { if (alive) setFavs(l); }).catch(() => {});
+    iptvFav.addRecent(channel).catch(() => {});
+    return () => { alive = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { clearTimeout(zapTimer.current); clearTimeout(noticeTimer.current); }, []);
+
+  const clearZap = () => {
+    clearTimeout(zapTimer.current);
+    zapRef.current = null;
+    digitsRef.current = '';
+    setDigits('');
+    setZapTo(null);
+  };
+  const openIndex = (i) => {
+    clearZap();
+    if (i === live.index || !live.list[i]) return;
+    setZapTo(i);
+    gotoEp({ liveIndex: i }).then(() => { if (aliveRef.current) setZapTo(null); });
+  };
+  // vários toques seguidos só escolhem o canal; abre o último
+  const zap = (delta) => {
+    if (!live || live.list.length < 2) return;
+    const n = live.list.length;
+    const i = ((zapRef.current ?? live.index) + delta + n) % n;
+    clearZap();
+    zapRef.current = i;
+    setZapTo(i);
+    zapTimer.current = setTimeout(() => openIndex(i), 700);
+  };
+  const typeDigit = (d) => {
+    const typed = (digitsRef.current + d).slice(-4);
+    clearTimeout(zapTimer.current);
+    digitsRef.current = typed;
+    const wanted = Number(typed) - numberOf(0);
+    const found = live.list[wanted] ? wanted : null;
+    setDigits(typed);
+    setZapTo(found);
+    zapTimer.current = setTimeout(() => (found === null ? clearZap() : openIndex(found)), 1600);
+  };
+
+  const toggleFavorite = async (ch) => {
+    if (!ch) return;
+    const { list, added, synced } = await iptvFav.toggle(ch);
+    setFavs(list);
+    synced.then(setFavs).catch(() => {});
+    setNotice(added ? `★ ${ch.name} entrou nos favoritos` : `${ch.name} saiu dos favoritos`);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(''), 2500);
+  };
+
+  const openDrawer = () => { clearZap(); setGrabPlay(false); setGrabList(false); setDrawer(true); };
+  const closeDrawer = () => { setDrawer(false); setGrabList(true); };
+
   panelRef.current = panel;
   playingRef.current = isPlaying;
 
@@ -422,7 +499,7 @@ function Player({ navigation, route }) {
   // conforme prevEp/nextEp/availTracks/availSubs ficam disponíveis.
   useEffect(() => {
     forceFocusRewire(v => v + 1);
-  }, [loaded, prevEp, nextEp, availTracks.length, availSubs.length]);
+  }, [loaded, prevEp, nextEp, availTracks.length, availSubs.length, drawer]);
 
   // Limite de telas simultâneas por conta — mesmo endpoint/regra do app
   // mobile (backend conta por user_id, sem distinguir plataforma). Sem
@@ -567,6 +644,7 @@ function Player({ navigation, route }) {
   // ── Hardware back ────────────────────────────────────────────────────────────
   useEffect(() => {
     const h = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (drawerRef.current) { closeDrawer(); return true; }
       if (panelRef.current) { closePanel(); return true; }
       if (promptRef.current) { promptRef.current(); return true; }
       navigation.goBack();
@@ -617,6 +695,38 @@ function Player({ navigation, route }) {
       else player.play();
     } catch {}
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Teclas do controle ───────────────────────────────────────────────────────
+  useTvKeys((key, target) => {
+    if (!navigation.isFocused() || streamBlocked) return;
+    if (live) {
+      if (drawer) {
+        const id = target.startsWith('tvlong:') ? target.slice(7) : null;
+        const ch = id && live.list.find(c => String(c.stream_id) === id);
+        if (key === 'longOk' || key === 'favorite') toggleFavorite(ch);
+        else if (key === 'menu' || key === 'guide') closeDrawer();
+        return;
+      }
+      if (key === 'up' || key === 'channelUp' || key === 'next') { zap(1); return; }
+      if (key === 'down' || key === 'channelDown' || key === 'previous') { zap(-1); return; }
+      if (key === 'lastChannel') { if (live.back != null) openIndex(live.back); return; }
+      if (key === 'menu' || key === 'guide') { openDrawer(); return; }
+      if (key === 'favorite') { toggleFavorite(channel); return; }
+      if (/^[0-9]$/.test(key)) { typeDigit(key); return; }
+    } else if (!room) {
+      if (key === 'forward') seekBy(SEEK_MS * 3);
+      else if (key === 'rewind') seekBy(-SEEK_MS * 3);
+      else if (key === 'next' && nextEp) gotoEp(nextEp);
+      else if (key === 'previous' && prevEp) gotoEp(prevEp);
+    }
+    try {
+      if (key === 'playPause') togglePlay();
+      else if (key === 'play') player.play();
+      else if (key === 'pause') player.pause();
+    } catch {}
+    // qualquer tecla traz os controles de volta
+    if (!panelRef.current) onBtnFocus();
+  });
 
   // ── Panel helpers ────────────────────────────────────────────────────────────
   function openPanel(type, returnGrab) {
@@ -681,10 +791,12 @@ function Player({ navigation, route }) {
   // sao condicionais).
   const btnChain = [
     prevEp && { ref: prevBtnRef },
-    { ref: seekBackRef },
+    !live && { ref: seekBackRef },
     { ref: playBtnRef },
-    { ref: seekFwdRef },
+    !live && { ref: seekFwdRef },
     nextEp && { ref: nextBtnRef },
+    live && { ref: listBtnRef },
+    live && { ref: favBtnRef },
     availTracks.length > 1 && { ref: audioBtnRef },
     availSubs.length > 1 && { ref: subBtnRef },
   ].filter(Boolean);
@@ -694,10 +806,12 @@ function Player({ navigation, route }) {
   });
   let chainIdx = 0;
   const idxPrev = prevEp ? chainIdx++ : -1;
-  const idxSeekBack = chainIdx++;
+  const idxSeekBack = live ? -1 : chainIdx++;
   const idxPlay = chainIdx++;
-  const idxSeekFwd = chainIdx++;
+  const idxSeekFwd = live ? -1 : chainIdx++;
   const idxNext = nextEp ? chainIdx++ : -1;
+  const idxList = live ? chainIdx++ : -1;
+  const idxFav = live ? chainIdx++ : -1;
   const idxAudio = availTracks.length > 1 ? chainIdx++ : -1;
   const idxSub = availSubs.length > 1 ? chainIdx++ : -1;
 
@@ -805,12 +919,12 @@ function Player({ navigation, route }) {
               );
             })()}
           </View>
-          {!!VER_SHORT[trackKey] && (
+          {!live && !!VER_SHORT[trackKey] && (
             <View style={s.verBadge} pointerEvents="none">
               <Text style={s.verBadgeTxt}>{VER_SHORT[trackKey]}</Text>
             </View>
           )}
-          {!!nextEp && (
+          {!live && !!nextEp && (
             <View style={s.nextBadge} pointerEvents="none">
               <Text style={s.nextBadgeTxt}>Próximo ep. disponível</Text>
             </View>
@@ -862,10 +976,12 @@ function Player({ navigation, route }) {
         )}
 
         {/* ── Bottom controls ───────────────────────────────────────────────── */}
-        <View style={s.bottom}>
+        {!drawer && <View style={s.bottom}>
+
+          {!!live && <Text style={s.liveHint}>▲▼ ou Canal +/− trocam de canal  ·  ☰ Menu abre a lista  ·  números vão direto ao canal</Text>}
 
           {/* Progress bar */}
-          <View
+          {!live && <View
             style={s.trackWrap}
             onLayout={e => { trackWRef.current = e.nativeEvent.layout.width; }}
             pointerEvents="none"
@@ -880,13 +996,13 @@ function Player({ navigation, route }) {
             <Animated.View style={[s.trackDot, {
               left: progressAnim.interpolate({ inputRange: [0,1], outputRange: [0, trackWRef.current - r(9)] }),
             }]} />
-          </View>
+          </View>}
 
           {/* Buttons row */}
           <View style={s.btnRow}>
 
             {/* Tempo atual */}
-            <Text style={s.timeTxt}>{fmt(displayPos)}</Text>
+            <Text style={s.timeTxt}>{live ? 'AO VIVO' : fmt(displayPos)}</Text>
 
             {/* Controles esquerdos */}
             <View style={s.leftBtns}>
@@ -894,21 +1010,21 @@ function Player({ navigation, route }) {
                 <CtrlBtn
                   ref={prevBtnRef}
                   icon="play-skip-back"
-                  label={live ? 'Canal ▲' : 'Anterior'}
+                  label={live ? 'Canal −' : 'Anterior'}
                   grabFocus={grabPrev}
                   onFocus={() => { setGrabPrev(false); onBtnFocus(); }}
                   onPress={() => gotoEp(prevEp)}
                   {...focusNav(idxPrev)}
                 />
               )}
-              <CtrlBtn
+              {!live && <CtrlBtn
                 ref={seekBackRef}
                 icon="play-back"
                 label="Voltar 10s"
                 onFocus={onBtnFocus}
                 onPress={() => seekBy(-SEEK_MS)}
                 {...focusNav(idxSeekBack)}
-              />
+              />}
               <PlayBtn
                 ref={playBtnRef}
                 isPlaying={isPlaying}
@@ -917,23 +1033,45 @@ function Player({ navigation, route }) {
                 onPress={togglePlay}
                 {...focusNav(idxPlay)}
               />
-              <CtrlBtn
+              {!live && <CtrlBtn
                 ref={seekFwdRef}
                 icon="play-forward"
                 label="Avançar 10s"
                 onFocus={onBtnFocus}
                 onPress={() => seekBy(SEEK_MS)}
                 {...focusNav(idxSeekFwd)}
-              />
+              />}
               {!!nextEp && (
                 <CtrlBtn
                   ref={nextBtnRef}
                   icon="play-skip-forward"
-                  label="Próximo"
+                  label={live ? 'Canal +' : 'Próximo'}
                   grabFocus={grabNext}
                   onFocus={() => { setGrabNext(false); onBtnFocus(); }}
                   onPress={() => gotoEp(nextEp)}
                   {...focusNav(idxNext)}
+                />
+              )}
+              {!!live && (
+                <CtrlBtn
+                  ref={listBtnRef}
+                  icon="list"
+                  label="Canais"
+                  grabFocus={grabList}
+                  onFocus={() => { setGrabList(false); onBtnFocus(); }}
+                  onPress={openDrawer}
+                  {...focusNav(idxList)}
+                />
+              )}
+              {!!live && (
+                <CtrlBtn
+                  ref={favBtnRef}
+                  icon={isFavorite(favs, channel?.stream_id) ? 'star' : 'star-outline'}
+                  label="Favorito"
+                  active={isFavorite(favs, channel?.stream_id)}
+                  onFocus={onBtnFocus}
+                  onPress={() => toggleFavorite(channel)}
+                  {...focusNav(idxFav)}
                 />
               )}
             </View>
@@ -969,10 +1107,22 @@ function Player({ navigation, route }) {
             </View>
 
             {/* Duração total */}
-            <Text style={[s.timeTxt, s.timeRight]}>{'-' + fmt(Math.max(0, displayDur - displayPos))}</Text>
+            <Text style={[s.timeTxt, s.timeRight]}>{live ? '' : '-' + fmt(Math.max(0, displayDur - displayPos))}</Text>
           </View>
-        </View>
+        </View>}
       </Animated.View>
+
+      {(zapTo !== null || !!digits) && (
+        <View style={s.zap} pointerEvents="none">
+          <Text style={s.zapNum}>{digits || numberOf(zapTo)}</Text>
+          <Text style={s.zapName} numberOfLines={1}>{zapTo !== null ? live.list[zapTo].name : 'Canal não encontrado'}</Text>
+        </View>
+      )}
+      {!!notice && <View style={s.notice} pointerEvents="none"><Text style={s.noticeTxt} numberOfLines={1}>{notice}</Text></View>}
+      {drawer && (
+        <LiveChannelList list={live.list} index={live.index} favs={favs} numberOf={numberOf} title={live.cat}
+          onSelect={i => { if (i === live.index) closeDrawer(); else openIndex(i); }} onToggleFav={toggleFavorite} />
+      )}
 
       {!!prompt && (
         <View style={{ position: 'absolute', right: r(70), bottom: r(320) }}>
@@ -1003,6 +1153,12 @@ function Player({ navigation, route }) {
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
+  liveHint:     { color: '#B5B5B5', fontSize: r(20), marginBottom: r(16) },
+  zap:          { position: 'absolute', zIndex: 40, top: r(150), right: r(60), flexDirection: 'row', alignItems: 'center', gap: r(22), backgroundColor: 'rgba(16,16,16,0.94)', borderRadius: r(16), paddingHorizontal: r(34), paddingVertical: r(22), maxWidth: r(900) },
+  zapNum:       { color: '#fff', fontSize: r(52), fontWeight: '900' },
+  zapName:      { color: '#E5E5E5', fontSize: r(32), fontWeight: '800', flexShrink: 1 },
+  notice:       { position: 'absolute', zIndex: 41, top: r(150), alignSelf: 'center', backgroundColor: '#262626', borderRadius: r(14), borderWidth: 2, borderColor: '#FBBF24', paddingHorizontal: r(34), paddingVertical: r(18) },
+  noticeTxt:    { color: '#fff', fontSize: r(28), fontWeight: '800' },
   tgBadge:      { position: 'absolute', top: r(24), right: r(32), zIndex: 30, alignItems: 'flex-end', gap: r(6) },
   tgRow:        { flexDirection: 'row', alignItems: 'center', gap: r(16) },
   tgChip:       { flexDirection: 'row', alignItems: 'center', gap: r(10), backgroundColor: 'rgba(34,197,94,0.18)', paddingHorizontal: r(22), paddingVertical: r(10), borderRadius: 999 },

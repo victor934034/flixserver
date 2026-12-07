@@ -9,10 +9,17 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'react-native';
 import api from '../../lib/api';
-import { setQueue, loadFavs, saveFavs, streamUrl } from '../../lib/iptvStore';
+import { setQueue, iptvFav, isFavorite, streamUrl } from '../../lib/iptvStore';
 import { useAuth } from '../../contexts/AuthContext';
 
 const CACHE_KEY = 'iptv_categories_cache';
+const FAV = '__fav';
+const RECENT = '__recent';
+const SPECIAL = [
+  { category_id: FAV, category_name: 'Favoritos', icon: 'star', color: '#FBBF24' },
+  { category_id: RECENT, category_name: 'Vistos agora', icon: 'time', color: '#60A5FA' },
+];
+const isSpecial = (id) => id === FAV || id === RECENT;
 let _memCache = null;
 
 function TLItem({ state, title, sub, last }) {
@@ -219,13 +226,27 @@ export default function IptvScreen() {
   const [chans, setChans] = useState([]);
   const [chLoading, setChLoading] = useState(false);
   const [favs, setFavs] = useState([]);
+  const [recents, setRecents] = useState([]);
   const [playing, setPlaying] = useState(null);
+  const [toast, setToast] = useState('');
+  const toastT = useRef(null);
   const chCache = useRef({});
 
-  useEffect(() => { loadFavs().then(setFavs); }, []);
-  useEffect(() => { if (!catId && categories.length) setCatId(categories[0].category_id); }, [categories]);
+  // relê ao voltar do player; a cópia do aparelho aparece na hora e a da conta chega depois
+  const refreshFavs = useCallback(async () => {
+    setFavs(await iptvFav.load());
+    setRecents(await iptvFav.recent());
+    iptvFav.sync().then(setFavs).catch(() => {});
+  }, []);
+  useFocusEffect(useCallback(() => { refreshFavs().catch(() => {}); }, [refreshFavs, token]));
+  useEffect(() => () => clearTimeout(toastT.current), []);
+  // quem tem favoritos já abre neles
   useEffect(() => {
-    if (!catId || catId === '__fav') return;
+    if (catId || !categories.length) return;
+    iptvFav.load().catch(() => []).then(saved => setCatId(x => x || (saved.length ? FAV : categories[0].category_id)));
+  }, [categories, catId]);
+  useEffect(() => {
+    if (!catId || isSpecial(catId)) return;
     if (chCache.current[catId]) { setChans(chCache.current[catId]); return; }
     let alive = true;
     setChLoading(true);
@@ -236,15 +257,18 @@ export default function IptvScreen() {
     return () => { alive = false; };
   }, [catId]);
 
-  const toggleFav = (ch) => {
-    setFavs(prev => {
-      const next = prev.some(f => f.stream_id === ch.stream_id) ? prev.filter(f => f.stream_id !== ch.stream_id) : [...prev, { stream_id: ch.stream_id, name: ch.name, stream_icon: ch.stream_icon }];
-      saveFavs(next); return next;
-    });
+  const toggleFav = async (ch) => {
+    const { list, added, synced } = await iptvFav.toggle(ch);
+    setFavs(list);
+    synced.then(setFavs).catch(() => {});
+    setToast(added ? `${ch.name} entrou nos favoritos` : `${ch.name} saiu dos favoritos`);
+    clearTimeout(toastT.current);
+    toastT.current = setTimeout(() => setToast(''), 2200);
   };
-  const base = catId === '__fav' ? favs : chans;
+  const base = catId === FAV ? favs : catId === RECENT ? recents : chans;
   const shown = search.trim() ? base.filter(c => c.name?.toLowerCase().includes(search.toLowerCase())) : base;
-  const curCat = categories.find(c => c.category_id === catId);
+  const curCat = [...SPECIAL, ...categories].find(c => c.category_id === catId);
+  const countOf = (id) => (id === FAV ? favs.length : recents.length);
 
   const openChannel = async (item, index) => {
     setPlaying(item.stream_id);
@@ -341,7 +365,7 @@ export default function IptvScreen() {
         <View style={styles.catPickIcon}><Ionicons name="grid-outline" size={20} color="#fff" /></View>
         <View style={{ flex: 1 }}>
           <Text style={styles.catPickK}>CATEGORIA</Text>
-          <Text style={styles.catPickV} numberOfLines={1}>{catId === '__fav' ? '★ Favoritos' : (categories.find(c => c.category_id === catId)?.category_name || 'Escolher categoria')}</Text>
+          <Text style={styles.catPickV} numberOfLines={1}>{curCat?.category_name || 'Escolher categoria'}</Text>
         </View>
         <Text style={styles.catPickN}>{categories.length} categorias</Text>
         <Ionicons name="chevron-down" size={18} color="#A3A3A3" />
@@ -355,18 +379,18 @@ export default function IptvScreen() {
               <TouchableOpacity onPress={() => setCatModal(false)} style={styles.cmClose}><Ionicons name="close" size={22} color="#fff" /></TouchableOpacity>
             </View>
             <FlatList
-              data={[{ category_id: '__fav', category_name: 'Favoritos' }, ...categories]}
+              data={[...SPECIAL, ...categories]}
               keyExtractor={c => String(c.category_id)} numColumns={2}
               columnWrapperStyle={{ gap: 10 }} contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}
               renderItem={({ item }) => {
-                const fav = item.category_id === '__fav';
+                const special = isSpecial(item.category_id);
                 const on = catId === item.category_id;
                 return (
-                  <TouchableOpacity style={[styles.cmCard, on && styles.cmCardOn, fav && { borderColor: 'rgba(251,191,36,0.5)' }]} activeOpacity={0.85}
+                  <TouchableOpacity style={[styles.cmCard, on && styles.cmCardOn, item.category_id === FAV && { borderColor: 'rgba(251,191,36,0.5)' }]} activeOpacity={0.85}
                     onPress={() => { setCatId(item.category_id); setCatModal(false); }}>
-                    {fav ? <Ionicons name="star" size={18} color="#FBBF24" /> : <Ionicons name="tv-outline" size={18} color={on ? '#E50914' : '#888'} />}
+                    {special ? <Ionicons name={item.icon} size={18} color={item.color} /> : <Ionicons name="tv-outline" size={18} color={on ? '#E50914' : '#888'} />}
                     <Text style={[styles.cmTxt, on && { color: '#fff' }]} numberOfLines={2}>{item.category_name}</Text>
-                    {fav ? <Text style={styles.cmCount}>{favs.length}</Text> : null}
+                    {special ? <Text style={styles.cmCount}>{countOf(item.category_id)}</Text> : null}
                   </TouchableOpacity>
                 );
               }}
@@ -377,15 +401,15 @@ export default function IptvScreen() {
 
       <View>
         <FlatList
-          horizontal showsHorizontalScrollIndicator={false} data={[{ category_id: '__fav', category_name: 'Favoritos' }, ...categories]}
+          horizontal showsHorizontalScrollIndicator={false} data={[...SPECIAL, ...categories]}
           keyExtractor={c => String(c.category_id)} contentContainerStyle={styles.chipsRow} style={{ flexGrow: 0 }}
           renderItem={({ item }) => {
-            const fav = item.category_id === '__fav';
+            const fav = item.category_id === FAV;
             const on = catId === item.category_id;
             return (
               <TouchableOpacity activeOpacity={0.8} onPress={() => setCatId(item.category_id)}
                 style={[styles.catChip, fav && styles.catFav, on && styles.catOn]}>
-                {fav && <Ionicons name="star" size={15} color={on ? '#111' : '#FBBF24'} />}
+                {item.icon && <Ionicons name={item.icon} size={15} color={on ? '#111' : item.color} />}
                 <Text style={[styles.catTxt, fav && !on && { color: '#FBBF24' }, on && { color: '#111' }]} numberOfLines={1}>{item.category_name}</Text>
               </TouchableOpacity>
             );
@@ -394,7 +418,7 @@ export default function IptvScreen() {
       </View>
 
       <Text style={styles.count}>
-        {chLoading ? 'Carregando canais…' : `${shown.length} canai${shown.length === 1 ? 'l' : 's'}${curCat ? ` em ${curCat.category_name}` : ''}`}
+        {chLoading ? 'Carregando canais…' : `${shown.length} ${shown.length === 1 ? 'canal' : 'canais'}${curCat ? ` em ${curCat.category_name}` : ''} · segure para favoritar`}
       </Text>
 
       {chLoading ? (
@@ -403,9 +427,9 @@ export default function IptvScreen() {
         </View>
       ) : shown.length === 0 ? (
         <View style={styles.emptyBox}>
-          <View style={styles.tile}><Ionicons name={catId === '__fav' ? 'star-outline' : 'search'} size={30} color="#888" /></View>
-          <Text style={styles.stateTitle}>{catId === '__fav' ? 'Nenhum favorito ainda' : 'Nenhum canal encontrado'}</Text>
-          <Text style={styles.sub}>{catId === '__fav' ? 'Toque na ★ de um canal para ele aparecer aqui.' : 'Tente outro nome ou procure em todas as categorias.'}</Text>
+          <View style={styles.tile}><Ionicons name={catId === FAV ? 'star-outline' : catId === RECENT ? 'time-outline' : 'search'} size={30} color="#888" /></View>
+          <Text style={styles.stateTitle}>{search ? 'Nenhum canal encontrado' : catId === FAV ? 'Nenhum favorito ainda' : catId === RECENT ? 'Nada visto ainda' : 'Nenhum canal encontrado'}</Text>
+          <Text style={styles.sub}>{search ? 'Tente outro nome ou procure em todas as categorias.' : catId === FAV ? 'Toque na ★ de um canal, ou segure nele, para ele aparecer aqui.' : catId === RECENT ? 'Os canais que você assistir aparecem aqui.' : 'Escolha outra categoria.'}</Text>
           {search ? <TouchableOpacity style={styles.ghostBtn2} onPress={() => setSearch('')}><Text style={styles.ghostTxt}>Limpar busca</Text></TouchableOpacity> : null}
         </View>
       ) : (
@@ -414,9 +438,9 @@ export default function IptvScreen() {
           columnWrapperStyle={{ gap: 12 }} contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 12 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => fetchCategories(true)} tintColor="#E50914" colors={['#E50914']} />}
           renderItem={({ item, index }) => {
-            const isFav = favs.some(f => f.stream_id === item.stream_id);
+            const isFav = isFavorite(favs, item.stream_id);
             return (
-              <TouchableOpacity style={[styles.chCard, playing === item.stream_id && { borderColor: '#E50914' }]} activeOpacity={0.85} onPress={() => openChannel(item, index)}>
+              <TouchableOpacity style={[styles.chCard, playing === item.stream_id && { borderColor: '#E50914' }]} activeOpacity={0.85} onPress={() => openChannel(item, index)} onLongPress={() => toggleFav(item)} delayLongPress={350}>
                 <View style={styles.chTop}>
                   <View style={styles.logoBox}>
                     {item.stream_icon ? <Image source={{ uri: item.stream_icon }} style={{ width: 44, height: 30 }} resizeMode="contain" /> : <Text style={styles.logoTxt}>{(item.name || '?').slice(0, 5).toUpperCase()}</Text>}
@@ -430,11 +454,14 @@ export default function IptvScreen() {
           }}
         />
       )}
+      {toast ? <View style={styles.toast} pointerEvents="none"><Ionicons name="star" size={16} color="#FBBF24" /><Text style={styles.toastTxt} numberOfLines={1}>{toast}</Text></View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  toast:       { position: 'absolute', left: 24, right: 24, bottom: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#262626', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  toastTxt:    { color: '#fff', fontWeight: '700', fontSize: 14, flexShrink: 1 },
   catPick:     { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: '#141414', borderWidth: 1, borderColor: '#262626' },
   catPickIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
   catPickK:    { color: '#888', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },

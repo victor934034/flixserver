@@ -5,8 +5,12 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 
 // Novidades mostradas na primeira abertura de cada versão.
 // A CADA versão com mudança para o usuário, troque VERSION e ITEMS.
-export const VERSION = '1.8.0';
+export const VERSION = '1.9.0';
 const ITEMS = [
+  'IPTV: os canais favoritos agora ficam na sua conta e aparecem iguais no celular, no site e na TV.',
+  'IPTV: nova lista “Vistos agora” e, quem tem favoritos, já abre neles.',
+  'Assistindo ao vivo: ▲▼ ou Canal +/− trocam de canal e o botão amarelo favorita.',
+  'Saindo do player, o foco volta ao canal que você estava vendo.',
   'Já tem IPTV de outro fornecedor? Cadastre pelo celular ou site, na aba IPTV, e o catálogo dele (canais, filmes e séries) aparece aqui na TV.',
   'No IPTV, as séries passam sozinhas para o próximo episódio e têm o botão Pular abertura.',
   'Filmes e séries do IPTV agora entram na Minha Lista e no Assistir juntos.',

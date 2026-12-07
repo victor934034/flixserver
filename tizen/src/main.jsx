@@ -10,6 +10,7 @@ if (window.tizen && window.tizen.tvinputdevice) {
     tizen.tvinputdevice.registerKeyBatch([
       'Return', 'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue',
       'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind',
+      'ChannelUp', 'ChannelDown',
     ]);
   } catch (_) {}
 }

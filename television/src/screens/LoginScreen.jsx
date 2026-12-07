@@ -1,19 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableHighlight, Image,
-  StyleSheet, ActivityIndicator, Dimensions, findNodeHandle,
+  StyleSheet, ActivityIndicator, findNodeHandle,
 } from 'react-native';
+import { dp, px } from '../lib/screen';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../lib/api';
-
-const { width: W } = Dimensions.get('window');
-
-// A tela do login por codigo foi desenhada em 1920x1080 (igual a LG/Tizen),
-// mas a Android TV mede em dp (normalmente 960x540). Sem converter, tudo sai
-// com o dobro do tamanho e estoura a tela.
-const px = (v) => (v * W) / 1920;
 
 // ── Tab button ────────────────────────────────────────────────────────────────
 function TabBtn({ label, active, onPress, onFocus, onBlur, hasTVPreferredFocus }) {
@@ -116,7 +110,7 @@ function DirectLogin({ onSuccess }) {
           nextFocusLeft={findNodeHandle(passwordRef.current)}
           nextFocusDown={findNodeHandle(btnRef.current)}
         >
-          <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={20} color={focused === 'eye' ? '#E50914' : '#666'} />
+          <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={dp(20)} color={focused === 'eye' ? '#E50914' : '#666'} />
         </TouchableHighlight>
       </View>
 
@@ -201,7 +195,7 @@ function RemoteLogin({ onSuccess, onSwitch }) {
   return (
     <View style={styles.codeBox}>
       {status === 'loading' && (
-        <ActivityIndicator color="#E50914" size="large" style={{ marginVertical: 32 }} />
+        <ActivityIndicator color="#E50914" size="large" style={{ marginVertical: dp(32) }} />
       )}
 
       {status === 'error' && (
@@ -337,40 +331,40 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
   },
   card: {
-    width: 480,
+    width: dp(480),
     backgroundColor: 'rgba(15,15,15,0.96)',
-    borderRadius: 14,
-    padding: 44,
+    borderRadius: dp(14),
+    padding: dp(44),
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
   },
   logo: {
-    fontSize: 34,
+    fontSize: dp(34),
     fontWeight: '900',
     color: '#E50914',
     textAlign: 'center',
-    letterSpacing: 5,
-    marginBottom: 24,
+    letterSpacing: dp(5),
+    marginBottom: dp(24),
   },
 
   // Tabs
   tabs: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 24,
+    gap: dp(8),
+    marginBottom: dp(24),
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.08)',
-    paddingBottom: 16,
+    paddingBottom: dp(16),
   },
   tabBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 6,
+    paddingVertical: dp(10),
+    borderRadius: dp(6),
     alignItems: 'center',
   },
   tabBtnActive: { backgroundColor: 'rgba(229,9,20,0.15)' },
   tabBtnFocused: { backgroundColor: 'rgba(255,255,255,0.1)' },
-  tabText: { color: '#555', fontSize: 15, fontWeight: '600' },
+  tabText: { color: '#555', fontSize: dp(15), fontWeight: '600' },
   tabTextActive: { color: '#E50914' },
 
   // Direct login
@@ -378,92 +372,92 @@ const styles = StyleSheet.create({
     backgroundColor: '#111',
     borderWidth: 2,
     borderColor: '#1f1f1f',
-    borderRadius: 7,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 17,
+    borderRadius: dp(7),
+    paddingHorizontal: dp(16),
+    paddingVertical: dp(14),
+    fontSize: dp(17),
     color: '#fff',
-    marginBottom: 14,
+    marginBottom: dp(14),
   },
   inputFocused: {
     borderColor: '#E50914',
     backgroundColor: '#1a1a1a',
   },
-  passwordWrap: { position: 'relative', justifyContent: 'center', marginBottom: 14 },
-  passwordInput: { paddingRight: 52, marginBottom: 0 },
+  passwordWrap: { position: 'relative', justifyContent: 'center', marginBottom: dp(14) },
+  passwordInput: { paddingRight: dp(52), marginBottom: 0 },
   eyeBtn: {
-    position: 'absolute', right: 4, top: 0, bottom: 0,
-    width: 44,
-    justifyContent: 'center', alignItems: 'center', borderRadius: 6,
+    position: 'absolute', right: dp(4), top: 0, bottom: 0,
+    width: dp(44),
+    justifyContent: 'center', alignItems: 'center', borderRadius: dp(6),
   },
   eyeBtnFocused: { backgroundColor: 'rgba(229,9,20,0.15)' },
   error: {
     color: '#ff6b6b',
-    fontSize: 14,
+    fontSize: dp(14),
     textAlign: 'center',
-    marginBottom: 10,
+    marginBottom: dp(10),
   },
   btn: {
     backgroundColor: '#E50914',
-    borderRadius: 7,
-    paddingVertical: 16,
+    borderRadius: dp(7),
+    paddingVertical: dp(16),
     alignItems: 'center',
-    marginTop: 6,
+    marginTop: dp(6),
   },
   btnFocused: { backgroundColor: '#c50911' },
-  btnText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  btnText: { color: '#fff', fontSize: dp(17), fontWeight: '700' },
   btnOutline: {
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 7,
-    paddingVertical: 13,
+    borderRadius: dp(7),
+    paddingVertical: dp(13),
     alignItems: 'center',
-    marginTop: 16,
+    marginTop: dp(16),
   },
-  btnOutlineText: { color: '#aaa', fontSize: 15 },
+  btnOutlineText: { color: '#aaa', fontSize: dp(15) },
 
   // Remote login
-  codeBox: { alignItems: 'center', paddingTop: 8 },
+  codeBox: { alignItems: 'center', paddingTop: dp(8) },
   codeLabel: {
-    fontSize: 14,
+    fontSize: dp(14),
     color: '#888',
-    marginBottom: 12,
+    marginBottom: dp(12),
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
   code: {
-    fontSize: 46,
+    fontSize: dp(46),
     fontWeight: '900',
     color: '#fff',
-    letterSpacing: 8,
+    letterSpacing: dp(8),
     textAlign: 'center',
-    marginBottom: 28,
+    marginBottom: dp(28),
     backgroundColor: 'rgba(229,9,20,0.12)',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingHorizontal: dp(24),
+    paddingVertical: dp(12),
+    borderRadius: dp(10),
     borderWidth: 2,
     borderColor: 'rgba(229,9,20,0.3)',
     overflow: 'hidden',
   },
-  codeSteps: { width: '100%', gap: 12, marginBottom: 24 },
-  codeStep: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  codeSteps: { width: '100%', gap: dp(12), marginBottom: dp(24) },
+  codeStep: { flexDirection: 'row', alignItems: 'flex-start', gap: dp(12) },
   codeStepNum: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: dp(24),
+    height: dp(24),
+    borderRadius: dp(12),
     backgroundColor: '#E50914',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 1,
+    marginTop: dp(1),
   },
-  codeStepNumText: { color: '#fff', fontSize: 13, fontWeight: '800' },
-  codeStepText: { flex: 1, color: '#bbb', fontSize: 15, lineHeight: 22 },
+  codeStepNumText: { color: '#fff', fontSize: dp(13), fontWeight: '800' },
+  codeStepText: { flex: 1, color: '#bbb', fontSize: dp(15), lineHeight: dp(22) },
   codeExpiry: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: dp(16),
   },
-  codeExpiryText: { color: '#666', fontSize: 13 },
-  codeError: { color: '#ff6b6b', fontSize: 15, marginBottom: 20, textAlign: 'center' },
+  codeExpiryText: { color: '#666', fontSize: dp(13) },
+  codeError: { color: '#ff6b6b', fontSize: dp(15), marginBottom: dp(20), textAlign: 'center' },
 });

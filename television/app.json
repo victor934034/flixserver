@@ -20,7 +20,7 @@
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.VIBRATE"
       ],
-      "versionCode": 5
+      "versionCode": 6
     },
     "plugins": [
       "expo-video",
@@ -31,7 +31,8 @@
           "color": "#E50914"
         }
       ],
-      "./plugins/withAndroidTV"
+      "./plugins/withAndroidTV",
+      "./plugins/withTvRemote"
     ],
     "extra": {
       "eas": {

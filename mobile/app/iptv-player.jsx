@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet, StatusBar, Image, Animated, PanResponder,
-  ScrollView, ActivityIndicator, Dimensions,
+  FlatList, ActivityIndicator, Dimensions,
 } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEvent } from 'expo';
@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as KeepAwake from 'expo-keep-awake';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { iptvQueue, streamUrl } from '../lib/iptvStore';
+import { iptvQueue, setQueue, streamUrl, iptvFav, isFavorite } from '../lib/iptvStore';
 import api from '../lib/api';
 import { makeSafeCastHooks } from '../lib/castSafe';
 
@@ -36,19 +36,39 @@ if (!isExpoGo) {
 }
 
 const ACCENT = '#E50914';
+const DRAWER_TABS = [['list', 'Lista'], ['fav', '★ Favoritos'], ['recent', 'Vistos']];
+const ROW_H = 58;
 
 // Player de canal ao vivo (design): barra superior com AO VIVO, troca de canal por swipe ↑↓,
 // gaveta de canais e tela de erro com "Tentar outro servidor"
 export default function IptvPlayerScreen() {
-  const { url, urlTs, name, logo, cat } = useLocalSearchParams();
+  const { url, urlTs, name, logo, cat, id } = useLocalSearchParams();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const [cur, setCur] = useState({ name: String(name || ''), logo: String(logo || ''), url: String(url || ''), urlTs: String(urlTs || ''), index: iptvQueue.index });
+  const [cur, setCur] = useState({ id: id || iptvQueue.list[iptvQueue.index]?.stream_id, name: String(name || ''), logo: String(logo || ''), url: String(url || ''), urlTs: String(urlTs || ''), index: iptvQueue.index });
   const [attempt, setAttempt] = useState(0); // 0 m3u8, 1 ts, 2 pelo servidor (HTTPS)
   const [failed, setFailed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [hint, setHint] = useState(null); // { name, num, dir }
+
+  // ─── Favoritos, vistos agora e canal anterior ───
+  const [favs, setFavs] = useState([]);
+  const [recents, setRecents] = useState([]);
+  const [tab, setTab] = useState('list');
+  const [previous, setPrevious] = useState(null); // { list, index, name }
+  const channelOf = (c) => ({ stream_id: c.id, name: c.name, stream_icon: c.logo });
+  useEffect(() => {
+    iptvFav.load().then(setFavs).catch(() => {});
+    if (cur.id != null) iptvFav.addRecent(channelOf(cur)).then(setRecents).catch(() => {});
+  }, []);
+  const toggleFav = async (ch) => {
+    if (ch?.stream_id == null) return;
+    const { list, synced } = await iptvFav.toggle(ch);
+    setFavs(list);
+    synced.then(setFavs).catch(() => {});
+    schedHide();
+  };
 
   // ─── Chromecast: a TV busca o canal sozinha (só o endereço sai do celular) ───
   const castClient = useRemoteMediaClient();
@@ -156,8 +176,9 @@ export default function IptvPlayerScreen() {
     setFailed(false); setAttempt(0); setErrLog([]); playedOnce.current = false;
     try {
       const u = await streamUrl(item.stream_id, 'm3u8');
-      setCur({ name: item.name, logo: item.stream_icon || '', url: u, urlTs: u.replace('.m3u8', '.ts'), index });
+      setCur({ id: item.stream_id, name: item.name, logo: item.stream_icon || '', url: u, urlTs: u.replace('.m3u8', '.ts'), index });
       iptvQueue.index = index;
+      iptvFav.addRecent(item).then(setRecents).catch(() => {});
       if (isCasting) {
         sendToCast(castClient, { name: item.name, logo: item.stream_icon || '', stream_id: item.stream_id });
       } else {
@@ -165,14 +186,21 @@ export default function IptvPlayerScreen() {
       }
     } catch { setFailed(true); }
   };
-  const go = (delta) => {
-    const list = iptvQueue.list; if (!list.length) return;
-    const i = (cur.index + delta + list.length) % list.length;
-    const item = list[i];
-    setHint({ name: item.name, num: 100 + i + 1, dir: delta > 0 ? '↓' : '↑', logo: item.stream_icon });
+  // troca para o canal "index" de uma lista (a da categoria, favoritos ou vistos)
+  const tune = (list, index, dir) => {
+    const item = list[index]; if (!item) return;
+    setPrevious({ list: iptvQueue.list, index: iptvQueue.index, name: cur.name });
+    setQueue(list.slice(), index);
+    setHint({ name: item.name, num: 100 + index + 1, dir, logo: item.stream_icon });
     clearTimeout(hintT.current); hintT.current = setTimeout(() => setHint(null), 1400);
-    load(item, i);
+    load(item, index);
+    schedHide();
   };
+  const go = (delta) => {
+    const list = iptvQueue.list; if (list.length < 2) return;
+    tune(list, (cur.index + delta + list.length) % list.length, delta > 0 ? '↓' : '↑');
+  };
+  const goPrevious = () => { if (previous) tune(previous.list, previous.index, '↺'); };
   const retryAnother = () => { // "outro servidor": alterna o formato do stream (m3u8 <-> ts)
     setFailed(false);
     const n = (attempt + 1) % 3;
@@ -187,18 +215,19 @@ export default function IptvPlayerScreen() {
   };
 
   // swipe vertical troca de canal
-  const goRef = useRef(go); goRef.current = go;
+  const goRef = useRef(go); goRef.current = drawer ? () => {} : go;
   const pan = useRef(PanResponder.create({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 28 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
     onPanResponderRelease: (_, g) => { if (g.dy < -50) goRef.current(1); else if (g.dy > 50) goRef.current(-1); },
   })).current;
 
+  const openDrawer = () => { setTab('list'); setDrawer(true); };
   const onTap = () => { if (drawer) { setDrawer(false); return; } const n = !ctrlOn; fade(n); if (n) schedHide(); };
   const togglePlay = () => { if (isPlaying) player.pause(); else player.play(); schedHide(); };
 
   const q = iptvQueue.list;
-  const next = q.length ? q[(cur.index + 1) % q.length] : null;
-  const W = Dimensions.get('window');
+  const drawerList = tab === 'fav' ? favs : tab === 'recent' ? recents : q;
+  const isFav = cur.id != null && isFavorite(favs, cur.id);
 
   return (
     <View style={s.root} {...pan.panHandlers}>
@@ -252,7 +281,14 @@ export default function IptvPlayerScreen() {
           <Text style={s.castSub} numberOfLines={1}>{cur.name}</Text>
           {castErr ? <Text style={s.castErr}>{castErr}</Text> : null}
           <TouchableOpacity style={[s.redBtn, { marginTop: 8 }]} onPress={() => { Promise.resolve().then(endCastSession).catch(() => {}); }}><Text style={s.btnTxt}>Parar transmissão</Text></TouchableOpacity>
-          {q.length > 1 && <Text style={s.swipe}>Deslize ↑↓ para trocar de canal na TV</Text>}
+          {q.length > 1 && (
+            <View style={s.remote}>
+              <TouchableOpacity style={s.remoteBtn} onPress={() => go(-1)} accessibilityLabel="Canal anterior"><Ionicons name="chevron-up" size={26} color="#fff" /><Text style={s.remoteTxt}>Canal −</Text></TouchableOpacity>
+              <TouchableOpacity style={s.remoteBtn} onPress={openDrawer} accessibilityLabel="Lista de canais"><Ionicons name="list" size={24} color="#fff" /><Text style={s.remoteTxt}>Canais</Text></TouchableOpacity>
+              <TouchableOpacity style={s.remoteBtn} onPress={() => toggleFav(channelOf(cur))} accessibilityLabel="Favoritar canal"><Ionicons name={isFav ? 'star' : 'star-outline'} size={24} color={isFav ? '#FBBF24' : '#fff'} /><Text style={s.remoteTxt}>Favorito</Text></TouchableOpacity>
+              <TouchableOpacity style={s.remoteBtn} onPress={() => go(1)} accessibilityLabel="Próximo canal"><Ionicons name="chevron-down" size={26} color="#fff" /><Text style={s.remoteTxt}>Canal +</Text></TouchableOpacity>
+            </View>
+          )}
         </View>
       )}
 
@@ -271,34 +307,56 @@ export default function IptvPlayerScreen() {
               {/* O botão nativo fica por cima, transparente: abre a lista de Chromecasts ao tocar */}
               <CastButton style={[StyleSheet.absoluteFillObject, { opacity: 0 }]} tintColor="transparent" />
             </View>
-            {q.length > 1 && <TouchableOpacity style={s.listBtn} onPress={() => { setDrawer(true); }}><Ionicons name="list" size={22} color="#fff" /></TouchableOpacity>}
+            <TouchableOpacity style={s.listBtn} onPress={() => toggleFav(channelOf(cur))} accessibilityLabel={isFav ? 'Tirar dos favoritos' : 'Favoritar canal'}><Ionicons name={isFav ? 'star' : 'star-outline'} size={22} color={isFav ? '#FBBF24' : '#fff'} /></TouchableOpacity>
+            <TouchableOpacity style={s.listBtn} onPress={openDrawer} accessibilityLabel="Lista de canais"><Ionicons name="list" size={22} color="#fff" /></TouchableOpacity>
           </View>
 
           <View style={[s.bottom, { paddingBottom: Math.max(insets.bottom, 12) }]}>
             <TouchableOpacity onPress={togglePlay} style={s.pp}><Ionicons name={isPlaying ? 'pause' : 'play'} size={26} color="#fff" /></TouchableOpacity>
             <View style={s.quality}><Ionicons name="cellular" size={14} color="#22C55E" /><Text style={s.qTxt}>Ao vivo · {attempt === 0 ? 'HLS' : attempt === 1 ? 'TS' : 'Seguro'}</Text></View>
             <View style={{ flex: 1 }} />
-            {q.length > 1 && <Text style={s.swipe}>Deslize ↑↓ para trocar</Text>}
+            {previous && <TouchableOpacity style={s.quality} onPress={goPrevious}><Ionicons name="return-up-back" size={15} color="#fff" /><Text style={[s.qTxt, { maxWidth: 140 }]} numberOfLines={1}>{previous.name}</Text></TouchableOpacity>}
+            {q.length > 1 && (
+              <>
+                <TouchableOpacity style={s.chBtn} onPress={() => go(-1)} accessibilityLabel="Canal anterior"><Ionicons name="chevron-up" size={24} color="#fff" /></TouchableOpacity>
+                <TouchableOpacity style={s.chBtn} onPress={() => go(1)} accessibilityLabel="Próximo canal"><Ionicons name="chevron-down" size={24} color="#fff" /></TouchableOpacity>
+              </>
+            )}
           </View>
         </Animated.View>
       )}
 
       {/* gaveta de canais */}
       {drawer && (
-        <View style={[s.drawer, { width: Math.min(340, W.width * 0.5), paddingTop: Math.max(insets.top, 12) }]}>
+        <View style={[s.drawer, { width: Math.max(300, Math.min(360, Dimensions.get('window').width * 0.5)), paddingTop: Math.max(insets.top, 12) }]}>
           <View style={s.dHead}>
             <Text style={s.dTitle} numberOfLines={1}>{cat || 'Canais'}</Text>
             <TouchableOpacity style={s.dClose} onPress={() => setDrawer(false)}><Ionicons name="close" size={20} color="#fff" /></TouchableOpacity>
           </View>
-          <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 20 }}>
-            {q.map((c, i) => (
-              <TouchableOpacity key={c.stream_id} style={[s.dRow, i === cur.index && s.dRowOn]} onPress={() => { setDrawer(false); if (i !== cur.index) load(c, i); }} activeOpacity={0.8}>
-                <Text style={s.dNum}>{100 + i + 1}</Text>
-                {c.stream_icon ? <Image source={{ uri: c.stream_icon }} style={s.dLogo} resizeMode="contain" /> : <View style={[s.dLogo, { backgroundColor: '#1F3A2A' }]} />}
-                <Text style={s.dName} numberOfLines={1}>{c.name}</Text>
-              </TouchableOpacity>
+          <View style={s.tabs}>
+            {DRAWER_TABS.map(([key, label]) => (
+              <TouchableOpacity key={key} style={[s.tab, tab === key && s.tabOn]} onPress={() => setTab(key)}><Text style={[s.tabTxt, tab === key && { color: '#111' }]}>{label}</Text></TouchableOpacity>
             ))}
-          </ScrollView>
+          </View>
+          <FlatList
+            key={tab} data={drawerList} keyExtractor={c => String(c.stream_id)} extraData={`${favs.length}|${cur.id}`}
+            initialScrollIndex={tab === 'list' && cur.index > 2 && cur.index < drawerList.length ? cur.index - 2 : 0}
+            getItemLayout={(_, i) => ({ length: ROW_H, offset: ROW_H * i, index: i })}
+            contentContainerStyle={{ paddingBottom: 20 }}
+            ListEmptyComponent={<Text style={s.dEmpty}>{tab === 'fav' ? 'Toque na ★ de um canal para ele aparecer aqui.' : 'Nenhum canal aqui ainda.'}</Text>}
+            renderItem={({ item: c, index: i }) => {
+              const on = String(c.stream_id) === String(cur.id);
+              const star = isFavorite(favs, c.stream_id);
+              return (
+                <TouchableOpacity style={[s.dRow, on && s.dRowOn]} onPress={() => { setDrawer(false); if (!on) tune(drawerList, i, '→'); }} activeOpacity={0.8}>
+                  {tab === 'list' ? <Text style={s.dNum}>{100 + i + 1}</Text> : null}
+                  {c.stream_icon ? <Image source={{ uri: c.stream_icon }} style={s.dLogo} resizeMode="contain" /> : <View style={[s.dLogo, { backgroundColor: '#1F3A2A' }]} />}
+                  <Text style={s.dName} numberOfLines={1}>{c.name}</Text>
+                  <TouchableOpacity hitSlop={10} onPress={() => toggleFav(c)}><Ionicons name={star ? 'star' : 'star-outline'} size={20} color={star ? '#FBBF24' : '#777'} /></TouchableOpacity>
+                </TouchableOpacity>
+              );
+            }}
+          />
         </View>
       )}
     </View>
@@ -306,6 +364,15 @@ export default function IptvPlayerScreen() {
 }
 
 const s = StyleSheet.create({
+  chBtn: { width: 48, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  remote: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  remoteBtn: { width: 84, height: 64, borderRadius: 14, backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  remoteTxt: { color: '#CFCFCF', fontSize: 11, fontWeight: '700' },
+  tabs: { flexDirection: 'row', gap: 6, marginBottom: 10 },
+  tab: { flex: 1, height: 34, borderRadius: 999, borderWidth: 1, borderColor: '#333', alignItems: 'center', justifyContent: 'center' },
+  tabOn: { backgroundColor: '#E5E5E5', borderColor: '#E5E5E5' },
+  tabTxt: { color: '#E5E5E5', fontSize: 12, fontWeight: '800' },
+  dEmpty: { color: '#888', fontSize: 13, textAlign: 'center', marginTop: 30 },
   root: { flex: 1, backgroundColor: '#000' },
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', gap: 10 },
   rebuf: { position: 'absolute', top: 70, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(20,20,20,0.85)', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 },
@@ -332,7 +399,7 @@ const s = StyleSheet.create({
   dHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   dTitle: { color: '#fff', fontSize: 18, fontWeight: '800', flex: 1 },
   dClose: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center' },
-  dRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1.5, borderColor: 'transparent' },
+  dRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: ROW_H - 8, marginBottom: 8, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderColor: 'transparent' },
   dRowOn: { borderColor: ACCENT, backgroundColor: 'rgba(229,9,20,0.08)' },
   dNum: { color: '#888', width: 34, fontWeight: '700' },
   dLogo: { width: 40, height: 28, borderRadius: 6 },

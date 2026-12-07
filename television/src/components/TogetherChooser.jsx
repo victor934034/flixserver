@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
+import { dp } from '../lib/screen';
 
 // Mesmo alfabeto dos códigos de sala (sem 0/O e 1/I)
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'.split('');
@@ -69,17 +70,17 @@ export default function TogetherChooser({ visible, title, onCreate, onJoin, onCl
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.88)', alignItems: 'center', justifyContent: 'center' },
-  card: { width: '52%', backgroundColor: '#141414', borderRadius: 16, borderWidth: 1, borderColor: '#2a2a2a', padding: 24 },
-  title: { color: '#fff', fontSize: 22, fontWeight: '900' },
-  sub: { color: '#aaa', fontSize: 13, marginTop: 5, marginBottom: 16 },
-  column: { gap: 10 },
-  code: { color: '#fff', fontSize: 30, fontWeight: '900', letterSpacing: 10, textAlign: 'center', marginBottom: 14 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  card: { width: '52%', backgroundColor: '#141414', borderRadius: dp(16), borderWidth: 1, borderColor: '#2a2a2a', padding: dp(24) },
+  title: { color: '#fff', fontSize: dp(22), fontWeight: '900' },
+  sub: { color: '#aaa', fontSize: dp(13), marginTop: dp(5), marginBottom: dp(16) },
+  column: { gap: dp(10) },
+  code: { color: '#fff', fontSize: dp(30), fontWeight: '900', letterSpacing: dp(10), textAlign: 'center', marginBottom: dp(14) },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: dp(6) },
   key: { width: '11%', paddingHorizontal: 0 },
-  row: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  row: { flexDirection: 'row', gap: dp(8), marginTop: dp(12) },
   flex: { flex: 1 },
-  btn: { borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#242424', alignItems: 'center' },
+  btn: { borderRadius: dp(8), paddingHorizontal: dp(16), paddingVertical: dp(10), backgroundColor: '#242424', alignItems: 'center' },
   btnFocus: { backgroundColor: '#fff' },
-  btnTxt: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  error: { color: '#f87171', fontSize: 13, marginTop: 12, textAlign: 'center' },
+  btnTxt: { color: '#fff', fontSize: dp(14), fontWeight: '800' },
+  error: { color: '#f87171', fontSize: dp(13), marginTop: dp(12), textAlign: 'center' },
 });

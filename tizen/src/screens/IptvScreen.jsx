@@ -2,17 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { iptvAPI } from '../api/index.js';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
+import { iptvFav, isFavorite } from '../lib/iptvFav.js';
 
 const ACCENT = '#E50914';
 const COLS = 4;
 const FAV = '__fav';
+const RECENT = '__recent';
 
 let _catCache = null;
 let _statusCache = null;
 const _chCache = {};
-
-function loadFavs() { try { return JSON.parse(localStorage.getItem('iptv_favs') || '[]'); } catch (e) { return []; } }
-function saveFavs(l) { try { localStorage.setItem('iptv_favs', JSON.stringify(l)); } catch (e) {} }
+let _last = null; // categoria de onde o canal foi aberto, para o foco voltar a ela
 
 const COLORS = ['#1F4D32', '#7A2E14', '#2A4A7A', '#4A2A5A', '#2F6F85', '#4F7A1F', '#3F3F46', '#7A5A1F'];
 const colorOf = (s) => COLORS[[...String(s || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
@@ -37,7 +37,9 @@ export default function IptvScreen() {
   const [catIdx, setCatIdx] = useState(0);     // índice na lista [Favoritos, ...categorias]
   const [chans, setChans] = useState([]);
   const [chLoading, setChLoading] = useState(false);
-  const [favs, setFavs] = useState(loadFavs());
+  const [favs, setFavs] = useState([]);
+  const [recents, setRecents] = useState([]);
+  const restore = useRef(_last);
   const [area, setArea] = useState('side');    // side | grid
   const [gIdx, setGIdx] = useState(0);
   const [btn, setBtn] = useState(0);
@@ -49,9 +51,9 @@ export default function IptvScreen() {
   const gridRef = useRef(null);
   const st = useRef({});
 
-  const list = [{ category_id: FAV, category_name: 'Favoritos' }].concat(cats);
+  const list = [{ category_id: FAV, category_name: 'Favoritos' }, { category_id: RECENT, category_name: 'Vistos agora' }].concat(cats);
   const cur = list[catIdx] || list[0];
-  const shown = cur.category_id === FAV ? favs : chans;
+  const shown = cur.category_id === FAV ? favs : cur.category_id === RECENT ? recents : chans;
   const canTry = status === 'none' && !!(trial && trial.available); // botão extra, primeiro da fila
   st.current = { status, list, catIdx, shown, area, gIdx, btn, favs, cur, opening, canTry };
 
@@ -67,11 +69,19 @@ export default function IptvScreen() {
         if (data.status === 'active') {
           if (!_catCache) { const r = await iptvAPI.categories(); _catCache = Array.isArray(r.data) ? r.data : []; }
           setCats(_catCache);
-          setCatIdx(_catCache.length ? 1 : 0);
+          // volta para onde estava; senão, quem tem favoritos já abre neles
+          const saved = await iptvFav.load();
+          const back = restore.current ? [FAV, RECENT].concat(_catCache.map(c => c.category_id)).indexOf(restore.current) : -1;
+          setCatIdx(back >= 0 ? back : saved.length || !_catCache.length ? 0 : 2);
         }
       } catch (e) { if (!_catCache) setStatus('none'); }
     })();
   }, [loadKey]);
+
+  useEffect(() => {
+    iptvFav.load().then(setFavs).then(() => iptvFav.sync()).then(setFavs).catch(() => {});
+    iptvFav.recent().then(setRecents).catch(() => {});
+  }, []);
 
   // Quando o teste vence, a tela volta sozinha para os planos
   const trialEnd = trial && trial.expires_at;
@@ -94,7 +104,7 @@ export default function IptvScreen() {
   }
 
   useEffect(() => {
-    if (status !== 'active' || cur.category_id === FAV) return undefined;
+    if (status !== 'active' || cur.category_id === FAV || cur.category_id === RECENT) return undefined;
     if (_chCache[cur.category_id]) { setChans(_chCache[cur.category_id]); return undefined; }
     let alive = true;
     setChLoading(true);
@@ -107,6 +117,14 @@ export default function IptvScreen() {
   }, [catIdx, status, cats]);
 
   useEffect(() => { setGIdx(0); }, [catIdx]);
+  // na volta do player o foco cai no último canal assistido
+  useEffect(() => {
+    if (!restore.current || cur.category_id !== restore.current || !shown.length || !recents.length) return;
+    restore.current = null;
+    const i = shown.findIndex(c => String(c.stream_id) === String(recents[0].stream_id));
+    setGIdx(Math.max(0, i));
+    setArea('grid');
+  }, [catIdx, shown.length, recents]);
   useEffect(() => {
     const el = gridRef.current && gridRef.current.children[gIdx];
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
@@ -117,13 +135,19 @@ export default function IptvScreen() {
     setOpening(ch.stream_id);
     try {
       const { data } = await iptvAPI.streamUrl(ch.stream_id);
-      navigate('/iptv-player', { state: { url: data.url, name: ch.name, logo: ch.stream_icon || '' } });
+      const items = st.current.shown;
+      const at = Math.max(0, items.findIndex(c => c.stream_id === ch.stream_id));
+      const base = Math.max(0, at - 150);
+      _last = st.current.cur.category_id;
+      navigate('/iptv-player', { state: { url: data.url, id: ch.stream_id, name: ch.name, logo: ch.stream_icon || '', queue: items.slice(base, base + 300), index: at - base, base } });
     } catch (e) { setOpening(null); }
   }
-  function toggleFav(ch) {
-    const f = st.current.favs;
-    const next = f.some(x => x.stream_id === ch.stream_id) ? f.filter(x => x.stream_id !== ch.stream_id) : f.concat([{ stream_id: ch.stream_id, name: ch.name, stream_icon: ch.stream_icon }]);
-    setFavs(next); saveFavs(next);
+  async function toggleFav(ch) {
+    const at = st.current.gIdx;
+    const { list: next, synced } = await iptvFav.toggle(ch);
+    setFavs(next);
+    synced.then(setFavs).catch(() => {});
+    if (st.current.cur.category_id === FAV) { setGIdx(Math.max(0, Math.min(at, next.length - 1))); if (!next.length) setArea('side'); }
   }
 
   useKeyDown(function (e) {
@@ -159,6 +183,9 @@ export default function IptvScreen() {
     if (k === KEY.DOWN) { e.preventDefault(); setGIdx(i => (i + COLS < s.shown.length ? i + COLS : i)); }
     if (k === KEY.ENTER) { e.preventDefault(); const ch = s.shown[s.gIdx]; if (ch) openChannel(ch); }
     if (k === KEY.YELLOW || k === 70) { e.preventDefault(); const ch = s.shown[s.gIdx]; if (ch) toggleFav(ch); }
+    // Canal +/- pula três linhas de uma vez
+    if (k === KEY.CH_UP || k === 33) { e.preventDefault(); setGIdx(i => Math.max(0, i - COLS * 3)); }
+    if (k === KEY.CH_DOWN || k === 34) { e.preventDefault(); setGIdx(i => Math.max(0, Math.min(s.shown.length - 1, i + COLS * 3))); }
   });
 
   if (status === 'loading') return <Center><div style={{ width: 56, height: 56, border: '4px solid rgba(255,255,255,0.08)', borderTopColor: ACCENT, borderRadius: '50%', animation: 'spin 0.85s linear infinite' }} /></Center>;
@@ -200,14 +227,14 @@ export default function IptvScreen() {
         {list.map(function (c, i) {
           const on = i === catIdx;
           const foc = on && area === 'side';
-          const n = c.category_id === FAV ? favs.length : (_chCache[c.category_id] ? _chCache[c.category_id].length : '');
+          const n = c.category_id === FAV ? favs.length : c.category_id === RECENT ? recents.length : (_chCache[c.category_id] ? _chCache[c.category_id].length : '');
           return (
             <div key={c.category_id} style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', marginBottom: 6, borderRadius: 12, fontSize: 26,
               fontWeight: on ? 800 : 600, color: on ? '#fff' : '#A3A3A3', background: on ? 'rgba(229,9,20,0.12)' : 'transparent',
               border: '3px solid ' + (foc ? '#fff' : 'transparent'), transform: foc ? 'scale(1.03)' : 'none', transition: 'transform 0.2s',
             }}>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.category_id === FAV ? '★ ' : ''}{c.category_name}</span>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.category_id === FAV ? '★ ' : c.category_id === RECENT ? '↺ ' : ''}{c.category_name}</span>
               <span style={{ fontSize: 22, color: '#777' }}>{n}</span>
             </div>
           );
@@ -221,10 +248,10 @@ export default function IptvScreen() {
         </div>
         <div ref={gridRef} style={{ flex: 1, overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(' + COLS + ', 1fr)', gap: 18, alignContent: 'start', padding: '8px 8px 20px' }}>
           {chLoading && <div style={{ gridColumn: '1 / -1', color: '#A3A3A3', fontSize: 26 }}>Carregando canais…</div>}
-          {!chLoading && shown.length === 0 && <div style={{ gridColumn: '1 / -1', color: '#888', fontSize: 28, padding: '40px 0' }}>{cur.category_id === FAV ? 'Nenhum favorito ainda. Aperte o botão amarelo em um canal.' : 'Nenhum canal nesta categoria.'}</div>}
+          {!chLoading && shown.length === 0 && <div style={{ gridColumn: '1 / -1', color: '#888', fontSize: 28, padding: '40px 0' }}>{cur.category_id === FAV ? 'Nenhum favorito ainda. Aperte o botão amarelo em um canal.' : cur.category_id === RECENT ? 'Os canais que você assistir aparecem aqui.' : 'Nenhum canal nesta categoria.'}</div>}
           {shown.map(function (ch, i) {
             const foc = area === 'grid' && gIdx === i;
-            const fav = favs.some(f => f.stream_id === ch.stream_id);
+            const fav = isFavorite(favs, ch.stream_id);
             return (
               <div key={ch.stream_id} onClick={() => openChannel(ch)} style={{
                 padding: '20px 22px', borderRadius: 18, background: foc ? '#262626' : '#141414', minHeight: 150, boxSizing: 'border-box',
@@ -243,7 +270,7 @@ export default function IptvScreen() {
           })}
         </div>
         <div style={{ display: 'flex', gap: 30, fontSize: 24, color: '#A3A3A3', paddingTop: 6 }}>
-          <span>◀ categorias</span><span><b style={{ color: '#fff' }}>OK</b> assistir</span><span><b style={{ color: '#fff' }}>Botão amarelo</b> favoritar</span>
+          <span>◀ categorias</span><span><b style={{ color: '#fff' }}>OK</b> assistir</span><span><b style={{ color: '#fff' }}>Botão amarelo</b> favoritar</span><span><b style={{ color: '#fff' }}>Canal +/−</b> pular a página</span>
         </div>
       </div>
     </div>

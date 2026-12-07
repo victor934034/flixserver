@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, Image, Pressable, StyleSheet } from 'react-native';
+import { dp } from '../lib/screen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../lib/api';
 
@@ -56,13 +57,13 @@ export default function ArrivedNotice({ profileId, onOpen }) {
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', alignItems: 'center', justifyContent: 'center' },
-  card: { width: '50%', flexDirection: 'row', gap: 20, backgroundColor: '#141414', borderRadius: 16, borderWidth: 1, borderColor: '#2a2a2a', padding: 24 },
-  poster: { width: 100, height: 150, borderRadius: 8, backgroundColor: '#1a1a1a' },
-  title: { color: '#fff', fontSize: 22, fontWeight: '900' },
-  name: { color: '#ddd', fontSize: 16, marginTop: 10 },
-  actions: { flexDirection: 'row', gap: 12, marginTop: 22 },
-  btn: { borderRadius: 10, paddingHorizontal: 24, paddingVertical: 11, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 3, borderColor: 'transparent' },
+  card: { width: '50%', flexDirection: 'row', gap: dp(20), backgroundColor: '#141414', borderRadius: dp(16), borderWidth: 1, borderColor: '#2a2a2a', padding: dp(24) },
+  poster: { width: dp(100), height: dp(150), borderRadius: dp(8), backgroundColor: '#1a1a1a' },
+  title: { color: '#fff', fontSize: dp(22), fontWeight: '900' },
+  name: { color: '#ddd', fontSize: dp(16), marginTop: dp(10) },
+  actions: { flexDirection: 'row', gap: dp(12), marginTop: dp(22) },
+  btn: { borderRadius: dp(10), paddingHorizontal: dp(24), paddingVertical: dp(11), backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 3, borderColor: 'transparent' },
   primary: { backgroundColor: '#E50914' },
   focus: { borderColor: '#fff' },
-  btnTxt: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  btnTxt: { color: '#fff', fontSize: dp(14), fontWeight: '800' },
 });

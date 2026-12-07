@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Modal, View, Text, Image, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { dp } from '../lib/screen';
 import api from '../lib/api';
 
 const GENRES = ['', 'Ação', 'Aventura', 'Animação', 'Comédia', 'Crime', 'Documentário', 'Drama', 'Fantasia', 'Ficção Científica', 'Mistério', 'Romance', 'Terror', 'Thriller'];
@@ -85,19 +86,19 @@ export default function Surprise({ visible, onClose, onPick }) {
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center' },
-  card: { width: '72%', backgroundColor: '#141414', borderRadius: 16, borderWidth: 1, borderColor: '#2a2a2a', padding: 24 },
-  title: { color: '#fff', fontSize: 22, fontWeight: '900', marginBottom: 14 },
-  chips: { gap: 8, paddingVertical: 4 },
-  result: { flexDirection: 'row', gap: 16, marginTop: 16 },
-  poster: { width: 110, height: 165, borderRadius: 8, backgroundColor: '#1a1a1a' },
-  movieTitle: { color: '#fff', fontSize: 20, fontWeight: '800' },
-  meta: { color: '#aaa', fontSize: 12, marginTop: 5 },
-  synopsis: { color: '#ddd', fontSize: 13, lineHeight: 19, marginTop: 8 },
-  error: { color: '#f87171', fontSize: 14, marginTop: 14 },
-  actions: { flexDirection: 'row', gap: 12, marginTop: 18 },
-  btn: { borderRadius: 10, paddingHorizontal: 18, paddingVertical: 10, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 3, borderColor: 'transparent' },
+  card: { width: '72%', backgroundColor: '#141414', borderRadius: dp(16), borderWidth: 1, borderColor: '#2a2a2a', padding: dp(24) },
+  title: { color: '#fff', fontSize: dp(22), fontWeight: '900', marginBottom: dp(14) },
+  chips: { gap: dp(8), paddingVertical: dp(4) },
+  result: { flexDirection: 'row', gap: dp(16), marginTop: dp(16) },
+  poster: { width: dp(110), height: dp(165), borderRadius: dp(8), backgroundColor: '#1a1a1a' },
+  movieTitle: { color: '#fff', fontSize: dp(20), fontWeight: '800' },
+  meta: { color: '#aaa', fontSize: dp(12), marginTop: dp(5) },
+  synopsis: { color: '#ddd', fontSize: dp(13), lineHeight: dp(19), marginTop: dp(8) },
+  error: { color: '#f87171', fontSize: dp(14), marginTop: dp(14) },
+  actions: { flexDirection: 'row', gap: dp(12), marginTop: dp(18) },
+  btn: { borderRadius: dp(10), paddingHorizontal: dp(18), paddingVertical: dp(10), backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 3, borderColor: 'transparent' },
   btnPrimary: { backgroundColor: '#E50914' },
   btnSelected: { backgroundColor: '#fff' },
   btnFocus: { borderColor: '#E50914', transform: [{ scale: 1.06 }] },
-  btnTxt: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  btnTxt: { color: '#fff', fontSize: dp(14), fontWeight: '800' },
 });

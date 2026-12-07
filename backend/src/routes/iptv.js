@@ -6,6 +6,7 @@ const { castUrlFor } = require('./iptvCast');
 const trial = require('../services/iptvTrial');
 const { getCredential: getUserCred } = require('../services/iptvAccess');
 const external = require('../services/iptvExternal');
+const favorites = require('../services/iptvFavorites');
 
 // IPTV_SERVER_URL aceita vários servidores separados por vírgula
 // (ex: http://onexx.live,http://onexx.sbs,http://onexx.pro). O primeiro é o
@@ -179,5 +180,14 @@ router.post('/subscribe', authMiddleware, async (req, res) => {
   const base = process.env.FRONTEND_URL || 'https://flixhome.com.br';
   res.json({ init_point: `${base}/pagamento?kind=iptv&plan_id=${encodeURIComponent(plan_id)}` });
 });
+
+// Canais favoritos da conta (por perfil)
+const favRoute = (run) => async (req, res) => {
+  try { const r = await run(req); res.status(r.status).json(r.body); }
+  catch (err) { console.error('[iptv-favoritos]', safeMessage(err)); res.status(500).json({ error: 'Não foi possível atualizar os favoritos agora.' }); }
+};
+router.get('/favorites', authMiddleware, favRoute(req => favorites.list(req.user.id, req.query.profile_id)));
+router.post('/favorites', authMiddleware, favRoute(req => favorites.add(req.user.id, req.body?.profile_id, req.body?.channels)));
+router.delete('/favorites/:streamId', authMiddleware, favRoute(req => favorites.remove(req.user.id, req.query.profile_id, req.params.streamId)));
 
 module.exports = router;
