@@ -7,7 +7,7 @@ import { useProfile } from '../contexts/ProfileContext';
 
 // Novidades mostradas na primeira abertura de cada versão.
 // A CADA versão com mudança para o usuário, troque VERSION e ITEMS.
-export const VERSION = '1.10.0';
+export const VERSION = '2.0.0';
 const ITEMS = [
   'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
   'Na TV, o botão selecionado agora fica com um contorno branco, fácil de ver de longe.',

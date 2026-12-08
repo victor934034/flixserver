@@ -5,7 +5,7 @@ export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com
 
 export const CHANGELOG = [
   {
-    version: '1.10.0',
+    version: '2.0.0',
     items: [
       'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
       'No navegador do celular, o menu, a página do título e a Minha Lista agora cabem direito na tela.',

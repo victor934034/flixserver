@@ -5,7 +5,7 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
-    version: '1.10.0',
+    version: '2.0.0',
     items: [
       'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
       'Busca, Minha Lista, Histórico, Cronologias, IPTV, planos e Assistir juntos foram redesenhados.',
