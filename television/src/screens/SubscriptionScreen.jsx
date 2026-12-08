@@ -11,7 +11,7 @@ import api from '../lib/api';
 const { width: W, height: H } = Dimensions.get('window');
 const S    = Math.min(W / 1920, H / 1080);
 const r    = v => Math.max(1, Math.round(v * S));
-const ACCENT = '#E50914';
+const ACCENT = '#C81D2C';
 
 const TABS = [
   { key: 'streaming', label: 'Filmes & Séries', icon: 'film-outline' },
@@ -47,7 +47,7 @@ function PeriodChip({ months, saving, active, onPress, onFocus }) {
   return (
     <TVPressable onFocus={() => { setFoc(true); onFocus?.(); }} onBlur={() => setFoc(false)} onPress={onPress}
       style={[s.period, active && s.periodOn, foc && s.periodFoc]}>
-      <Text style={[s.periodNum, active && { color: '#111' }]}>{months}</Text>
+      <Text style={[s.periodNum, active && { color: '#141317' }]}>{months}</Text>
       <Text style={[s.periodUnit, active && { color: '#444' }]}>{months === 1 ? 'mês' : 'meses'}</Text>
       {saving >= 5 ? <Text style={[s.periodSave, active && { color: '#15803D' }]}>-{saving}%</Text> : null}
     </TVPressable>
@@ -62,11 +62,11 @@ function TabBtn({ label, icon, active, isIPTV, onFocus, onBlur, onPress, hasTVPr
       onFocus={() => { setFoc(true); onFocus?.(); }}
       onBlur={() => { setFoc(false); onBlur?.(); }}
       onPress={onPress}
-      style={[s.tab, (foc || active) && (isIPTV ? s.tabActiveIPTV : s.tabActive)]}
+      style={[s.tab, active && s.tabActive, foc && s.tabFoc]}
     >
       <View style={s.tabRow}>
-        <Ionicons name={icon} size={r(16)} color={foc || active ? '#fff' : '#666'} />
-        <Text style={[s.tabTxt, (foc || active) && s.tabTxtActive]}>{label}</Text>
+        <Ionicons name={icon} size={r(16)} color={active ? '#111' : '#fff'} />
+        <Text style={[s.tabTxt, active && s.tabTxtActive]}>{label}</Text>
       </View>
     </TVPressable>
   );
@@ -211,9 +211,9 @@ export default function SubscriptionScreen({ navigation, route }) {
   if (qrUrl) {
     const fmtP = v => `R$ ${Number(v).toFixed(2).replace('.', ',')}`;
     return (
-      <View style={[s.root, { padding: r(60), backgroundColor: '#0A0A0A' }]}>
+      <View style={[s.root, { padding: r(60), backgroundColor: '#0F0E11' }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ color: ACCENT, fontSize: r(22), fontWeight: '900', letterSpacing: r(20) }}>FLIXHOME</Text>
+          <Text style={{ color: ACCENT, fontSize: r(22), fontWeight: '900', letterSpacing: r(20) }}><Text style={{ color: '#fff' }}>FLIX</Text><Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
           <Text style={{ color: '#4ADE80', fontSize: r(24), fontWeight: '700' }}>Pagamento seguro</Text>
         </View>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: r(70) }}>
@@ -223,7 +223,7 @@ export default function SubscriptionScreen({ navigation, route }) {
           <View style={{ flex: 1 }}>
             <Text style={{ color: '#fff', fontSize: r(60), fontWeight: '900' }}>Escaneie com o celular para pagar</Text>
             <Text style={{ color: '#A3A3A3', fontSize: r(28), marginVertical: r(22) }}>PIX, cartão ou boleto — a página abre direto no seu celular.</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: r(40), padding: r(26), borderRadius: r(18), backgroundColor: '#141414', borderWidth: 1, borderColor: '#1F1F1F' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: r(40), padding: r(26), borderRadius: r(18), backgroundColor: '#18161B', borderWidth: 1, borderColor: '#222027' }}>
               <View><Text style={{ color: '#A3A3A3', fontSize: r(22) }}>Plano</Text><Text style={{ color: '#fff', fontSize: r(34), fontWeight: '800' }}>{payPlan?.name}</Text></View>
               <View><Text style={{ color: '#A3A3A3', fontSize: r(22) }}>Total</Text><Text style={{ color: '#fff', fontSize: r(34), fontWeight: '800' }}>{payPlan ? fmtP(payPlan.promo_price != null ? payPlan.promo_price : payPlan.price) : ''}</Text></View>
               <Text style={{ color: '#4ADE80', fontSize: r(26), fontWeight: '800' }}>● Aguardando pagamento…</Text>
@@ -231,7 +231,7 @@ export default function SubscriptionScreen({ navigation, route }) {
             <Text style={{ color: '#A3A3A3', fontSize: r(24), marginTop: r(22) }}>A TV atualiza sozinha assim que o pagamento for confirmado.</Text>
           </View>
         </View>
-        <TVPressable hasTVPreferredFocus onPress={() => { setQrUrl(''); setStatusMsg(''); }} style={({ focused }) => [{ alignSelf: 'flex-start', paddingHorizontal: r(34), paddingVertical: r(18), borderRadius: r(12), backgroundColor: '#1F1F1F', borderWidth: 3, borderColor: focused ? '#fff' : '#2A2A2A' }]}>
+        <TVPressable hasTVPreferredFocus onPress={() => { setQrUrl(''); setStatusMsg(''); }} style={({ focused }) => [{ alignSelf: 'flex-start', paddingHorizontal: r(34), paddingVertical: r(18), borderRadius: r(12), backgroundColor: '#222027', borderWidth: 3, borderColor: focused ? '#fff' : '#2D2A33' }]}>
           <Text style={{ color: '#fff', fontSize: r(26), fontWeight: '800' }}>Voltar aos planos</Text>
         </TVPressable>
       </View>
@@ -247,7 +247,7 @@ export default function SubscriptionScreen({ navigation, route }) {
 
       {/* Header */}
       <View style={s.header}>
-        <Text style={s.logo}>FLIXHOME</Text>
+        <Text style={s.logo}><Text style={{ color: '#fff' }}>FLIX</Text><Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
         <Text style={s.title}>Escolha seu plano</Text>
         <Text style={s.sub}>
           {tab === 0
@@ -298,7 +298,7 @@ export default function SubscriptionScreen({ navigation, route }) {
       )}
 
       {!loading && tab === 1 && iptvPlans.length > 0 && (
-        <Text style={s.bundle}>🎁 Inclui a assinatura do app (filmes e séries) pelo mesmo período</Text>
+        <Text style={s.bundle}>Inclui a assinatura do app (filmes e séries) pelo mesmo período</Text>
       )}
 
       {!loading && periods.length > 1 && (
@@ -374,7 +374,7 @@ const s = StyleSheet.create({
   sub:          { fontSize: r(15), color: '#555', textAlign: 'center', maxWidth: r(700) },
 
   periodBar:    { flexDirection: 'row', justifyContent: 'center', gap: r(14), marginBottom: r(30) },
-  period:       { minWidth: r(130), alignItems: 'center', paddingVertical: r(10), paddingHorizontal: r(20), borderRadius: r(14), backgroundColor: '#141414', borderWidth: 3, borderColor: '#1F1F1F' },
+  period:       { minWidth: r(130), alignItems: 'center', paddingVertical: r(10), paddingHorizontal: r(20), borderRadius: r(14), backgroundColor: '#18161B', borderWidth: 3, borderColor: '#222027' },
   periodOn:     { backgroundColor: '#E5E5E5', borderColor: '#E5E5E5' },
   periodFoc:    { borderColor: '#fff', transform: [{ scale: 1.08 }] },
   periodNum:    { color: '#fff', fontSize: r(34), fontWeight: '900' },
@@ -382,15 +382,15 @@ const s = StyleSheet.create({
   periodSave:   { color: '#4ADE80', fontSize: r(14), fontWeight: '900', marginTop: r(2) },
   bundle:       { alignSelf: 'center', color: '#86EFAC', fontSize: r(16), fontWeight: '700', marginTop: -r(14), marginBottom: r(18) },
   tabBar:       { flexDirection: 'row', justifyContent: 'center', gap: r(8), marginBottom: r(32) },
-  tab:          { flexDirection: 'row', paddingHorizontal: r(40), paddingVertical: r(12), borderRadius: r(10), backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.07)' },
+  tab:          { flexDirection: 'row', paddingHorizontal: r(40), paddingVertical: r(12), borderRadius: 999, backgroundColor: 'transparent', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.07)' },
   tabActive:    { backgroundColor: '#fff', borderColor: '#fff' },
-  tabActiveIPTV:{ backgroundColor: ACCENT, borderColor: ACCENT },
+  tabFoc:       { borderColor: '#C81D2C', transform: [{ scale: 1.05 }] },
   tabRow:       { flexDirection: 'row', alignItems: 'center', gap: r(8) },
-  tabTxt:       { fontSize: r(15), fontWeight: '700', color: '#666' },
-  tabTxtActive: { color: '#fff' },
+  tabTxt:       { fontSize: r(15), fontWeight: '700', color: '#fff' },
+  tabTxtActive: { color: '#111' },
 
   planRow:      { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: r(40), gap: r(20), flexWrap: 'wrap', paddingBottom: r(16) },
-  card:         { width: r(400), minHeight: r(330), padding: r(30), paddingTop: r(34), borderRadius: r(20), backgroundColor: '#141414', borderWidth: 3, borderColor: '#1F1F1F' },
+  card:         { width: r(400), minHeight: r(330), padding: r(30), paddingTop: r(34), borderRadius: r(20), backgroundColor: '#18161B', borderWidth: 3, borderColor: '#222027' },
   pill:         { position: 'absolute', top: -r(16), left: r(28), backgroundColor: ACCENT, borderRadius: 999, paddingHorizontal: r(16), paddingVertical: r(6) },
   pillTxt:      { color: '#fff', fontSize: r(15), fontWeight: '900' },
   per:          { color: '#A3A3A3', fontSize: r(22), paddingBottom: r(6) },
@@ -411,7 +411,7 @@ const s = StyleSheet.create({
   feat:         { flexDirection: 'row', alignItems: 'center', gap: r(8), marginBottom: r(8) },
   featTxt:      { fontSize: r(13), color: '#444' },
   featTxtFoc:   { color: '#aaa' },
-  btn:          { marginTop: r(20), paddingVertical: r(14), borderRadius: r(10), alignItems: 'center' },
+  btn:          { marginTop: r(20), paddingVertical: r(14), borderRadius: 999, alignItems: 'center' },
   btnDef:       { backgroundColor: '#1e1e1e' },
   btnFoc:       { backgroundColor: '#fff' },
   btnIPTV:      { backgroundColor: ACCENT },
@@ -419,11 +419,11 @@ const s = StyleSheet.create({
   btnTxt:       { fontSize: r(15), fontWeight: '700', color: '#fff' },
   btnTxtDef:    { color: '#888' },
 
-  trialBox:     { alignSelf: 'center', width: r(760), flexDirection: 'row', alignItems: 'center', gap: r(20), padding: r(18), marginBottom: r(24), borderRadius: r(14), backgroundColor: 'rgba(229,9,20,0.10)', borderWidth: 3, borderColor: 'rgba(229,9,20,0.5)' },
-  trialBoxFoc:  { borderColor: '#fff', backgroundColor: 'rgba(229,9,20,0.22)', transform: [{ scale: 1.06 }] },
+  trialBox:     { alignSelf: 'center', width: r(760), flexDirection: 'row', alignItems: 'center', gap: r(20), padding: r(18), marginBottom: r(24), borderRadius: r(14), backgroundColor: 'rgba(200,29,44,0.10)', borderWidth: 3, borderColor: 'rgba(200,29,44,0.5)' },
+  trialBoxFoc:  { borderColor: '#fff', backgroundColor: 'rgba(200,29,44,0.22)', transform: [{ scale: 1.06 }] },
   trialTitle:   { color: '#fff', fontSize: r(22), fontWeight: '800' },
   trialSub:     { color: '#A3A3A3', fontSize: r(14), marginTop: r(2) },
-  trialBtn:     { backgroundColor: ACCENT, paddingHorizontal: r(28), paddingVertical: r(12), borderRadius: r(10) },
+  trialBtn:     { backgroundColor: ACCENT, paddingHorizontal: r(28), paddingVertical: r(12), borderRadius: 999 },
   trialBtnTxt:  { color: '#fff', fontSize: r(16), fontWeight: '800' },
 
   emptyBox:     { alignItems: 'center', paddingVertical: r(48), gap: r(10) },
@@ -431,11 +431,11 @@ const s = StyleSheet.create({
   emptyTitle:   { color: '#fff', fontSize: r(17), fontWeight: '700' },
   emptySub:     { color: '#555', fontSize: r(13) },
 
-  statusBox:    { marginHorizontal: r(40), marginTop: r(8), backgroundColor: '#111', borderRadius: r(12), padding: r(20), borderWidth: 1, borderColor: '#222' },
+  statusBox:    { marginHorizontal: r(40), marginTop: r(8), backgroundColor: '#141317', borderRadius: r(12), padding: r(20), borderWidth: 1, borderColor: '#26232B' },
   statusTxt:    { color: '#fff', fontSize: r(14), textAlign: 'center', lineHeight: r(20) },
 
-  logoutBtn:    { alignSelf: 'center', marginTop: r(16), paddingHorizontal: r(32), paddingVertical: r(12), borderRadius: r(8), borderWidth: 1.5, borderColor: '#222' },
-  logoutBtnFoc: { borderColor: ACCENT },
+  logoutBtn:    { alignSelf: 'center', marginTop: r(16), paddingHorizontal: r(32), paddingVertical: r(12), borderRadius: 999, backgroundColor: '#26232B', borderWidth: r(3), borderColor: 'transparent' },
+  logoutBtnFoc: { borderColor: '#fff' },
   logoutTxt:    { color: '#444', fontSize: r(13), fontWeight: '600' },
-  hint:         { alignSelf: 'center', marginTop: r(12), color: '#2a2a2a', fontSize: r(12) },
+  hint:         { alignSelf: 'center', marginTop: r(12), color: '#2D2A33', fontSize: r(12) },
 });

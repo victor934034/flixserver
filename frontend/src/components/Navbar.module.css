@@ -52,7 +52,7 @@
 .searchInput {
   background: rgba(255,255,255,0.1);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 999px;
   padding: 0.4rem 0.8rem;
   color: var(--text-primary);
   font-size: 0.85rem;
@@ -118,7 +118,7 @@
   background: var(--accent);
   color: #fff;
   padding: 6px 16px;
-  border-radius: 4px;
+  border-radius: 999px;
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -128,7 +128,7 @@
   top: calc(100% + 6px);
   right: 0;
   width: 320px;
-  background: #1a1a1a;
+  background: #1C1A20;
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
@@ -180,7 +180,7 @@
   transition: background 0.15s;
 }
 
-.sugAll:hover { background: rgba(229,9,20,0.1); }
+.sugAll:hover { background: rgba(200,29,44,0.1); }
 
 .chatBadge {
   display: inline-flex; align-items: center; justify-content: center;
@@ -194,7 +194,7 @@ button.profileSwitch { background: none; border: 0; cursor: pointer; font-family
 .caret { font-size: 0.7rem; color: var(--text-secondary); }
 .menu {
   position: absolute; top: calc(100% + 8px); right: 0; width: 240px; padding: 8px; z-index: 200;
-  display: flex; flex-direction: column; background: #1f1f1f; border: 1px solid var(--border);
+  display: flex; flex-direction: column; background: #222027; border: 1px solid var(--border);
   border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.6);
 }
 .menu a, .menu button {
@@ -203,3 +203,17 @@ button.profileSwitch { background: none; border: 0; cursor: pointer; font-family
 }
 .menu a:hover, .menu button:hover { background: rgba(255,255,255,0.08); }
 .menu hr { border: 0; border-top: 1px solid var(--border); margin: 6px 0; }
+
+/* links em pílula (design novo) */
+.links { gap: 0.35rem; }
+.links a { padding: 6px 12px; border-radius: 999px; font-weight: 600; }
+.links a:hover, .links a:focus-visible, .links a[aria-current="page"] { background: #fff; color: #111; }
+
+/* telas estreitas: os links vão para uma segunda linha que rola */
+@media (max-width: 900px) {
+  .nav { flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem 1rem; }
+  .logo { font-size: 1.3rem; }
+  .links { order: 3; flex-basis: 100%; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .searchInput { width: 110px; }
+  .profileSwitchName, .userName { display: none; }
+}

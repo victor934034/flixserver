@@ -28,7 +28,7 @@ export default function CountdownBanner({ collection }) {
 
   if (!collection?.event_date || parts?.done) return null;
 
-  const accent = collection.accent_color || '#E50914';
+  const accent = collection.accent_color || '#C81D2C';
 
   return (
     <View style={[styles.banner, { borderColor: accent + '73', shadowColor: accent }]}>
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 14,
     borderWidth: 1,
-    backgroundColor: '#141414',
+    backgroundColor: '#18161B',
     shadowOpacity: 0.35,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 0 },

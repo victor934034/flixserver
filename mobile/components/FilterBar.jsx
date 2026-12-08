@@ -61,33 +61,47 @@ export default function FilterBar({ kind = 'movies', countPath, countExtra = '',
     <View>
       <View style={s.headerRow}>
         <Text style={s.title}>{title}</Text>
-        <TouchableOpacity style={[s.filterBtn, count > 0 && s.filterBtnOn]} onPress={openSheet} activeOpacity={0.8}>
-          <Ionicons name="options-outline" size={17} color="#fff" />
-          <Text style={s.filterTxt}>Filtros</Text>
-          {count > 0 && <View style={s.badge}><Text style={s.badgeTxt}>{count}</Text></View>}
-        </TouchableOpacity>
       </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+        {['', ...genres].map(x => {
+          const on = x ? sel.includes(x) : sel.length === 0;
+          return (
+            <TouchableOpacity key={x || 'all'} accessibilityState={{ selected: on }} style={[s.genre, on && s.genreOn]} onPress={() => onGenre(x || null)} activeOpacity={0.8}>
+              <Text style={[s.genreTxt, on && s.genreTxtOn]}>{x || 'Todos'}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
+      <TouchableOpacity accessibilityRole="button" style={[s.filterBtn, count > 0 && s.filterBtnOn]} onPress={openSheet} activeOpacity={0.8}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.filterTxt}>Filtros{count > 0 ? ` (${count})` : ''}</Text>
+          <Text style={s.filterHint}>Ano, gênero, nota mínima · {SORTS.find(x => x.key === sortKey)?.label || 'Mais recentes'}</Text>
+        </View>
+        <Ionicons name="options-outline" size={18} color="#C9C5CE" />
+      </TouchableOpacity>
 
       {count > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
           {sel.map(x => (
             <TouchableOpacity key={x} style={s.chip} onPress={() => onGenre(sel.filter(y => y !== x).join(',') || null)} activeOpacity={0.8}>
-              <Text style={s.chipTxt}>{x}</Text><Ionicons name="close" size={14} color="#111" />
+              <Text style={s.chipTxt}>{x}</Text><Ionicons name="close" size={14} color="#141317" />
             </TouchableOpacity>
           ))}
           {!!dateKey && (
             <TouchableOpacity style={s.chip} onPress={() => onDate('')} activeOpacity={0.8}>
-              <Text style={s.chipTxt}>{dateLabel(dateKey)}</Text><Ionicons name="close" size={14} color="#111" />
+              <Text style={s.chipTxt}>{dateLabel(dateKey)}</Text><Ionicons name="close" size={14} color="#141317" />
             </TouchableOpacity>
           )}
           {minRating > 0 && (
             <TouchableOpacity style={s.chip} onPress={() => onMinRating?.(0)} activeOpacity={0.8}>
-              <Text style={s.chipTxt}>★ {minRating},0+</Text><Ionicons name="close" size={14} color="#111" />
+              <Text style={s.chipTxt}>★ {minRating},0+</Text><Ionicons name="close" size={14} color="#141317" />
             </TouchableOpacity>
           )}
           {sortKey !== 'recent' && (
             <TouchableOpacity style={s.chip} onPress={() => onSort?.('recent')} activeOpacity={0.8}>
-              <Text style={s.chipTxt}>{SORTS.find(x => x.key === sortKey)?.label}</Text><Ionicons name="close" size={14} color="#111" />
+              <Text style={s.chipTxt}>{SORTS.find(x => x.key === sortKey)?.label}</Text><Ionicons name="close" size={14} color="#141317" />
             </TouchableOpacity>
           )}
         </ScrollView>
@@ -151,7 +165,7 @@ export default function FilterBar({ kind = 'movies', countPath, countExtra = '',
 function Opt({ label, on, onPress }) {
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8} style={[s.opt, on && s.optOn]}>
-      <Text style={[s.optTxt, on && { color: '#111' }]}>{label}</Text>
+      <Text style={[s.optTxt, on && { color: '#141317' }]}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -171,38 +185,43 @@ function Stepper({ label, value, onMinus, onPlus, onCommit }) {
 const s = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12, gap: 10 },
   title: { fontSize: 26, fontWeight: '900', color: '#fff' },
-  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 16, borderRadius: 999, backgroundColor: '#1F1F1F', borderWidth: 1, borderColor: '#333' },
-  filterBtnOn: { borderColor: '#E50914' },
+  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 10, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1C1A20', borderWidth: 1, borderColor: '#1C1A20' },
+  filterBtnOn: { borderColor: '#C81D2C' },
   filterTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  badge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeTxt: { color: '#fff', fontSize: 11, fontWeight: '800' },
   chips: { paddingHorizontal: 16, paddingBottom: 12, gap: 8, alignItems: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#E5E5E5' },
-  chipTxt: { color: '#111', fontSize: 13, fontWeight: '700' },
+  chipTxt: { color: '#141317', fontSize: 13, fontWeight: '700' },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#141414', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10 },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#333', alignSelf: 'center', marginBottom: 14 },
+  sheet: { backgroundColor: '#18161B', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10 },
+  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: '#39353F', alignSelf: 'center', marginBottom: 14 },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 14 },
   sheetTitle: { color: '#fff', fontSize: 24, fontWeight: '900' },
   clear: { color: '#fff', fontWeight: '700', fontSize: 14, textDecorationLine: 'underline' },
   label: { color: '#A3A3A3', fontSize: 15, fontWeight: '700', marginBottom: 10 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  opt: { minHeight: 42, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: 'transparent', borderWidth: 1, borderColor: '#333', justifyContent: 'center' },
+  opt: { minHeight: 42, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: 'transparent', borderWidth: 1, borderColor: '#39353F', justifyContent: 'center' },
   optOn: { backgroundColor: '#E5E5E5', borderColor: '#E5E5E5' },
   optTxt: { color: '#E5E5E5', fontSize: 14, fontWeight: '700' },
   rangeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginBottom: 14 },
   stepper: { flex: 1, gap: 4 },
   stepLabel: { color: '#888', fontSize: 12, fontWeight: '700' },
-  stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#0F0F0F', borderRadius: 12, padding: 6, borderWidth: 1, borderColor: '#2A2A2A' },
-  stepBtn: { width: 36, height: 36, borderRadius: 9, backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
+  stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#121115', borderRadius: 12, padding: 6, borderWidth: 1, borderColor: '#2D2A33' },
+  stepBtn: { width: 36, height: 36, borderRadius: 9, backgroundColor: '#2D2A33', alignItems: 'center', justifyContent: 'center' },
   stepVal: { color: '#fff', fontWeight: '800', fontSize: 18 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   rate: { color: '#FBBF24', fontWeight: '800', fontSize: 15 },
   sortGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  sortBtn: { flexBasis: '48%', flexGrow: 1, height: 52, borderRadius: 12, backgroundColor: '#0F0F0F', borderWidth: 1.5, borderColor: '#262626', alignItems: 'center', justifyContent: 'center' },
-  sortOn: { borderColor: '#E50914', backgroundColor: '#1a0b0c' },
+  sortBtn: { flexBasis: '48%', flexGrow: 1, height: 52, borderRadius: 12, backgroundColor: '#121115', borderWidth: 1.5, borderColor: '#2D2A33', alignItems: 'center', justifyContent: 'center' },
+  sortOn: { borderColor: '#C81D2C', backgroundColor: '#1a0b0c' },
   sortTxt: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  footer: { padding: 16, paddingBottom: 24, borderTopWidth: 1, borderTopColor: '#1F1F1F', marginTop: 6 },
-  apply: { height: 56, borderRadius: 14, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
+  footer: { padding: 16, paddingBottom: 24, borderTopWidth: 1, borderTopColor: '#222027', marginTop: 6 },
+  apply: { height: 56, borderRadius: 14, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center' },
   applyTxt: { color: '#fff', fontSize: 17, fontWeight: '800' },
+  filterHint: { color: '#8B8691', fontSize: 12, marginTop: 2 },
+  genre: { height: 34, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', justifyContent: 'center' },
+  genreOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  genreTxt: { color: '#E5E5E5', fontSize: 13, fontWeight: '600' },
+  genreTxtOn: { color: '#111' },
 });

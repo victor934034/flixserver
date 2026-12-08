@@ -23,7 +23,7 @@
 .error { color: var(--accent); font-size: 0.85rem; }
 
 .btn {
-  background: var(--accent); color: #fff; border: none; padding: 0.9rem; border-radius: 10px;
+  background: var(--accent); color: #fff; border: none; padding: 0.9rem; border-radius: 999px;
   font-size: 1rem; font-weight: 700; cursor: pointer;
 }
 .btn:hover:not(:disabled) { background: var(--accent-hover); }

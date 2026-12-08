@@ -39,7 +39,7 @@ export default function MinhaListaPage() {
         <h1 className={styles.title}>Minha Lista <span style={{ color: '#888', fontWeight: 600, fontSize: '0.6em' }}>({items.length} {items.length === 1 ? 'item' : 'itens'})</span></h1>
         {items.length > 0 && (
           <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar nos favoritos" aria-label="Buscar nos favoritos"
-            style={{ width: '100%', maxWidth: 420, height: 42, padding: '0 14px', margin: '0 0 20px', borderRadius: 10, border: '1px solid #2a2a2a', background: '#141414', color: '#e5e5e5', fontSize: 14, outline: 'none' }} />
+            style={{ width: '100%', maxWidth: 420, height: 42, padding: '0 14px', margin: '0 0 20px', borderRadius: 10, border: '1px solid #2D2A33', background: '#18161B', color: '#e5e5e5', fontSize: 14, outline: 'none' }} />
         )}
         {items.length > 0 && shown.length === 0 && <p className={styles.loading}>Nenhum favorito encontrado para “{q}”.</p>}
 

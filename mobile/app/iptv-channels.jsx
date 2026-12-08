@@ -3,6 +3,7 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   Image, ActivityIndicator, TextInput, Alert, RefreshControl,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../lib/api';
@@ -67,17 +68,17 @@ export default function IptvChannelsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>{category_name}</Text>
         {channels.length > 0 && (
-          <Text style={styles.count}>{channels.length}</Text>
+          <Text style={styles.count}>{channels.length} {channels.length === 1 ? 'canal' : 'canais'}</Text>
         )}
       </View>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#E50914" />
+          <ActivityIndicator size="large" color="#C81D2C" />
           <Text style={styles.loadingText}>Carregando canais…</Text>
         </View>
       ) : error ? (
@@ -91,7 +92,7 @@ export default function IptvChannelsScreen() {
         <>
           <TextInput
             style={styles.search}
-            placeholder={`Buscar em ${category_name || 'canais'}...`}
+            placeholder="Buscar canal"
             placeholderTextColor="#444"
             value={search}
             onChangeText={setSearch}
@@ -103,8 +104,8 @@ export default function IptvChannelsScreen() {
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={() => fetchChannels(true)}
-                tintColor="#E50914"
-                colors={['#E50914']}
+                tintColor="#C81D2C"
+                colors={['#C81D2C']}
               />
             }
             renderItem={({ item }) => (
@@ -114,17 +115,18 @@ export default function IptvChannelsScreen() {
                 onPress={() => openChannel(item)}
                 disabled={loadingPlay === item.stream_id}
               >
-                {item.stream_icon ? (
-                  <Image source={{ uri: item.stream_icon }} style={styles.logo} resizeMode="contain" />
-                ) : (
-                  <View style={[styles.logo, styles.logoFallback]}>
-                    <Text style={styles.logoEmoji}>📺</Text>
-                  </View>
-                )}
-                <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
+                <View style={styles.logo}>
+                  {item.stream_icon
+                    ? <Image source={{ uri: item.stream_icon }} style={styles.logoImg} resizeMode="contain" />
+                    : <Ionicons name="tv-outline" size={22} color="#8B8691" />}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
+                  <Text style={styles.live}>Ao vivo</Text>
+                </View>
                 {loadingPlay === item.stream_id
-                  ? <ActivityIndicator size="small" color="#E50914" />
-                  : <Text style={styles.arrow}>▶</Text>
+                  ? <ActivityIndicator size="small" color="#C81D2C" />
+                  : <View style={styles.dot} />
                 }
               </TouchableOpacity>
             )}
@@ -139,23 +141,22 @@ export default function IptvChannelsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container:   { flex: 1, backgroundColor: '#0a0a0a' },
+  container:   { flex: 1, backgroundColor: '#0F0E11' },
   center:      { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  header:      { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#141414' },
-  back:        { paddingRight: 12, paddingVertical: 4 },
-  backText:    { color: '#E50914', fontSize: 32, lineHeight: 32 },
-  headerTitle: { flex: 1, color: '#fff', fontSize: 17, fontWeight: '700' },
-  count:       { color: '#444', fontSize: 12, marginLeft: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { flex: 1, color: '#fff', fontSize: 20, fontWeight: '800' },
+  count: { color: '#8B8691', fontSize: 12.5 },
   loadingText: { color: '#555', fontSize: 14 },
   errorText:   { color: '#f44336', fontSize: 14, textAlign: 'center', paddingHorizontal: 24 },
-  retryBtn:    { backgroundColor: '#E50914', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
+  retryBtn:    { backgroundColor: '#C81D2C', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 999 },
   retryText:   { color: '#fff', fontWeight: '700', fontSize: 13 },
-  search:      { backgroundColor: '#141414', color: '#fff', padding: 11, margin: 12, borderRadius: 10, borderWidth: 1, borderColor: '#222', fontSize: 14 },
-  row:         { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#111', gap: 12 },
-  logo:        { width: 52, height: 38, borderRadius: 4, backgroundColor: '#141414' },
-  logoFallback:{ alignItems: 'center', justifyContent: 'center' },
-  logoEmoji:   { fontSize: 22 },
-  name:        { flex: 1, color: '#fff', fontSize: 14 },
-  arrow:       { color: '#E50914', fontSize: 16 },
-  empty:       { color: '#333', fontSize: 14, textAlign: 'center', marginTop: 40 },
+  search: { height: 48, backgroundColor: '#1C1A20', color: '#fff', paddingHorizontal: 14, marginHorizontal: 16, marginBottom: 8, borderRadius: 12, borderWidth: 1, borderColor: '#39353F', fontSize: 15 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 7, gap: 12 },
+  logo: { width: 112, height: 64, borderRadius: 10, backgroundColor: '#222027', alignItems: 'center', justifyContent: 'center' },
+  name: { color: '#fff', fontSize: 13.5, fontWeight: '800' },
+  empty:       { color: '#39353F', fontSize: 14, textAlign: 'center', marginTop: 40 },
+  logoImg: { width: 84, height: 46 },
+  live: { color: '#8B8691', fontSize: 12, marginTop: 3 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF7A85' },
 });

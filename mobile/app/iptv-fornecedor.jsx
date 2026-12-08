@@ -51,10 +51,12 @@ export default function IptvFornecedorScreen() {
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity style={s.back} onPress={() => router.back()} hitSlop={10} accessibilityLabel="Voltar">
-          <Ionicons name="arrow-back" size={22} color="#fff" />
-        </TouchableOpacity>
-        <Text style={s.title}>IPTV de outro fornecedor</Text>
+        <View style={s.top}>
+          <TouchableOpacity style={s.back} onPress={() => router.back()} hitSlop={10} accessibilityLabel="Voltar">
+            <Ionicons name="chevron-back" size={22} color="#fff" />
+          </TouchableOpacity>
+          <Text style={s.title}>Outro fornecedor</Text>
+        </View>
         <Text style={s.text}>Digite os dados que o seu fornecedor te passou. O app passa a mostrar os canais, filmes e séries dele no lugar do catálogo do FlixHome, aqui, na TV e no site.</Text>
 
         <Text style={s.label}>Servidor (se o seu precisar)</Text>
@@ -71,10 +73,10 @@ export default function IptvFornecedorScreen() {
 
         {!!error && <Text style={s.error}>{error}</Text>}
         <TouchableOpacity style={[s.primary, !ready && { opacity: 0.45 }]} onPress={save} disabled={busy || !ready}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryTxt}>{token ? 'Conectar' : 'Entrar para conectar'}</Text>}
+          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryTxt}>{token ? 'Salvar' : 'Entrar para conectar'}</Text>}
         </TouchableOpacity>
         {saved && (
-          <TouchableOpacity style={s.secondary} onPress={remove}><Text style={s.primaryTxt}>Remover fornecedor</Text></TouchableOpacity>
+          <TouchableOpacity style={s.secondary} onPress={remove}><Text style={s.linkTxt}>Remover fornecedor</Text></TouchableOpacity>
         )}
         <Text style={s.note}>O FlixHome não vende nem responde pelo conteúdo de outros fornecedores.</Text>
       </ScrollView>
@@ -83,17 +85,19 @@ export default function IptvFornecedorScreen() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0a0a0a' },
-  back: { width: 40, height: 40, justifyContent: 'center' },
-  title: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 6, marginBottom: 8 },
+  screen: { flex: 1, backgroundColor: '#0F0E11' },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
+  title: { color: '#fff', fontSize: 20, fontWeight: '800' },
   text: { color: '#a3a3a3', fontSize: 14, lineHeight: 20, marginBottom: 8 },
-  label: { color: '#ddd', fontSize: 13, fontWeight: '700', marginTop: 14, marginBottom: 6 },
-  input: { backgroundColor: '#141414', borderWidth: 1, borderColor: '#333', borderRadius: 12, color: '#fff', fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  label: { color: '#8B8691', fontSize: 12.5, marginTop: 14, marginBottom: 6 },
+  input: { height: 48, backgroundColor: '#1C1A20', borderWidth: 1, borderColor: '#39353F', borderRadius: 12, color: '#fff', fontSize: 15, paddingHorizontal: 14 },
   passRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   eye: { padding: 10 },
   error: { color: '#f87171', fontSize: 13, marginTop: 14 },
-  primary: { backgroundColor: '#E50914', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
-  secondary: { borderWidth: 1, borderColor: '#333', borderRadius: 12, paddingVertical: 13, alignItems: 'center', marginTop: 10 },
+  primary: { height: 48, backgroundColor: '#C81D2C', borderRadius: 999, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
+  secondary: { height: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   primaryTxt: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  note: { color: '#666', fontSize: 12, textAlign: 'center', marginTop: 18 },
+  note: { color: '#8B8691', fontSize: 13, lineHeight: 19, marginTop: 14 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+  linkTxt: { color: '#FF7A85', fontSize: 15, fontWeight: '800' },
 });

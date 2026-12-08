@@ -39,17 +39,17 @@ export default function IndicarScreen() {
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
         <TouchableOpacity style={s.back} onPress={() => router.back()} hitSlop={10}>
-          <Ionicons name="arrow-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </TouchableOpacity>
-        <Text style={s.title}>🎁 Indique um amigo</Text>
+        <Text style={s.title}>Indique um amigo</Text>
 
-        {!info && <ActivityIndicator color="#E50914" style={{ marginTop: 40 }} />}
+        {!info && <ActivityIndicator color="#C81D2C" style={{ marginTop: 40 }} />}
         {info && !info.enabled && <Text style={s.text}>As indicações ainda não estão disponíveis.</Text>}
         {info?.enabled && (
           <>
             {info.iptv?.enabled && (
               <View style={s.iptv}>
-                <Text style={s.iptvTitle}>📺 IPTV grátis</Text>
+                <Text style={s.iptvTitle}>IPTV grátis</Text>
                 <Text style={s.text}>
                   Convide {info.iptv.needed} amigos que assinem o IPTV e ganhe {info.iptv.months} {info.iptv.months > 1 ? 'meses' : 'mês'} grátis.
                   Vale de novo a cada {info.iptv.needed} amigos! Com o IPTV são mais de 60 mil conteúdos.
@@ -105,25 +105,25 @@ export default function IndicarScreen() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0a0a0a' },
-  back: { width: 40, height: 40, justifyContent: 'center' },
+  screen: { flex: 1, backgroundColor: '#0F0E11' },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
   title: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 6, marginBottom: 10 },
   text: { color: '#a3a3a3', fontSize: 14, lineHeight: 20 },
   code: { color: '#fff', fontSize: 30, fontWeight: '900', letterSpacing: 6, textAlign: 'center', borderWidth: 1, borderStyle: 'dashed', borderColor: '#444', borderRadius: 12, paddingVertical: 16, marginVertical: 16 },
-  primary: { backgroundColor: '#E50914', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
-  secondary: { borderWidth: 1, borderColor: '#333', borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
+  primary: { backgroundColor: '#C81D2C', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+  secondary: { borderWidth: 1, borderColor: '#39353F', borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
   primaryTxt: { color: '#fff', fontSize: 15, fontWeight: '800' },
   counters: { flexDirection: 'row', gap: 8, marginTop: 16 },
-  counter: { flex: 1, backgroundColor: '#141414', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  counter: { flex: 1, backgroundColor: '#18161B', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
   counterNum: { color: '#fff', fontSize: 20, fontWeight: '800' },
   counterTxt: { color: '#8a8a8a', fontSize: 11, marginTop: 3, textAlign: 'center' },
   box: { marginTop: 24, gap: 12 },
-  input: { backgroundColor: '#111', borderWidth: 1, borderColor: '#333', borderRadius: 12, color: '#fff', fontSize: 22, letterSpacing: 6, textAlign: 'center', paddingVertical: 12 },
-  iptv: { backgroundColor: '#141414', borderRadius: 12, padding: 14, gap: 10, marginBottom: 14, borderWidth: 1, borderColor: '#2a2a2a' },
+  input: { backgroundColor: '#141317', borderWidth: 1, borderColor: '#39353F', borderRadius: 12, color: '#fff', fontSize: 22, letterSpacing: 6, textAlign: 'center', paddingVertical: 12 },
+  iptv: { backgroundColor: '#18161B', borderRadius: 12, padding: 14, gap: 10, marginBottom: 14, borderWidth: 1, borderColor: '#2D2A33' },
   iptvTitle: { color: '#fff', fontSize: 16, fontWeight: '800' },
   iptvCount: { color: '#fff', fontSize: 13, fontWeight: '700' },
   dots: { flexDirection: 'row', gap: 8 },
-  dot: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#2a2a2a' },
-  dotOn: { backgroundColor: '#E50914' },
+  dot: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#2D2A33' },
+  dotOn: { backgroundColor: '#C81D2C' },
   msg: { fontSize: 13, textAlign: 'center', marginTop: 14 },
 });

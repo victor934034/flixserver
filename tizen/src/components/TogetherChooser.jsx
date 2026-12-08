@@ -71,15 +71,15 @@ export default function TogetherChooser({ title, onCreate, onJoin, onClose }) {
 
   const item = (i, label, extra) => (
     <div key={label} onClick={() => { setIdx(i); press(i); }} style={Object.assign({
-      padding: '14px 0', borderRadius: 10, textAlign: 'center', fontSize: 22, fontWeight: 800, cursor: 'pointer',
+      padding: '14px 0', borderRadius: 999, textAlign: 'center', fontSize: 22, fontWeight: 800, cursor: 'pointer',
       background: idx === i ? '#fff' : 'rgba(255,255,255,0.08)', color: idx === i ? '#000' : '#fff',
     }, extra)}>{label}</div>
   );
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 9960, background: 'rgba(0,0,0,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 760, padding: 40, borderRadius: 20, background: '#141414', border: '1px solid #2a2a2a', color: '#fff' }}>
-        <div style={{ fontSize: 32, fontWeight: 900 }}>👥 Assistir juntos</div>
+      <div style={{ width: 760, padding: 40, borderRadius: 20, background: '#18161B', border: '1px solid #2D2A33', color: '#fff' }}>
+        <div style={{ fontSize: 32, fontWeight: 900 }}>Assistir juntos</div>
         <div style={{ color: '#aaa', fontSize: 18, margin: '8px 0 24px' }}>{step === 'choose' ? title : 'Digite o código da sala'}</div>
         {step === 'choose' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { getMe, logout } from '../lib/auth';
 import api from '../lib/api';
 import { useProfile, getAvatar } from '../contexts/ProfileContext';
@@ -17,6 +17,7 @@ export default function Navbar() {
   const [suggestions, setSuggestions] = useState([]);
   const [showSug, setShowSug] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const pathname = usePathname();
   const router = useRouter();
   const debounce = useRef(null);
   const wrapRef = useRef(null);
@@ -96,7 +97,7 @@ export default function Navbar() {
     if (activeProfile && isUrl(activeProfile.avatar)) return <img src={activeProfile.avatar} alt="" className={styles.profileAvatarImg} />;
     const av = activeProfile ? getAvatar(activeProfile.avatar) : null;
     return (
-      <span className={styles.profileAvatarEmoji} style={{ background: av ? av.color : '#333' }}>
+      <span className={styles.profileAvatarEmoji} style={{ background: av ? av.color : '#39353F' }}>
         {av ? av.emoji : (user?.name?.[0] || '').toUpperCase()}
       </span>
     );
@@ -107,17 +108,17 @@ export default function Navbar() {
 
   return (
     <nav className={`${styles.nav} ${scrolled ? styles.scrolled : ''}`}>
-      <Link href="/" className={styles.logo}>FLIXHOME</Link>
+      <Link href="/" className={styles.logo}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></Link>
 
       <div className={styles.links}>
-        <Link href="/">Início</Link>
-        <Link href="/filmes">Filmes</Link>
-        <Link href="/series">Séries</Link>
-        {isLoggedIn && <Link href="/iptv">Ao vivo</Link>}
-        <Link href="/cronologias">Cronologias</Link>
-        {isLoggedIn && <Link href="/minha-lista">Minha Lista</Link>}
+        <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}>Início</Link>
+        <Link href="/filmes" aria-current={pathname === '/filmes' ? 'page' : undefined}>Filmes</Link>
+        <Link href="/series" aria-current={pathname === '/series' ? 'page' : undefined}>Séries</Link>
+        {isLoggedIn && <Link href="/iptv" aria-current={pathname === '/iptv' ? 'page' : undefined}>Ao vivo</Link>}
+        <Link href="/cronologias" aria-current={pathname === '/cronologias' ? 'page' : undefined}>Cronologias</Link>
+        {isLoggedIn && <Link href="/minha-lista" aria-current={pathname === '/minha-lista' ? 'page' : undefined}>Minha Lista</Link>}
         {isLoggedIn && (
-          <Link href="/suporte">
+          <Link href="/suporte" aria-current={pathname === '/suporte' ? 'page' : undefined}>
             Suporte{chatUnread > 0 && <span className={styles.chatBadge}>{chatUnread}</span>}
           </Link>
         )}

@@ -31,18 +31,18 @@ export default function AjudaScreen() {
   }, []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0a0a0a' }}>
+    <View style={{ flex: 1, backgroundColor: '#0F0E11' }}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Ajuda</Text>
-        <View style={{ width: 24 }} />
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
         {loading ? (
-          <ActivityIndicator color="#E50914" style={{ marginTop: 40 }} />
+          <ActivityIndicator color="#C81D2C" style={{ marginTop: 40 }} />
         ) : articles.length === 0 ? (
           <Text style={styles.empty}>Nenhuma pergunta cadastrada ainda.</Text>
         ) : (
@@ -73,18 +73,14 @@ export default function AjudaScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingBottom: 12,
-    borderBottomWidth: 1, borderBottomColor: '#1a1a1a',
-  },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12 },
   headerTitle: { color: '#fff', fontSize: 17, fontWeight: '700' },
   sectionLabel: { color: '#666', fontSize: 12, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 12 },
   empty: { color: '#555', fontSize: 14, textAlign: 'center', marginTop: 40 },
 
   faqItem: {
-    backgroundColor: '#141414', borderRadius: 10, padding: 16, marginBottom: 10,
-    borderWidth: 1, borderColor: '#222',
+    backgroundColor: '#18161B', borderRadius: 10, padding: 16, marginBottom: 10,
+    borderWidth: 1, borderColor: '#26232B',
   },
   faqHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   faqQuestion: { color: '#fff', fontSize: 14.5, fontWeight: '600', flex: 1 },
@@ -92,8 +88,9 @@ const styles = StyleSheet.create({
 
   contactBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#1a1a1a', borderRadius: 10, padding: 15, marginBottom: 10,
-    borderWidth: 1, borderColor: '#2a2a2a',
+    backgroundColor: '#1C1A20', borderRadius: 10, padding: 15, marginBottom: 10,
+    borderWidth: 1, borderColor: '#2D2A33',
   },
   contactText: { color: '#fff', fontSize: 14.5, fontWeight: '600' },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
 });

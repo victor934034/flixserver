@@ -384,7 +384,7 @@ export default function AdminUploadScreen() {
     >
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Upload Admin</Text>
       </View>
@@ -417,7 +417,7 @@ export default function AdminUploadScreen() {
           onPress={pickFile}
           disabled={isUploading}
         >
-          <Ionicons name="document-outline" size={24} color={isUploading ? '#333' : '#E50914'} />
+          <Ionicons name="document-outline" size={24} color={isUploading ? '#39353F' : '#C81D2C'} />
           <Text style={[styles.pickBtnText, isUploading && { color: '#444' }]}>
             {file ? 'Trocar arquivo' : 'Selecionar vídeo'}
           </Text>
@@ -451,11 +451,11 @@ export default function AdminUploadScreen() {
               style={[styles.versionRow, version === opt.value && styles.versionRowActive]}
               onPress={() => setVersion(opt.value)}
             >
-              <Ionicons name={opt.icon} size={18} color={version === opt.value ? '#E50914' : '#666'} />
+              <Ionicons name={opt.icon} size={18} color={version === opt.value ? '#C81D2C' : '#666'} />
               <Text style={[styles.versionLabel, version === opt.value && { color: '#fff' }]}>
                 {opt.label}
               </Text>
-              {version === opt.value && <Ionicons name="checkmark" size={16} color="#E50914" />}
+              {version === opt.value && <Ionicons name="checkmark" size={16} color="#C81D2C" />}
             </TouchableOpacity>
           ))}
         </View>
@@ -494,7 +494,7 @@ export default function AdminUploadScreen() {
       {status === 'error' && (
         <View style={styles.section}>
           <View style={styles.errorBox}>
-            <Ionicons name="close-circle-outline" size={20} color="#E50914" />
+            <Ionicons name="close-circle-outline" size={20} color="#C81D2C" />
             <Text style={styles.errorText}>{error}</Text>
           </View>
           <TouchableOpacity style={styles.btnRetry} onPress={() => startUpload()}>
@@ -538,12 +538,12 @@ export default function AdminUploadScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
   header: {
     flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 16, paddingBottom: 16,
   },
-  backBtn: { padding: 8, marginRight: 8 },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 20, fontWeight: '700', color: '#fff' },
   pendingBox: {
     margin: 16, padding: 16, backgroundColor: '#1a1200',
@@ -561,21 +561,21 @@ const styles = StyleSheet.create({
   btnResumeText: { color: '#000', fontWeight: '700', fontSize: 14 },
   btnClearPending: {
     paddingVertical: 10, paddingHorizontal: 16, borderRadius: 8,
-    borderWidth: 1, borderColor: '#333',
+    borderWidth: 1, borderColor: '#39353F',
   },
   btnClearPendingText: { color: '#666', fontSize: 14 },
   section: { paddingHorizontal: 16, marginBottom: 20 },
   pickBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#111', borderWidth: 2, borderColor: '#E50914',
+    backgroundColor: '#141317', borderWidth: 2, borderColor: '#C81D2C',
     borderStyle: 'dashed', borderRadius: 12, paddingVertical: 32, gap: 12,
   },
-  pickBtnText: { color: '#E50914', fontSize: 16, fontWeight: '600' },
+  pickBtnText: { color: '#C81D2C', fontSize: 16, fontWeight: '600' },
   pickHint: { color: '#444', fontSize: 11, textAlign: 'center', marginTop: 8, lineHeight: 16 },
-  disabled: { borderColor: '#222' },
+  disabled: { borderColor: '#26232B' },
   fileCard: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#111', borderRadius: 10,
+    backgroundColor: '#141317', borderRadius: 10,
     padding: 14, marginTop: 12,
   },
   fileName: { color: '#fff', fontSize: 14, fontWeight: '500' },
@@ -586,32 +586,32 @@ const styles = StyleSheet.create({
   },
   versionRow: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#111', borderRadius: 10, padding: 14,
+    backgroundColor: '#141317', borderRadius: 10, padding: 14,
     marginBottom: 8, gap: 12,
   },
-  versionRowActive: { backgroundColor: 'rgba(229,9,20,0.1)', borderWidth: 1, borderColor: 'rgba(229,9,20,0.4)' },
+  versionRowActive: { backgroundColor: 'rgba(200,29,44,0.1)', borderWidth: 1, borderColor: 'rgba(200,29,44,0.4)' },
   versionLabel: { flex: 1, color: '#666', fontSize: 15 },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   progressLabel: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  cancelText: { color: '#E50914', fontSize: 13 },
-  track: { height: 6, backgroundColor: '#1a1a1a', borderRadius: 3, overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: '#E50914', borderRadius: 3 },
+  cancelText: { color: '#C81D2C', fontSize: 13 },
+  track: { height: 6, backgroundColor: '#1C1A20', borderRadius: 3, overflow: 'hidden' },
+  fill: { height: '100%', backgroundColor: '#C81D2C', borderRadius: 3 },
   progressNote: { color: '#444', fontSize: 11, marginTop: 8, lineHeight: 16 },
   btnUpload: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#E50914', marginHorizontal: 16, paddingVertical: 16,
-    borderRadius: 12, gap: 8,
+    backgroundColor: '#C81D2C', marginHorizontal: 16, paddingVertical: 16,
+    borderRadius: 999, gap: 8,
   },
   btnUploadText: { color: '#000', fontSize: 16, fontWeight: '700' },
   errorBox: {
     flexDirection: 'row', alignItems: 'flex-start',
-    backgroundColor: 'rgba(229,9,20,0.1)', borderRadius: 10, padding: 14, gap: 10,
+    backgroundColor: 'rgba(200,29,44,0.1)', borderRadius: 10, padding: 14, gap: 10,
   },
   errorText: { flex: 1, color: '#ff6b6b', fontSize: 13, lineHeight: 18 },
   btnRetry: {
-    marginTop: 12, backgroundColor: '#1a1a1a', borderRadius: 10,
+    marginTop: 12, backgroundColor: '#1C1A20', borderRadius: 10,
     paddingVertical: 13, alignItems: 'center',
-    borderWidth: 1, borderColor: '#333',
+    borderWidth: 1, borderColor: '#39353F',
   },
   btnRetryText: { color: '#fff', fontSize: 14, fontWeight: '600' },
   doneBox: {
@@ -622,8 +622,8 @@ const styles = StyleSheet.create({
   doneItem: { color: '#ccc', fontSize: 14, textAlign: 'center', marginTop: 4 },
   doneWarn: { color: '#ffa500', fontSize: 12, textAlign: 'center', marginTop: 6 },
   btnNew: {
-    marginTop: 16, backgroundColor: '#111', borderRadius: 10,
-    paddingVertical: 13, alignItems: 'center', borderWidth: 1, borderColor: '#222',
+    marginTop: 16, backgroundColor: '#141317', borderRadius: 10,
+    paddingVertical: 13, alignItems: 'center', borderWidth: 1, borderColor: '#26232B',
   },
   btnNewText: { color: '#fff', fontSize: 14, fontWeight: '600' },
 });

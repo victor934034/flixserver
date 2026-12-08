@@ -17,7 +17,7 @@ async function registerPushToken() {
         name: 'FlixHome',
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#E50914',
+        lightColor: '#C81D2C',
       });
     }
 

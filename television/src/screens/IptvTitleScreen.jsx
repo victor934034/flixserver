@@ -133,7 +133,7 @@ export default function IptvTitleScreen({ navigation, route }) {
             <Btn preferred label="Tentar de novo" onPress={load} />
             <Btn label="Voltar" onPress={() => navigation.goBack()} />
           </>
-        ) : <ActivityIndicator size="large" color="#E50914" />}
+        ) : <ActivityIndicator size="large" color="#C81D2C" />}
       </View>
     );
   }
@@ -184,7 +184,7 @@ export default function IptvTitleScreen({ navigation, route }) {
                     {!marks[`${item.season_number}x${item.episode_number}`]?.done && marks[`${item.season_number}x${item.episode_number}`]?.ratio > 0.01 ? `  · ${Math.round(marks[`${item.season_number}x${item.episode_number}`].ratio * 100)}%` : ''}
                   </Text>
                   {Object.keys(item.versions).map(v => (
-                    <Btn small key={v} label={`▶ ${VERSION_LABEL[v] || v}`} onPress={() => play(`${data.title} · ${code(item)} · ${item.title}`, item.versions, v, item)} />
+                    <Btn small key={v} label={`${VERSION_LABEL[v] || v}`} onPress={() => play(`${data.title} · ${code(item)} · ${item.title}`, item.versions, v, item)} />
                   ))}
                 </View>
               )}
@@ -197,10 +197,10 @@ export default function IptvTitleScreen({ navigation, route }) {
 }
 
 const s = StyleSheet.create({
-  center: { flex: 1, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center', gap: r(24), padding: r(80) },
+  center: { flex: 1, backgroundColor: '#0F0E11', alignItems: 'center', justifyContent: 'center', gap: r(24), padding: r(80) },
   error: { color: '#F87171', fontSize: r(30), textAlign: 'center' },
-  root: { flex: 1, backgroundColor: '#0A0A0A', flexDirection: 'row', padding: r(60), gap: r(50) },
-  poster: { width: r(380), height: r(570), borderRadius: r(18), backgroundColor: '#1A1A1A' },
+  root: { flex: 1, backgroundColor: '#0F0E11', flexDirection: 'row', padding: r(60), gap: r(50) },
+  poster: { width: r(380), height: r(570), borderRadius: r(18), backgroundColor: '#1C1A20' },
   badge: { alignSelf: 'flex-start', backgroundColor: '#14532D', borderRadius: r(8), paddingHorizontal: r(14), paddingVertical: r(5) },
   badgeTxt: { color: '#4ADE80', fontWeight: '900', fontSize: r(20) },
   title: { color: '#fff', fontSize: r(52), fontWeight: '900' },
@@ -208,12 +208,12 @@ const s = StyleSheet.create({
   synopsis: { color: '#ccc', fontSize: r(25), lineHeight: r(36) },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: r(18) },
   seasons: { gap: r(12), padding: r(6) },
-  btn: { paddingHorizontal: r(34), paddingVertical: r(16), borderRadius: r(12), backgroundColor: '#1F1F1F', borderWidth: 3, borderColor: 'transparent' },
+  btn: { paddingHorizontal: r(34), paddingVertical: r(16), borderRadius: 999, backgroundColor: '#26232B', borderWidth: 3, borderColor: 'transparent' },
   btnSmall: { paddingHorizontal: r(20), paddingVertical: r(9) },
-  btnOn: { backgroundColor: '#E50914' },
+  btnOn: { backgroundColor: '#C81D2C' },
   btnFoc: { borderColor: '#fff', transform: [{ scale: 1.05 }] },
   btnTxt: { color: '#fff', fontSize: r(26), fontWeight: '800' },
-  episode: { flexDirection: 'row', alignItems: 'center', gap: r(14), backgroundColor: '#141414', borderRadius: r(12), padding: r(14) },
+  episode: { flexDirection: 'row', alignItems: 'center', gap: r(14), backgroundColor: '#18161B', borderRadius: r(12), padding: r(14) },
   episodeTxt: { flex: 1, color: '#fff', fontSize: r(25) },
   episodeCode: { color: '#4ADE80', fontWeight: '900' },
 });

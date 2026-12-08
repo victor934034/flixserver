@@ -157,7 +157,7 @@ export default function TogetherLobby({ tg, code, onLeave }) {
             <button className={s.send} type="submit" disabled={!text.trim()}>Enviar</button>
           </form>
           {host
-            ? <button className={s.start} onClick={() => tg.startRoom()}>▶ Iniciar sessão</button>
+            ? <button className={s.start} onClick={() => tg.startRoom()}>Iniciar sessão</button>
             : <div className={s.waiting}><i />Aguardando o anfitrião iniciar…</div>}
         </aside>
       </div>

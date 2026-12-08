@@ -19,7 +19,7 @@ export default function IptvTitleScreen() {
   const { kind, id } = useLocalSearchParams();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const { checkAccess } = useParental();
   const { activeProfile } = useProfile();
   const [data, setData] = useState(null);
@@ -135,36 +135,32 @@ export default function IptvTitleScreen() {
       {!data ? (
         <View style={styles.center}>
           <TouchableOpacity style={[styles.back, { top: insets.top + 8 }]} onPress={() => router.back()} accessibilityLabel="Voltar">
-            <Ionicons name="arrow-back" size={22} color="#fff" />
+            <Ionicons name="chevron-back" size={22} color="#fff" />
           </TouchableOpacity>
           {error ? (
             <>
               <Text style={styles.error}>{error}</Text>
               <TouchableOpacity style={styles.retry} onPress={load}><Text style={styles.retryTxt}>Tentar de novo</Text></TouchableOpacity>
             </>
-          ) : <ActivityIndicator size="large" color="#E50914" />}
+          ) : <ActivityIndicator size="large" color="#C81D2C" />}
         </View>
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-          <View style={{ height: height * 0.36 }}>
+          <View style={[styles.hero, { marginTop: insets.top + 8, height: Math.round((width - 24) * 0.92) }]}>
             {data.backdrop_url || data.poster_url ? (
               <Image source={{ uri: data.backdrop_url || data.poster_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
             ) : null}
-            <LinearGradient colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.4)', '#0a0a0a']} locations={[0.2, 0.65, 1]} style={StyleSheet.absoluteFill} />
-            <TouchableOpacity style={[styles.back, { top: insets.top + 8 }]} onPress={() => router.back()} accessibilityLabel="Voltar">
-              <Ionicons name="arrow-back" size={22} color="#fff" />
+            <LinearGradient colors={['transparent', 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0.88)']} style={StyleSheet.absoluteFill} />
+            <TouchableOpacity style={[styles.back, { top: 14 }]} onPress={() => router.back()} accessibilityLabel="Voltar">
+              <Ionicons name="chevron-back" size={22} color="#fff" />
             </TouchableOpacity>
+            <View style={{ padding: 14 }}>
+              <Text style={styles.title} numberOfLines={3}>{data.title}</Text>
+              <Text style={styles.meta}>{[kind === 'series' ? 'Série' : 'Filme', 'IPTV', data.year, data.genre, data.duration, data.rating > 0 ? `★ ${Number(data.rating).toFixed(1)}` : null].filter(Boolean).join(' · ')}</Text>
+            </View>
           </View>
 
           <View style={styles.body}>
-            <Text style={styles.title}>{data.title}</Text>
-            <View style={styles.tags}>
-              {!!data.year && <Text style={styles.tag}>{data.year}</Text>}
-              {!!data.genre && <Text style={styles.tag}>{data.genre}</Text>}
-              {!!data.duration && <Text style={styles.tag}>{data.duration}</Text>}
-              {data.rating > 0 && <Text style={styles.rating}>★ {Number(data.rating).toFixed(1)}</Text>}
-            </View>
-
             {kind !== 'series' ? (
               <View style={{ gap: 10, marginBottom: 16 }}>
                 {Object.keys(data.versions || {}).map(version => (
@@ -173,7 +169,7 @@ export default function IptvTitleScreen() {
                       <Ionicons name="play" size={18} color="#000" />
                       <Text style={styles.btnPlayText}>{movieResumes ? 'Continuar' : 'Assistir'}{version === 'subtitled' ? ' · Legendado' : ' · Dublado'}</Text>
                     </TouchableOpacity>
-                    <IptvDownloadButton style={{ height: 48, minWidth: 48 }} item={{
+                    <IptvDownloadButton style={{ height: 46, minWidth: 46, borderRadius: 999 }} item={{
                       ref: `m:${id}`, version, url: data.versions[version], title: data.title, type: 'movie', tmdb: data.tmdb_id,
                       posterUrl: data.poster_url, meta: { title: data.title, episode_title: '', poster_url: data.poster_url || '' },
                     }} />
@@ -193,8 +189,8 @@ export default function IptvTitleScreen() {
 
             <View style={styles.actions}>
               <TouchableOpacity style={styles.action} onPress={toggleList} disabled={listBusy}>
-                {listBusy ? <ActivityIndicator size="small" color="#E50914" />
-                  : <Ionicons name={listItem ? 'heart' : 'heart-outline'} size={20} color={listItem ? '#E50914' : '#fff'} />}
+                {listBusy ? <ActivityIndicator size="small" color="#C81D2C" />
+                  : <Ionicons name={listItem ? 'heart' : 'heart-outline'} size={20} color={listItem ? '#C81D2C' : '#fff'} />}
                 <Text style={styles.actionTxt}>{listItem ? 'Na Minha Lista' : 'Minha Lista'}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.action} onPress={async () => { if (await checkAccess({ age_rating: '18' })) setTogetherOpen(true); }}>
@@ -217,21 +213,20 @@ export default function IptvTitleScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0a0a0a' },
+  root: { flex: 1, backgroundColor: '#0F0E11' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
   error: { color: '#F87171', textAlign: 'center', fontSize: 15 },
-  retry: { backgroundColor: '#fff', borderRadius: 8, paddingVertical: 12, paddingHorizontal: 22 },
+  retry: { backgroundColor: '#fff', borderRadius: 999, paddingVertical: 12, paddingHorizontal: 22 },
   retryTxt: { color: '#000', fontWeight: '700', fontSize: 15 },
-  back: { position: 'absolute', left: 16, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 20, padding: 8, zIndex: 5 },
-  body: { paddingHorizontal: 16, paddingBottom: 48 },
-  title: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 8 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 12, alignItems: 'center' },
-  tag: { color: '#b3b3b3', fontSize: 13 },
-  rating: { color: '#ffa500', fontSize: 13, fontWeight: '600' },
-  btnPlay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', paddingVertical: 14, borderRadius: 8, gap: 8 },
-  btnPlayText: { color: '#000', fontSize: 16, fontWeight: '700' },
+  back: { position: 'absolute', left: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', zIndex: 5 },
+  body: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 48 },
+  title: { fontSize: 28, fontWeight: '900', color: '#fff', marginBottom: 6 },
+  btnPlay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', height: 46, borderRadius: 999, gap: 8 },
+  btnPlayText: { color: '#111', fontSize: 15, fontWeight: '800' },
   actions: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 8, borderWidth: 1, borderColor: '#333' },
-  actionTxt: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 44, borderRadius: 999, backgroundColor: '#26232B' },
+  actionTxt: { color: '#fff', fontWeight: '800', fontSize: 13 },
   synopsis: { color: '#ccc', fontSize: 14, lineHeight: 22, marginBottom: 20 },
+  hero: { marginHorizontal: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#222027', justifyContent: 'flex-end' },
+  meta: { color: 'rgba(255,255,255,0.8)', fontSize: 12.5 },
 });

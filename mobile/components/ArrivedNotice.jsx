@@ -39,7 +39,7 @@ export default function ArrivedNotice() {
     <View style={s.card}>
       {item.poster_url ? <CachedImage source={{ uri: item.poster_url }} style={s.poster} resizeMode="cover" /> : null}
       <View style={{ flex: 1 }}>
-        <Text style={s.title}>🎉 Seu pedido chegou!</Text>
+        <Text style={s.title}>Seu pedido chegou!</Text>
         <Text style={s.name} numberOfLines={2}>{item.title}</Text>
         <View style={s.row}>
           <TouchableOpacity style={s.go} onPress={() => { dismiss(); router.push(`/${item.content_type === 'movie' ? 'filme' : 'serie'}/${item.content_id}`); }}>
@@ -55,12 +55,12 @@ export default function ArrivedNotice() {
 }
 
 const s = StyleSheet.create({
-  card: { flexDirection: 'row', gap: 12, marginHorizontal: 16, marginTop: 4, marginBottom: 20, padding: 12, borderRadius: 14, backgroundColor: '#161616', borderWidth: 1, borderColor: '#E50914' },
-  poster: { width: 56, height: 84, borderRadius: 6, backgroundColor: '#1a1a1a' },
+  card: { flexDirection: 'row', gap: 12, marginHorizontal: 16, marginTop: 4, marginBottom: 20, padding: 12, borderRadius: 14, backgroundColor: '#18161B', borderWidth: 1, borderColor: '#C81D2C' },
+  poster: { width: 56, height: 84, borderRadius: 6, backgroundColor: '#1C1A20' },
   title: { color: '#fff', fontSize: 14, fontWeight: '800' },
   name: { color: '#ccc', fontSize: 13, marginTop: 3 },
   row: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  go: { backgroundColor: '#E50914', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  later: { borderWidth: 1, borderColor: '#333', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 7 },
+  go: { backgroundColor: '#C81D2C', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 8 },
+  later: { borderWidth: 1, borderColor: '#39353F', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 7 },
   btnTxt: { color: '#fff', fontSize: 13, fontWeight: '700' },
 });

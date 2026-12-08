@@ -127,8 +127,8 @@ export function IptvEpisodes({ episodes, seriesTitle, posterUrl, vodId, tmdb, he
         return (
           <div key={code(e)} className={s.row}>
             <span><b>{code(e)}</b>{e.title}{mark?.done ? <em style={{ color: '#4ade80', marginLeft: 10, fontStyle: 'normal', fontSize: 12 }}>✓ Visto</em> : (mark?.ratio > 0.01 ? <em style={{ color: '#aaa', marginLeft: 10, fontStyle: 'normal', fontSize: 12 }}>{Math.round(mark.ratio * 100)}%</em> : null)}</span>
-            {e.versions.dubbing && <button type="button" onClick={() => play(e, 'dubbing')}>▶ Dublado</button>}
-            {e.versions.subtitled && <button type="button" onClick={() => play(e, 'subtitled')}>▶ Legendado</button>}
+            {e.versions.dubbing && <button type="button" onClick={() => play(e, 'dubbing')}>Dublado</button>}
+            {e.versions.subtitled && <button type="button" onClick={() => play(e, 'subtitled')}>Legendado</button>}
           </div>
         );
       })}

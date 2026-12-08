@@ -59,13 +59,13 @@ export default function SurpriseButton() {
   return (
     <>
       <div className={s.surpriseBar}>
-        <button type="button" className={s.surpriseBtn} onClick={() => { setOpen(true); pickGenre(''); }}>🎲 Surpreenda-me</button>
+        <button type="button" className={s.surpriseBtn} onClick={() => { setOpen(true); pickGenre(''); }}>Surpreenda-me</button>
         <span>Não sabe o que ver? A gente sorteia um filme.</span>
       </div>
       {open && createPortal(
         <div className={d.overlay} onClick={() => setOpen(false)}>
           <div className={d.card} role="dialog" aria-modal="true" aria-label="Surpreenda-me" onClick={e => e.stopPropagation()}>
-            <h2>🎲 Surpreenda-me</h2>
+            <h2>Surpreenda-me</h2>
             <div className={s.chips}>
               {['', ...GENRES].map(g => (
                 <button key={g || 'all'} type="button" aria-pressed={genre === g} className={`${s.chip} ${genre === g ? s.chipOn : ''}`} onClick={() => pickGenre(g)}>{g || 'Qualquer um'}</button>

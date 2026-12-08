@@ -5,8 +5,10 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 
 // Novidades mostradas na primeira abertura de cada versão.
 // A CADA versão com mudança para o usuário, troque VERSION e ITEMS.
-export const VERSION = '1.9.0';
+export const VERSION = '1.10.0';
 const ITEMS = [
+  'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
+  'Na TV, o botão selecionado agora fica com um contorno branco, fácil de ver de longe.',
   'IPTV: os canais favoritos agora ficam na sua conta e aparecem iguais no celular, no site e na TV.',
   'IPTV: nova lista “Vistos agora” e, quem tem favoritos, já abre neles.',
   'Assistindo ao vivo: ▲▼ ou Canal +/− trocam de canal e o botão amarelo favorita.',
@@ -68,13 +70,13 @@ export default function WhatsNew() {
   if (!open) return null;
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 9990, background: 'rgba(0,0,0,0.82)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 900, padding: 44, borderRadius: 20, background: '#141414', border: '1px solid #2a2a2a', color: '#fff' }}>
+      <div style={{ width: 900, padding: 44, borderRadius: 20, background: '#18161B', border: '1px solid #2D2A33', color: '#fff' }}>
         <div style={{ fontSize: 38, fontWeight: 900 }}>✨ Novidades</div>
-        <div style={{ color: '#E50914', fontSize: 16, fontWeight: 800, letterSpacing: 2, marginTop: 8 }}>VERSÃO {VERSION}</div>
+        <div style={{ color: '#C81D2C', fontSize: 16, fontWeight: 800, letterSpacing: 2, marginTop: 8 }}>VERSÃO {VERSION}</div>
         <ul style={{ margin: '24px 0 32px', paddingLeft: 26, fontSize: 24, lineHeight: 1.5, color: '#ddd' }}>
           {ITEMS.map(t => <li key={t} style={{ marginBottom: 10 }}>{t}</li>)}
         </ul>
-        <div style={{ display: 'inline-block', padding: '16px 48px', borderRadius: 12, fontSize: 22, fontWeight: 800, background: '#E50914', border: '3px solid #fff' }}>Entendi (OK)</div>
+        <div style={{ display: 'inline-block', padding: '16px 48px', borderRadius: 999, fontSize: 22, fontWeight: 800, background: '#C81D2C', border: '3px solid #fff' }}>Entendi (OK)</div>
       </div>
     </div>
   );

@@ -30,7 +30,7 @@ export default function CountdownBanner({ collection }) {
 
   if (!collection?.event_date || parts?.done) return null;
 
-  const accent = collection.accent_color || '#E50914';
+  const accent = collection.accent_color || '#C81D2C';
 
   return (
     <div className={styles.banner} style={{ '--accent-color': accent }}>

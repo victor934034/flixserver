@@ -4,7 +4,7 @@ import { KEY, useKeyDown } from '../hooks/useNav.js';
 import { iptvAPI } from '../api/index.js';
 import { iptvFav, isFavorite } from '../lib/iptvFav.js';
 
-const ACCENT   = '#c91c2c';
+const ACCENT   = '#C81D2C';
 const HIDE_MS  = 5000;
 
 export default function IptvPlayerScreen() {
@@ -240,7 +240,7 @@ export default function IptvPlayerScreen() {
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 boxShadow: '0 0 40px rgba(255,255,255,0.25), 0 8px 32px rgba(0,0,0,0.6)',
               }}>
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="#0a0a0a">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="#0F0E11">
                   <path d="M8 5v14l11-7z"/>
                 </svg>
               </div>
@@ -272,7 +272,7 @@ export default function IptvPlayerScreen() {
             )}
           </button>
           <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', fontWeight: 500 }}>
-            📡 Transmissão ao vivo{queue.length > 1 ? ' · ▲▼ ou Canal +/− trocam de canal' : ''} · botão amarelo {isFav ? 'tira dos favoritos' : 'favorita'}
+            Transmissão ao vivo{queue.length > 1 ? ' · ▲▼ ou Canal +/− trocam de canal' : ''} · botão amarelo {isFav ? 'tira dos favoritos' : 'favorita'}
           </div>
         </div>
       </div>
@@ -286,15 +286,15 @@ const absCenter = {
   gap: 12,
 };
 const accentBtnSt = {
-  background: ACCENT, border: 'none', borderRadius: 10, padding: '12px 28px',
+  background: ACCENT, border: 'none', borderRadius: 999, padding: '12px 28px',
   color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer',
 };
 const ghostBtnSt = {
-  background: 'rgba(255,255,255,0.08)', border: '1.5px solid rgba(255,255,255,0.18)',
-  borderRadius: 10, padding: '12px 28px',
+  background: '#26232B', border: '1.5px solid #5A5560',
+  borderRadius: 999, padding: '12px 28px',
   color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer',
 };
 const backBtn = {
   background: 'rgba(255,255,255,0.08)', border: '1.5px solid rgba(255,255,255,0.15)',
-  borderRadius: 10, padding: '12px 28px', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', marginTop: 20,
+  borderRadius: 999, padding: '12px 28px', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer', marginTop: 20,
 };

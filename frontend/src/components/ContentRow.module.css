@@ -57,13 +57,13 @@
   overflow-x: auto;
   padding-bottom: 8px;
   scrollbar-width: thin;
-  scrollbar-color: #333 transparent;
+  scrollbar-color: #39353F transparent;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
 }
 
 .scroll::-webkit-scrollbar { height: 4px; }
 .scroll::-webkit-scrollbar-track { background: transparent; }
-.scroll::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+.scroll::-webkit-scrollbar-thumb { background: #39353F; border-radius: 2px; }
 
 .scroll > * { scroll-snap-align: start; }

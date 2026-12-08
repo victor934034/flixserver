@@ -8,7 +8,7 @@ import TogetherChooser from '../components/TogetherChooser.jsx';
 import { startTogetherWeb, joinTogetherWeb } from '../lib/together.js';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
 
-const ACCENT = '#E50914';
+const ACCENT = '#C81D2C';
 const VERSION_LABEL = { dubbing: 'Dublado', subtitled: 'Legendado' };
 const code = (e) => 'T' + e.season_number + 'E' + ('0' + e.episode_number).slice(-2);
 
@@ -176,10 +176,10 @@ export default function IptvTitleScreen() {
     if (zone === 'episodes' && el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
   }, [epIdx, zone]);
 
-  const page = { width: '100%', height: '100%', background: '#0A0A0A', color: '#E5E5E5', boxSizing: 'border-box', padding: '50px 70px', overflow: 'hidden', display: 'flex', gap: 50 };
+  const page = { width: '100%', height: '100%', background: '#0F0E11', color: '#E5E5E5', boxSizing: 'border-box', padding: '50px 70px', overflow: 'hidden', display: 'flex', gap: 50 };
   const chip = (on, focused) => ({
-    padding: '14px 30px', borderRadius: 12, fontSize: 24, fontWeight: 800, color: '#fff', cursor: 'pointer',
-    background: on ? ACCENT : '#1F1F1F', border: '3px solid ' + (focused ? '#fff' : 'transparent'),
+    padding: '14px 30px', borderRadius: 999, fontSize: 24, fontWeight: 800, color: '#fff', cursor: 'pointer',
+    background: on ? ACCENT : '#222027', border: '3px solid ' + (focused ? '#fff' : 'transparent'),
   });
 
   if (!data) {
@@ -207,8 +207,8 @@ export default function IptvTitleScreen() {
             const on = zone === 'buttons' && i === button;
             return (
               <div key={v} style={chip(on, on)} onClick={() => runAction(v)}>
-                {v === 'list' ? (listItem ? '✓ Na Minha Lista' : '+ Minha Lista') : v === 'together' ? '👥 Assistir juntos'
-                  : '▶ ' + (last && !last.completed && last.progress > 5 ? 'Continuar' : 'Assistir') + ' ' + (VERSION_LABEL[v] || v)}
+                {v === 'list' ? (listItem ? '✓ Na Minha Lista' : '+ Minha Lista') : v === 'together' ? 'Assistir juntos'
+                  : '' + (last && !last.completed && last.progress > 5 ? 'Continuar' : 'Assistir') + ' ' + (VERSION_LABEL[v] || v)}
               </div>
             );
           })}
@@ -226,13 +226,13 @@ export default function IptvTitleScreen() {
               {list.map((e, i) => {
                 const focused = zone === 'episodes' && i === epIdx;
                 return (
-                  <div key={code(e)} ref={el => { rows.current[i] = el; }} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px', marginBottom: 8, borderRadius: 12, background: focused ? '#262626' : '#141414', border: '3px solid ' + (focused ? '#fff' : 'transparent') }}>
+                  <div key={code(e)} ref={el => { rows.current[i] = el; }} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px', marginBottom: 8, borderRadius: 12, background: focused ? '#2D2A33' : '#18161B', border: '3px solid ' + (focused ? '#fff' : 'transparent') }}>
                     <div style={{ flex: 1, minWidth: 0, fontSize: 23, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}><b style={{ color: '#4ADE80', marginRight: 14 }}>{code(e)}</b>{e.title}
                       {marks[e.season_number + 'x' + e.episode_number] && marks[e.season_number + 'x' + e.episode_number].done ? <span style={{ color: '#4ADE80', marginLeft: 14, fontSize: 18 }}>✓ Visto</span> : null}
                       {marks[e.season_number + 'x' + e.episode_number] && !marks[e.season_number + 'x' + e.episode_number].done && marks[e.season_number + 'x' + e.episode_number].ratio > 0.01 ? <span style={{ color: '#aaa', marginLeft: 14, fontSize: 18 }}>{Math.round(marks[e.season_number + 'x' + e.episode_number].ratio * 100)}%</span> : null}
                     </div>
                     {Object.keys(e.versions).map((v, j) => (
-                      <div key={v} style={{ fontSize: 18, fontWeight: 800, padding: '8px 16px', borderRadius: 8, background: focused && j === verIdx ? ACCENT : '#1F1F1F' }}>{VERSION_LABEL[v] || v}</div>
+                      <div key={v} style={{ fontSize: 18, fontWeight: 800, padding: '8px 16px', borderRadius: 999, background: focused && j === verIdx ? ACCENT : '#222027' }}>{VERSION_LABEL[v] || v}</div>
                     ))}
                   </div>
                 );
@@ -240,7 +240,7 @@ export default function IptvTitleScreen() {
             </div>
           </>
         )}
-        <div style={{ fontSize: 20, color: '#777' }}>OK assistir · Voltar sair{kind === 'series' ? ' · ◀ ▶ dublado ou legendado' : ''}</div>
+        <div style={{ fontSize: 20, color: '#777' }}>OK assistir · Voltar sair{kind === 'series' ? ' · ◀ dublado ou legendado' : ''}</div>
       </div>
     </div>
   );

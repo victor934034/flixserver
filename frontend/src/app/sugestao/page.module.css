@@ -20,7 +20,7 @@
 
 .results {
   position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20;
-  background: #1a1a1a; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  background: #1C1A20; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
   max-height: 320px; overflow-y: auto;
 }
 .resultItem {
@@ -49,7 +49,7 @@
 .error { color: var(--accent); font-size: 0.85rem; }
 
 .btnSave {
-  background: var(--accent); color: #fff; border: none; padding: 0.85rem; border-radius: 6px;
+  background: var(--accent); color: #fff; border: none; padding: 0.85rem; border-radius: 999px;
   font-size: 0.95rem; font-weight: 700; cursor: pointer;
 }
 .btnSave:hover { background: var(--accent-hover); }

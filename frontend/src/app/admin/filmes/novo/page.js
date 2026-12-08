@@ -142,14 +142,14 @@ export default function NovoFilme() {
           {tmdbSuggestions.length > 0 && (
             <div style={{
               position: 'absolute', top: '100%', left: 0, right: 80, zIndex: 50,
-              background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 6,
+              background: '#1A171C', border: '1px solid #29252C', borderRadius: 6,
               overflow: 'hidden', boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
             }}>
               {tmdbSuggestions.map(s => (
                 <button key={s.id} onClick={() => pickTmdbSuggestion(s)} style={{
                   display: 'flex', alignItems: 'center', gap: 10, width: '100%',
                   padding: '8px 12px', background: 'none', border: 'none',
-                  borderBottom: '1px solid #2a2a2a', cursor: 'pointer', textAlign: 'left',
+                  borderBottom: '1px solid #29252C', cursor: 'pointer', textAlign: 'left',
                   color: '#fff',
                 }}
                 onMouseEnter={e => e.currentTarget.style.background = '#242424'}

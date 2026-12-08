@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
 import api from '../api/index.js';
 
-const ACCENT = '#c91c2c';
+const ACCENT = '#C81D2C';
 
 const monthsOf = p => Number(p.duration_months) || Math.max(1, Math.round((Number(p.duration_days) || 30) / 30));
 const priceOf = p => (p.promo_price != null && Number(p.promo_price) < Number(p.price) ? Number(p.promo_price) : Number(p.price));
@@ -190,10 +190,10 @@ export default function SubscriptionScreen() {
   if (qrUrl) {
     return (
       <div style={{ width: '100%', height: '100%', boxSizing: 'border-box', padding: '60px 90px', color: '#E5E5E5', display: 'flex', flexDirection: 'column',
-        background: 'radial-gradient(ellipse at 15% 45%, rgba(229,9,20,0.14) 0%, #0A0A0A 55%)' }}>
+        background: 'radial-gradient(ellipse at 15% 45%, rgba(200,29,44,0.14) 0%, #0F0E11 55%)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ fontSize: 22, fontWeight: 900, color: '#E50914', letterSpacing: 10 }}>FLIXHOME</div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: '#4ADE80' }}>🔒 Pagamento seguro</div>
+          <div style={{ fontSize: 22, fontWeight: 900, color: '#C81D2C', letterSpacing: 10 }}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: '#4ADE80' }}>Pagamento seguro</div>
         </div>
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 70 }}>
           <div style={{ width: 420, height: 420, borderRadius: 26, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -202,7 +202,7 @@ export default function SubscriptionScreen() {
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 60, fontWeight: 900, letterSpacing: -1, lineHeight: 1.05 }}>Escaneie com o celular para pagar</div>
             <div style={{ fontSize: 28, color: '#A3A3A3', margin: '22px 0 28px' }}>PIX, cartão ou boleto — a página abre direto no seu celular.</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 40, padding: '24px 30px', borderRadius: 18, background: '#141414', border: '1px solid #1F1F1F' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 40, padding: '24px 30px', borderRadius: 18, background: '#18161B', border: '1px solid #222027' }}>
               <div><div style={{ fontSize: 22, color: '#A3A3A3' }}>Plano</div><div style={{ fontSize: 34, fontWeight: 800 }}>{payPlan ? payPlan.name : ''}</div></div>
               <div><div style={{ fontSize: 22, color: '#A3A3A3' }}>Total</div><div style={{ fontSize: 34, fontWeight: 800 }}>{payPlan ? fmt(payPlan.promo_price != null ? payPlan.promo_price : payPlan.price) : ''}</div></div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#4ADE80', fontSize: 26, fontWeight: 800 }}><span style={{ width: 14, height: 14, borderRadius: 7, background: '#22C55E', boxShadow: '0 0 0 6px rgba(34,197,94,0.25)' }} />Aguardando pagamento…</div>
@@ -210,7 +210,7 @@ export default function SubscriptionScreen() {
             <div style={{ fontSize: 24, color: '#A3A3A3', marginTop: 22 }}>A TV atualiza sozinha assim que o pagamento for confirmado.</div>
           </div>
         </div>
-        <div style={{ padding: '18px 34px', borderRadius: 12, fontSize: 26, fontWeight: 800, color: '#fff', background: '#1F1F1F', border: '3px solid #fff', alignSelf: 'flex-start', transform: 'scale(1.06)', transformOrigin: 'left center' }}>Voltar aos planos</div>
+        <div style={{ padding: '18px 40px', borderRadius: 999, fontSize: 26, fontWeight: 800, color: '#fff', background: '#C81D2C', border: '3px solid #fff', alignSelf: 'flex-start', transform: 'scale(1.06)', transformOrigin: 'left center' }}>Voltar aos planos</div>
       </div>
     );
   }
@@ -224,7 +224,7 @@ export default function SubscriptionScreen() {
     }}>
       {/* Cabeçalho (design TV): marca + título + benefícios à esquerda */}
       <div style={{ alignSelf: 'stretch', padding: '48px 70px 0', textAlign: 'left' }}>
-        <div style={{ fontSize: 18, fontWeight: 900, color: '#E50914', letterSpacing: 8, marginBottom: 8 }}>FLIXHOME</div>
+        <div style={{ fontSize: 18, fontWeight: 900, color: '#C81D2C', letterSpacing: 8, marginBottom: 8 }}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></div>
         <div style={{ fontSize: 48, fontWeight: 900, letterSpacing: -1 }}>Escolha seu plano</div>
         <div style={{ fontSize: 22, color: '#A3A3A3', marginTop: 8, display: 'flex', gap: 24 }}>
           {(tab === 0 ? ['Sem anúncios', 'Vários perfis', 'Até 4K', 'Telas simultâneas'] : ['Canais ao vivo 24h', 'Filmes e séries do servidor', 'Até 2 telas']).map(t => <span key={t}>{t}</span>)}
@@ -232,7 +232,7 @@ export default function SubscriptionScreen() {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', background: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: 4, marginBottom: 36, gap: 4 }}>
+      <div style={{ display: 'flex', margin: '10px 0 28px', gap: 14 }}>
         {TABS.map((t, i) => {
           const isFoc = focused === i;
           const isActive = tab === i;
@@ -241,19 +241,17 @@ export default function SubscriptionScreen() {
               key={t.key}
               onClick={() => { setTab(i); setFocused(i); }}
               style={{
-                padding: '12px 36px', borderRadius: 10, cursor: 'pointer',
-                background: isActive ? (i === 1 ? ACCENT : '#fff') : 'transparent',
-                // Tab 0 active = white bg → must use dark text; Tab 1 active = red bg → white text
-                color: isActive
-                  ? (i === 0 ? '#111' : '#fff')
-                  : (isFoc ? '#fff' : '#555'),
-                fontSize: 15, fontWeight: 700,
-                outline: isFoc && !isActive ? '2px solid rgba(255,255,255,0.4)' : 'none',
-                outlineOffset: '2px',
+                padding: '12px 36px', borderRadius: 999, cursor: 'pointer',
+                background: isActive ? '#fff' : 'transparent',
+                color: isActive ? '#111' : '#fff',
+                border: '2px solid ' + (isActive ? '#fff' : '#5A5560'),
+                fontSize: 22, fontWeight: 700,
+                outline: isFoc ? '3px solid #fff' : 'none',
+                outlineOffset: '3px',
                 transition: 'background 0.15s, color 0.15s',
               }}
             >
-              {i === 1 && '📺 '}{t.label}
+              {i === 1 && ''}{t.label}
             </div>
           );
         })}
@@ -266,10 +264,10 @@ export default function SubscriptionScreen() {
             const on = mo === curPeriod; const foc = chipFocus === i; const sv = saving(mo);
             return (
               <div key={mo} onClick={() => { setPeriod(mo); setFocused(2 + i); }}
-                style={{ minWidth: 130, textAlign: 'center', padding: '10px 22px', borderRadius: 14, cursor: 'pointer', boxSizing: 'border-box',
-                  background: on ? '#E5E5E5' : '#141414', border: '3px solid ' + (foc ? '#fff' : on ? '#E5E5E5' : '#1F1F1F'),
+                style={{ minWidth: 130, textAlign: 'center', padding: '10px 22px', borderRadius: 999, cursor: 'pointer', boxSizing: 'border-box',
+                  background: on ? '#E5E5E5' : '#18161B', border: '3px solid ' + (foc ? '#fff' : on ? '#E5E5E5' : '#222027'),
                   transform: foc ? 'scale(1.08)' : 'none', transition: 'transform 0.2s' }}>
-                <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1.1, color: on ? '#111' : '#fff' }}>{mo}</div>
+                <div style={{ fontSize: 34, fontWeight: 900, lineHeight: 1.1, color: on ? '#141317' : '#fff' }}>{mo}</div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: on ? '#444' : '#888' }}>{mo === 1 ? 'mês' : 'meses'}</div>
                 <div style={{ fontSize: 14, fontWeight: 900, height: 18, color: on ? '#15803D' : '#4ADE80' }}>{sv >= 5 ? '-' + sv + '%' : ''}</div>
               </div>
@@ -278,7 +276,7 @@ export default function SubscriptionScreen() {
         </div>
       )}
       {!loading && tab === 1 && iptvPlans.length > 0 && (
-        <div style={{ fontSize: 16, fontWeight: 700, color: '#86EFAC', marginTop: 8 }}>🎁 Inclui a assinatura do app (filmes e séries) pelo mesmo período</div>
+        <div style={{ fontSize: 16, fontWeight: 700, color: '#86EFAC', marginTop: 8 }}>Inclui a assinatura do app (filmes e séries) pelo mesmo período</div>
       )}
 
       {/* Plans */}
@@ -308,9 +306,9 @@ export default function SubscriptionScreen() {
                 onClick={() => { setSelIdx(idx); setFocused(plans.length + base); }}
                 style={{
                   width: 400, minHeight: 330, padding: '34px 30px 28px', borderRadius: 20, cursor: 'pointer', position: 'relative', boxSizing: 'border-box',
-                  background: plan.highlight ? '#190f10' : '#141414',
-                  border: '3px solid ' + (isFoc ? '#fff' : (selIdx === idx || plan.highlight) ? ACCENT : '#1F1F1F'),
-                  boxShadow: plan.highlight ? '0 0 40px rgba(229,9,20,0.35)' : 'none',
+                  background: plan.highlight ? '#190f10' : '#18161B',
+                  border: '3px solid ' + (isFoc ? '#fff' : selIdx === idx ? ACCENT : '#2D2A33'),
+                  boxShadow: plan.highlight ? '0 0 40px rgba(200,29,44,0.35)' : 'none',
                   transform: isFoc ? 'scale(1.06)' : 'none', transition: 'transform 0.2s ease-out, border-color 0.2s',
                   opacity: subscribing ? 0.7 : 1,
                 }}
@@ -342,9 +340,9 @@ export default function SubscriptionScreen() {
       {/* Ação principal: pagar pelo celular (QR) */}
       {!loading && plans.length > 0 && (
         <div style={{ alignSelf: 'stretch', padding: '10px 70px 0', display: 'flex', alignItems: 'center', gap: 20 }}>
-          <div onClick={() => selPlan && handleSubscribe(selPlan)} style={{ background: ACCENT, padding: '18px 32px', borderRadius: 12, fontSize: 24, fontWeight: 800, cursor: 'pointer', border: '3px solid ' + (payFocus ? '#fff' : ACCENT), transform: payFocus ? 'scale(1.06)' : 'none', transition: 'transform 0.2s' }}>📱 Pagar pelo celular{selPlan ? ' · ' + titleOf(selPlan) + ' · ' + (monthsOf(selPlan) === 1 ? '1 mês' : monthsOf(selPlan) + ' meses') : ''}</div>
-          {iptvOpen && <div onClick={() => navigate('/iptv')} style={{ order: 1, background: '#14532D', padding: '18px 32px', borderRadius: 12, fontSize: 24, fontWeight: 800, cursor: 'pointer', border: '3px solid ' + (extraFocus('iptv') ? '#fff' : 'transparent'), transform: extraFocus('iptv') ? 'scale(1.06)' : 'none', transition: 'transform 0.2s' }}>{iptv.status === 'active' ? 'Assistir IPTV' : 'Testar IPTV grátis · ' + iptv.trial.hours + 'h'}</div>}
-          {!!(trial && trial.available) && <div onClick={startTrial} style={{ background: '#1F1F1F', padding: '18px 32px', borderRadius: 12, fontSize: 24, fontWeight: 800, cursor: 'pointer', border: '3px solid ' + (trialFocus ? '#fff' : 'transparent'), transform: trialFocus ? 'scale(1.06)' : 'none', transition: 'transform 0.2s' }}>Começar teste grátis · {trial.days} dias</div>}
+          <div onClick={() => selPlan && handleSubscribe(selPlan)} style={{ background: ACCENT, padding: '18px 32px', borderRadius: 999, fontSize: 24, fontWeight: 800, cursor: 'pointer', border: '3px solid ' + (payFocus ? '#fff' : ACCENT), transform: payFocus ? 'scale(1.06)' : 'none', transition: 'transform 0.2s' }}>Pagar pelo celular{selPlan ? ' · ' + titleOf(selPlan) + ' · ' + (monthsOf(selPlan) === 1 ? '1 mês' : monthsOf(selPlan) + ' meses') : ''}</div>
+          {iptvOpen && <div onClick={() => navigate('/iptv')} style={{ order: 1, background: '#26232B', padding: '18px 32px', borderRadius: 999, fontSize: 24, fontWeight: 800, cursor: 'pointer', border: '3px solid ' + (extraFocus('iptv') ? '#fff' : 'transparent'), transform: extraFocus('iptv') ? 'scale(1.06)' : 'none', transition: 'transform 0.2s' }}>{iptv.status === 'active' ? 'Assistir IPTV' : 'Testar IPTV grátis · ' + iptv.trial.hours + 'h'}</div>}
+          {!!(trial && trial.available) && <div onClick={startTrial} style={{ background: '#26232B', padding: '18px 32px', borderRadius: 999, fontSize: 24, fontWeight: 800, cursor: 'pointer', border: '3px solid ' + (trialFocus ? '#fff' : 'transparent'), transform: trialFocus ? 'scale(1.06)' : 'none', transition: 'transform 0.2s' }}>Começar teste grátis · {trial.days} dias</div>}
           <div style={{ order: 2, marginLeft: 'auto', display: 'flex', gap: 22, fontSize: 20, color: '#A3A3A3', alignItems: 'center' }}>
             <span><b style={{ border: '2px solid #666', borderRadius: 8, padding: '3px 10px', marginRight: 8, color: '#E5E5E5' }}>◀ ▶</b>Escolher</span>
             <span><b style={{ border: '2px solid #666', borderRadius: 8, padding: '3px 10px', marginRight: 8, color: '#E5E5E5' }}>OK</b>Selecionar</span>
@@ -356,7 +354,7 @@ export default function SubscriptionScreen() {
       {/* Status message */}
       {!!status && (
         <div style={{
-          background: '#111', border: '1px solid #222', borderRadius: 12,
+          background: '#141317', border: '1px solid #26232B', borderRadius: 12,
           padding: '20px 28px', maxWidth: 700, textAlign: 'center', marginBottom: 20,
           color: status.startsWith('Erro') ? '#ff6b6b' : '#fff',
           fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-line',
@@ -370,17 +368,17 @@ export default function SubscriptionScreen() {
       <div
         onClick={logout}
         style={{
-          padding: '12px 32px', borderRadius: 8, cursor: 'pointer', marginTop: 8,
-          border: '2px solid ' + (logoutFocused ? ACCENT : '#222'),
-          color: logoutFocused ? ACCENT : '#444',
-          fontWeight: 600, fontSize: 14,
+          padding: '12px 32px', borderRadius: 999, cursor: 'pointer', marginTop: 14,
+          background: '#26232B', border: '3px solid ' + (logoutFocused ? '#fff' : 'transparent'),
+          color: '#fff',
+          fontWeight: 700, fontSize: 18,
           transition: 'border-color 0.15s, color 0.15s',
         }}
       >
         Sair da conta
       </div>
 
-      <div style={{ position: 'absolute', bottom: 20, color: '#222', fontSize: 12 }}>
+      <div style={{ position: 'absolute', bottom: 20, color: '#26232B', fontSize: 12 }}>
         Conectado como {user && user.email}
       </div>
 

@@ -20,8 +20,8 @@ export default function DateChips({ value, onChange }) {
 
 const s = StyleSheet.create({
   row: { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: '#1a1a1a', borderWidth: 1, borderColor: '#2a2a2a' },
-  chipOn: { borderColor: '#E50914', backgroundColor: 'rgba(229,9,20,0.14)' },
+  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: '#1C1A20', borderWidth: 1, borderColor: '#2D2A33' },
+  chipOn: { borderColor: '#fff', backgroundColor: '#fff' },
   txt: { color: '#b3b3b3', fontSize: 12.5, fontWeight: '600' },
-  txtOn: { color: '#fff' },
+  txtOn: { color: '#111' },
 });

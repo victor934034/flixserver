@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 
-const ACCENT = '#E50914';
+const ACCENT = '#C81D2C';
 export const brl = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 
 // Meses de um plano: IPTV traz duration_months; os planos do app trazem duration_days
@@ -65,9 +65,7 @@ export default function PlanPicker({ plans, selected, onSelect, subtitleOf }) {
           const on = m === period; const sv = saving(m);
           return (
             <TouchableOpacity key={m} style={[s.chip, on && s.chipOn]} onPress={() => pickPeriod(m)} activeOpacity={0.85}>
-              <Text style={[s.chipNum, on && s.chipNumOn]}>{m}</Text>
-              <Text style={[s.chipUnit, on && s.chipUnitOn]}>{m === 1 ? 'mês' : 'meses'}</Text>
-              {sv >= 5 ? <View style={[s.save, on && s.saveOn]}><Text style={[s.saveTxt, on && { color: '#fff' }]}>-{sv}%</Text></View> : <View style={{ height: 17 }} />}
+              <Text style={[s.chipTxt, on && s.chipTxtOn]}>{periodLabel(m)}{sv >= 5 ? ` -${sv}%` : ''}</Text>
             </TouchableOpacity>
           );
         })}
@@ -79,7 +77,6 @@ export default function PlanPicker({ plans, selected, onSelect, subtitleOf }) {
           return (
             <TouchableOpacity key={p.id} activeOpacity={0.9} onPress={() => onSelect(p)} style={[s.card, on && s.cardOn]}>
               {p.badge ? <View style={s.badge}><Text style={s.badgeTxt}>{p.badge}</Text></View> : null}
-              <View style={[s.radio, on && s.radioOn]}>{on && <View style={s.dot} />}</View>
               <View style={{ flex: 1 }}>
                 <View style={s.titleRow}>
                   <Text style={s.title} numberOfLines={1}>{titleOf(p)}</Text>
@@ -102,32 +99,24 @@ export default function PlanPicker({ plans, selected, onSelect, subtitleOf }) {
 
 const s = StyleSheet.create({
   provRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  prov: { flex: 1, height: 40, borderRadius: 12, backgroundColor: '#141414', borderWidth: 1, borderColor: '#262626', alignItems: 'center', justifyContent: 'center' },
-  provOn: { backgroundColor: 'rgba(229,9,20,0.18)', borderColor: ACCENT },
+  prov: { flex: 1, height: 40, borderRadius: 12, backgroundColor: '#18161B', borderWidth: 1, borderColor: '#2D2A33', alignItems: 'center', justifyContent: 'center' },
+  provOn: { backgroundColor: 'rgba(200,29,44,0.18)', borderColor: ACCENT },
   provTxt: { color: '#A3A3A3', fontWeight: '800', fontSize: 14, letterSpacing: 0.5 },
-  periods: { flexDirection: 'row', gap: 8 },
-  chip: { flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 8, borderRadius: 14, backgroundColor: '#141414', borderWidth: 1.5, borderColor: '#1F1F1F' },
-  chipOn: { backgroundColor: '#E5E5E5', borderColor: '#E5E5E5' },
-  chipNum: { color: '#fff', fontSize: 22, fontWeight: '900', lineHeight: 26 },
-  chipNumOn: { color: '#111' },
-  chipUnit: { color: '#888', fontSize: 12, fontWeight: '700', marginBottom: 6 },
-  chipUnitOn: { color: '#444' },
-  save: { backgroundColor: 'rgba(34,197,94,0.16)', borderRadius: 999, paddingHorizontal: 7, height: 17, justifyContent: 'center' },
-  saveOn: { backgroundColor: '#16A34A' },
-  saveTxt: { color: '#4ADE80', fontSize: 10.5, fontWeight: '900' },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#141414', borderRadius: 16, padding: 16, borderWidth: 1.5, borderColor: '#1F1F1F' },
-  cardOn: { borderColor: ACCENT, backgroundColor: '#150d0d', shadowColor: ACCENT, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
+  periods: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', justifyContent: 'center' },
+  chipOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#1C1A20', borderRadius: 14, padding: 16, borderWidth: 1.5, borderColor: '#2D2A33' },
+  cardOn: { borderColor: ACCENT },
   badge: { position: 'absolute', top: -10, left: 16, backgroundColor: ACCENT, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   badgeTxt: { color: '#fff', fontSize: 10.5, fontWeight: '900', letterSpacing: 0.6 },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#555', alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: ACCENT },
-  dot: { width: 11, height: 11, borderRadius: 6, backgroundColor: ACCENT },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { color: '#fff', fontSize: 18, fontWeight: '800', flexShrink: 1 },
-  adult: { backgroundColor: 'rgba(229,9,20,0.2)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  title: { color: '#fff', fontSize: 16, fontWeight: '800', flexShrink: 1 },
+  adult: { backgroundColor: 'rgba(200,29,44,0.2)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   adultTxt: { color: '#F87171', fontSize: 11, fontWeight: '900' },
-  sub: { color: '#888', fontSize: 13, marginTop: 3 },
+  sub: { color: '#8B8691', fontSize: 12, marginTop: 3 },
   old: { color: '#666', textDecorationLine: 'line-through', fontSize: 12 },
-  price: { color: '#fff', fontSize: 24, fontWeight: '900' },
+  price: { color: '#fff', fontSize: 17, fontWeight: '900' },
   per: { color: '#888', fontSize: 12, marginTop: 1 },
+  chipTxt: { color: '#E5E5E5', fontSize: 13, fontWeight: '600' },
+  chipTxtOn: { color: '#111' },
 });

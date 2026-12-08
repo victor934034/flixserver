@@ -42,7 +42,7 @@
 .logoMark {
   width: 32px;
   height: 32px;
-  background: #E50914;
+  background: #C81D2C;
   border-radius: 4px;
   display: flex;
   align-items: center;
@@ -57,7 +57,7 @@
   margin-left: 12px;
   font-size: 22px;
   font-weight: 800;
-  color: #E50914;
+  color: #C81D2C;
   white-space: nowrap;
   opacity: 0;
   transition: opacity 0.2s;
@@ -120,7 +120,7 @@
   top: 0;
   bottom: 0;
   width: 3px;
-  background: #E50914;
+  background: #C81D2C;
   border-radius: 0 2px 2px 0;
 }
 
@@ -139,7 +139,7 @@
 .hero {
   position: relative;
   flex: 0 0 62vh;
-  background: #111;
+  background: #141317;
   background-size: cover;
   background-position: center 20%;
   overflow: hidden;
@@ -176,7 +176,7 @@
 }
 
 .heroBadge {
-  background: #E50914;
+  background: #C81D2C;
   color: #fff;
   font-size: 13px;
   font-weight: 900;
@@ -230,13 +230,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #fff;
-  color: #000;
+  background: #C81D2C;
+  color: #fff;
   border: none;
   padding: 13px 28px;
   font-size: 16px;
   font-weight: 700;
-  border-radius: 6px;
+  border-radius: 999px;
   cursor: pointer;
   outline: none;
   border: 3px solid transparent;
@@ -244,20 +244,20 @@
 }
 
 .btnPlay:hover {
-  background: rgba(255,255,255,0.85);
+  background: #DD2A3A;
 }
 
 .btnInfo {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(109,109,110,0.7);
+  background: #26232B;
   color: #fff;
   border: none;
   padding: 13px 28px;
   font-size: 16px;
   font-weight: 700;
-  border-radius: 6px;
+  border-radius: 999px;
   cursor: pointer;
   outline: none;
   border: 3px solid transparent;
@@ -364,7 +364,7 @@
   position: absolute;
   top: 6px;
   left: 6px;
-  background: #E50914;
+  background: #C81D2C;
   color: #fff;
   font-size: 9px;
   font-weight: 900;
@@ -375,7 +375,7 @@
 .cardPlaceholder {
   width: 100%;
   height: 100%;
-  background: #1a1a1a;
+  background: #1C1A20;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -418,7 +418,7 @@
   width: 48px;
   height: 48px;
   border: 4px solid rgba(255,255,255,0.1);
-  border-top-color: #E50914;
+  border-top-color: #C81D2C;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

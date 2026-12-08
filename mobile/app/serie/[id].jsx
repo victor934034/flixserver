@@ -12,6 +12,7 @@ import { startTogether } from '../../lib/togetherNav';
 import TogetherChooser from '../../components/TogetherChooser';
 import WatchedButton from '../../components/WatchedButton';
 import Comments from '../../components/Comments';
+import SimilarRow from '../../components/SimilarRow';
 import { resumeFrom, episodeMarks } from '../../lib/skipRules';
 import { useWatched } from '../../lib/watched';
 import { useDownloads } from '../../contexts/DownloadContext';
@@ -222,6 +223,7 @@ export default function SerieDetail() {
 
   // Baixa a temporada toda em fila (um por vez, pra nao saturar rede/disco).
   // Ja baixados/em andamento sao pulados; tocar de novo cancela a fila.
+  const [picked, setPicked] = useState(null);
   const seasonQueueAbort = useRef(false);
   const [seasonQueueRunning, setSeasonQueueRunning] = useState(false);
   const handleSeasonDownload = async () => {
@@ -354,9 +356,19 @@ export default function SerieDetail() {
     }
   };
 
+  const ordered = [...episodes].sort((a, b) => a.season_number !== b.season_number ? a.season_number - b.season_number : a.episode_number - b.episode_number);
+  // parou no meio: continua nele; terminou: vai para o seguinte
+  const lastIdx = lastEp ? ordered.findIndex(e => String(e.id) === lastEp.id) : -1;
+  const resumeEp = lastIdx >= 0 ? (lastEp.done ? ordered[lastIdx + 1] : ordered[lastIdx]) || null : null;
+  const target = resumeEp || ordered[0];
+  const versions = [['dubbing', 'file_dubbing', 'Dublado'], ['subtitled', 'file_subtitled', 'Legendado'], ['cinema', 'file_cinema', 'Original'], ['color', 'file_color', 'Colorido'], ['bw', 'file_bw', 'P&B']]
+    .filter(([, file]) => currentEps.some(e => e[file]));
+  const chosen = versions.find(v => v[0] === picked) || versions[0];
+  const play = (ep) => playEp(ep, picked && chosen && ep[chosen[1]] ? chosen[0] : undefined, epSeconds[String(ep.id)] || 0);
+
   if (loading) return (
     <View style={styles.center}>
-      <ActivityIndicator size="large" color="#E50914" />
+      <ActivityIndicator size="large" color="#C81D2C" />
     </View>
   );
   if (!serie) return (
@@ -367,102 +379,79 @@ export default function SerieDetail() {
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <View style={{ height: height * 0.36 }}>
-        <Image
-          source={{ uri: serie.backdrop_url || serie.poster_url }}
-          style={StyleSheet.absoluteFill}
-          resizeMode="cover"
-        />
-        <LinearGradient
-          colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.4)', '#0a0a0a']}
-          locations={[0.2, 0.65, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-        <TouchableOpacity style={[styles.back, { top: insets.top + 8 }]} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#fff" />
+      <View style={[styles.hero, { marginTop: insets.top + 8, height: Math.round((width - 24) * 0.86) }]}>
+        <Image source={{ uri: serie.backdrop_url || serie.poster_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <LinearGradient colors={['transparent', 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0.88)']} style={StyleSheet.absoluteFill} />
+        <TouchableOpacity accessibilityLabel="Voltar" style={styles.back} onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </TouchableOpacity>
+        <View style={styles.heroText}>
+          <Text style={styles.heroTitle} numberOfLines={3}>{serie.title}</Text>
+          <Text style={styles.heroMeta}>{[serie.year_start, serie.rating > 0 ? `★ ${Number(serie.rating).toFixed(1)}` : null, serie.age_rating, serie.total_seasons ? `${serie.total_seasons} temporada${serie.total_seasons > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ')}</Text>
+        </View>
       </View>
 
       <View style={styles.body}>
-        <Text style={styles.title}>{serie.title}</Text>
-        <View style={styles.tags}>
-          {serie.year_start && <Text style={styles.tag}>{serie.year_start}</Text>}
-          {serie.total_seasons && (
-            <Text style={styles.tag}>{serie.total_seasons} temp.</Text>
-          )}
-          {serie.rating > 0 && (
-            <Text style={styles.rating}>★ {Number(serie.rating).toFixed(1)}</Text>
-          )}
-        </View>
+        {!!target && (
+          <TouchableOpacity accessibilityRole="button" style={styles.btnPlay} onPress={() => play(target)}>
+            <Ionicons name="play" size={17} color="#111" />
+            <Text style={styles.btnPlayText}>{resumeEp ? `Continuar T${resumeEp.season_number}E${String(resumeEp.episode_number).padStart(2, '0')}` : 'Assistir'}</Text>
+          </TouchableOpacity>
+        )}
 
         <View style={styles.actionRow}>
-          {episodes.length > 0 && (() => {
-            const ordered = [...episodes].sort((a, b) =>
-              a.season_number !== b.season_number ? a.season_number - b.season_number : a.episode_number - b.episode_number
-            );
-            const firstEp = ordered[0];
-            // parou no meio: continua nele; terminou: vai para o seguinte
-            const lastIdx = lastEp ? ordered.findIndex(e => String(e.id) === lastEp.id) : -1;
-            const resumeEp = lastIdx >= 0 ? (lastEp.done ? ordered[lastIdx + 1] : ordered[lastIdx]) || null : null;
-            const target = resumeEp || firstEp;
-            return (
-              <TouchableOpacity style={styles.btnPlay} onPress={() => playEp(target, undefined, epSeconds[String(target.id)] || 0)}>
-                <Ionicons name="play" size={18} color="#000" />
-                <Text style={styles.btnPlayText}>
-                  {resumeEp
-                    ? `Continuar T${resumeEp.season_number} E${String(resumeEp.episode_number).padStart(2, '0')}`
-                    : 'Assistir'}
-                </Text>
-              </TouchableOpacity>
-            );
-          })()}
-          {!!serie.trailer_url && (
-            <TouchableOpacity style={styles.btnList} onPress={() => Linking.openURL(serie.trailer_url).catch(() => Alert.alert('Trailer', 'Não foi possível abrir o trailer.'))}>
-              <Ionicons name="logo-youtube" size={22} color="#fff" />
+          <TouchableOpacity style={styles.action} onPress={toggleList} disabled={listLoading}>
+            {listLoading ? <ActivityIndicator size="small" color="#fff" /> : <><Ionicons name={listItem ? 'checkmark' : 'add'} size={15} color="#fff" /><Text style={styles.actionTxt}>{listItem ? 'Na lista' : 'Lista'}</Text></>}
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.action} onPress={handleSeasonDownload}>
+            <Ionicons name={seasonQueueRunning ? 'stop' : 'download-outline'} size={15} color="#fff" />
+            <Text style={styles.actionTxt}>{seasonQueueRunning ? 'Parar' : 'Baixar'}</Text>
+          </TouchableOpacity>
+          {!!target && !target.iptv && (
+            <TouchableOpacity style={styles.action} onPress={() => { if (requireLogin('Entre para assistir junto com os amigos.')) setTogetherEp(target); }}>
+              <Ionicons name="people-outline" size={15} color="#fff" /><Text style={styles.actionTxt}>Juntos</Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={styles.btnList} onPress={toggleList} disabled={listLoading}>
-            {listLoading
-              ? <ActivityIndicator size="small" color="#E50914" />
-              : <Ionicons name={listItem ? 'heart' : 'heart-outline'} size={22} color={listItem ? '#E50914' : '#fff'} />}
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.btnList} onPress={shareSeries}>
-            <Ionicons name="share-social-outline" size={22} color="#fff" />
-          </TouchableOpacity>
+          <WatchedButton type="series" id={serie.id} pill />
         </View>
 
-        <WatchedButton type="series" id={serie.id} />
-
-        <View style={styles.likeRow}>
-          <TouchableOpacity
-            style={[styles.likeBtn, likeData.userVote === 'like' && styles.likeBtnActive]}
-            onPress={() => handleVote('like')} disabled={likeLoading}
-          >
-            <Ionicons name={likeData.userVote === 'like' ? 'thumbs-up' : 'thumbs-up-outline'} size={20} color={likeData.userVote === 'like' ? '#46d369' : '#888'} />
-            <Text style={[styles.likeCount, likeData.userVote === 'like' && { color: '#46d369' }]}>
-              {likeData.likes > 0 ? likeData.likes : 'Gostei'}
-            </Text>
-          </TouchableOpacity>
-          <View style={styles.likeSep} />
-          <TouchableOpacity
-            style={[styles.likeBtn, likeData.userVote === 'dislike' && styles.dislikeBtnActive]}
-            onPress={() => handleVote('dislike')} disabled={likeLoading}
-          >
-            <Ionicons name={likeData.userVote === 'dislike' ? 'thumbs-down' : 'thumbs-down-outline'} size={20} color={likeData.userVote === 'dislike' ? '#E50914' : '#888'} />
-            <Text style={[styles.likeCount, likeData.userVote === 'dislike' && { color: '#E50914' }]}>
-              {likeData.dislikes > 0 ? likeData.dislikes : 'Não gostei'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {serie.synopsis && (
-          <Text style={styles.synopsis}>{serie.synopsis}</Text>
+        {versions.length > 0 && (
+          <View style={styles.chipsRow}>
+            {versions.map(([key, , label]) => (
+              <TouchableOpacity key={key} accessibilityState={{ selected: key === chosen?.[0] }} style={[styles.chip, key === chosen?.[0] && styles.chipOn]} onPress={() => setPicked(key)}>
+                <Text style={[styles.chipTxt, key === chosen?.[0] && styles.chipTxtOn]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         )}
+
+        {!!serie.synopsis && <Text style={styles.synopsis}>{serie.synopsis}</Text>}
+
+        <View style={styles.extras}>
+          <TouchableOpacity style={styles.extra} onPress={() => handleVote('like')} disabled={likeLoading}>
+            <Ionicons name={likeData.userVote === 'like' ? 'thumbs-up' : 'thumbs-up-outline'} size={22} color={likeData.userVote === 'like' ? '#4ade80' : '#C9C5CE'} />
+            <Text style={styles.extraTxt}>{likeData.likes > 0 ? likeData.likes : 'Gostei'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.extra} onPress={() => handleVote('dislike')} disabled={likeLoading}>
+            <Ionicons name={likeData.userVote === 'dislike' ? 'thumbs-down' : 'thumbs-down-outline'} size={22} color={likeData.userVote === 'dislike' ? '#FF7A85' : '#C9C5CE'} />
+            <Text style={styles.extraTxt}>{likeData.dislikes > 0 ? likeData.dislikes : 'Não gostei'}</Text>
+          </TouchableOpacity>
+          {!!serie.trailer_url && (
+            <TouchableOpacity style={styles.extra} onPress={() => Linking.openURL(serie.trailer_url).catch(() => Alert.alert('Trailer', 'Não foi possível abrir o trailer.'))}>
+              <Ionicons name="film-outline" size={22} color="#C9C5CE" />
+              <Text style={styles.extraTxt}>Trailer</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity style={styles.extra} onPress={shareSeries}>
+            <Ionicons name="share-social-outline" size={22} color="#C9C5CE" />
+            <Text style={styles.extraTxt}>Compartilhar</Text>
+          </TouchableOpacity>
+        </View>
 
         {seasons.length > 0 && (
           <TouchableOpacity style={styles.seasonDropBtn} onPress={() => setSeasonModal(true)} activeOpacity={0.7}>
             <Text style={[styles.seasonDropTxt, { flexShrink: 1 }]} numberOfLines={1}>{seasonLabel(season)}</Text>
-            <Ionicons name="chevron-down" size={15} color="#fff" />
+            <Ionicons name="chevron-down" size={15} color="#111" />
           </TouchableOpacity>
         )}
 
@@ -488,7 +477,7 @@ export default function SerieDetail() {
                     <Text style={[styles.modalItemTxt, s === season && styles.modalItemTxtActive, { flex: 1 }]} numberOfLines={2}>
                       {seasonLabel(s)}
                     </Text>
-                    {s === season && <Ionicons name="checkmark" size={20} color="#E50914" />}
+                    {s === season && <Ionicons name="checkmark" size={20} color="#C81D2C" />}
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -496,24 +485,6 @@ export default function SerieDetail() {
             </View>
           </TouchableOpacity>
         </Modal>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={styles.sectionTitle}>
-            {currentEps.length} episódio{currentEps.length !== 1 ? 's' : ''}
-          </Text>
-          {currentEps.length > 0 && (
-            <TouchableOpacity
-              onPress={handleSeasonDownload}
-              activeOpacity={0.7}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: '#333' }}
-            >
-              <Ionicons name={seasonQueueRunning ? 'close-circle-outline' : 'download-outline'} size={15} color={seasonQueueRunning ? '#E50914' : '#ccc'} />
-              <Text style={{ color: seasonQueueRunning ? '#E50914' : '#ccc', fontSize: 12, fontWeight: '600' }}>
-                {seasonQueueRunning ? 'Parar fila' : 'Baixar temporada'}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
 
         {currentEps.map(ep => {
           const hasFile = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
@@ -527,7 +498,7 @@ export default function SerieDetail() {
             <View key={ep.id} style={styles.episodeWrap}>
               <TouchableOpacity
                 style={[styles.episode, !hasFile && styles.episodeDisabled]}
-                onPress={() => playEp(ep, undefined, epSeconds[String(ep.id)] || 0)}
+                onPress={() => play(ep)}
                 disabled={!hasFile}
                 activeOpacity={0.7}
               >
@@ -539,20 +510,10 @@ export default function SerieDetail() {
                       <Text style={styles.epNumText}>{ep.episode_number}</Text>
                     </View>
                   )}
-                  {hasFile && (
-                    <View style={styles.epPlayOverlay}>
-                      <Ionicons name="play-circle" size={28} color="#fff" />
-                    </View>
-                  )}
                   {seen && (
                     <View style={styles.epSeenBadge}>
                       <Ionicons name="checkmark" size={11} color="#fff" />
                       <Text style={styles.epSeenText}>Visto</Text>
-                    </View>
-                  )}
-                  {!seen && mark?.ratio > 0.01 && (
-                    <View style={styles.epBar}>
-                      <View style={[styles.epBarFill, { width: `${Math.round(mark.ratio * 100)}%` }]} />
                     </View>
                   )}
                   {dlSt.state === 'done' && (
@@ -562,18 +523,14 @@ export default function SerieDetail() {
                   )}
                 </View>
                 <View style={styles.epInfo}>
-                  <Text style={styles.epNum}>
-                    T{ep.season_number}E{String(ep.episode_number).padStart(2, '0')}
+                  <Text style={styles.epTitle} numberOfLines={2}>
+                    {ep.episode_number}. {ep.title || `Episódio ${ep.episode_number}`}
                   </Text>
-                  {isLast && <Text style={styles.epLast}>ÚLTIMO ASSISTIDO</Text>}
-                  <Text style={styles.epTitle} numberOfLines={1}>
-                    {ep.title || `Episódio ${ep.episode_number}`}
-                  </Text>
-                  {ep.synopsis && (
-                    <Text style={styles.epSynopsis} numberOfLines={2}>{ep.synopsis}</Text>
-                  )}
-                  {minutes > 0 && (
-                    <Text style={styles.epDuration}>{minutes}min</Text>
+                  <Text style={styles.epDuration}>{[minutes > 0 ? `${minutes} min` : null, isLast ? 'ÚLTIMO ASSISTIDO' : null].filter(Boolean).join(' · ')}</Text>
+                  {!seen && mark?.ratio > 0.01 && (
+                    <View style={styles.epBar}>
+                      <View style={[styles.epBarFill, { width: `${Math.round(mark.ratio * 100)}%` }]} />
+                    </View>
                   )}
                 </View>
               </TouchableOpacity>
@@ -594,11 +551,11 @@ export default function SerieDetail() {
                 >
                   {dlSt.state === 'downloading' ? (
                     <>
-                      <ActivityIndicator size="small" color="#E50914" />
+                      <ActivityIndicator size="small" color="#C81D2C" />
                       <Text style={styles.epDlPct}>{Math.round((dlSt.progress || 0) * 100)}%</Text>
                     </>
                   ) : dlSt.state === 'done' ? (
-                    <Ionicons name="trash-outline" size={16} color="#E50914" />
+                    <Ionicons name="trash-outline" size={16} color="#C81D2C" />
                   ) : (
                     <Ionicons name="download-outline" size={16} color="#666" />
                   )}
@@ -608,7 +565,8 @@ export default function SerieDetail() {
           );
         })}
       </View>
-      <View style={{ paddingHorizontal: 16 }}><Comments type="series" id={String(serie.id)} /></View>
+      <View style={{ paddingHorizontal: 16 }}><SimilarRow type="series" id={serie.id} genres={serie.genres} />
+        <Comments type="series" id={String(serie.id)} /></View>
       <View style={{ paddingBottom: 32 }} />
       <TogetherChooser
         visible={!!togetherEp}
@@ -621,60 +579,19 @@ export default function SerieDetail() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
-  center: { flex: 1, backgroundColor: '#0a0a0a', justifyContent: 'center', alignItems: 'center' },
-  back: {
-    position: 'absolute', left: 16,
-    backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 20, padding: 8,
-  },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
+  center: { flex: 1, backgroundColor: '#0F0E11', justifyContent: 'center', alignItems: 'center' },
   body: { paddingHorizontal: 16, paddingBottom: 48 },
-  title: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 8 },
-  actionRow: { flexDirection: 'row', gap: 10, marginBottom: 16, alignItems: 'center' },
-  likeRow: {
-    flexDirection: 'row', backgroundColor: '#111', borderRadius: 10,
-    marginBottom: 16, overflow: 'hidden',
-  },
-  likeBtn: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    paddingVertical: 13, gap: 8,
-  },
-  likeBtnActive: { backgroundColor: '#0d2a0d' },
-  dislikeBtnActive: { backgroundColor: '#2a0d0d' },
-  likeSep: { width: 1, backgroundColor: '#1e1e1e', marginVertical: 8 },
-  likeCount: { color: '#888', fontSize: 14, fontWeight: '600' },
-  btnPlay: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#fff', paddingVertical: 14, borderRadius: 8, gap: 8,
-  },
-  btnPlayText: { color: '#000', fontSize: 16, fontWeight: '700' },
-  btnList: {
-    width: 50, height: 50, borderRadius: 8,
-    backgroundColor: '#1a1a1a', justifyContent: 'center', alignItems: 'center',
-    borderWidth: 1, borderColor: '#2a2a2a',
-  },
-  tags: { flexDirection: 'row', gap: 12, marginBottom: 12, alignItems: 'center' },
-  tag: { color: '#b3b3b3', fontSize: 13 },
-  rating: { color: '#ffa500', fontSize: 13, fontWeight: '600' },
-  synopsis: { color: '#ccc', fontSize: 14, lineHeight: 22, marginBottom: 20 },
-  seasonDropBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    alignSelf: 'flex-start', maxWidth: '100%',
-    paddingHorizontal: 16, paddingVertical: 10,
-    borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    marginBottom: 16,
-  },
-  seasonDropTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },
   modalOverlay: {
     flex: 1, backgroundColor: 'rgba(0,0,0,0.65)',
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    backgroundColor: '#141414', borderTopLeftRadius: 16, borderTopRightRadius: 16,
+    backgroundColor: '#18161B', borderTopLeftRadius: 16, borderTopRightRadius: 16,
     paddingTop: 12, paddingHorizontal: 0,
   },
   modalHandle: {
-    width: 36, height: 4, borderRadius: 2, backgroundColor: '#333',
+    width: 36, height: 4, borderRadius: 2, backgroundColor: '#39353F',
     alignSelf: 'center', marginBottom: 16,
   },
   modalTitle: {
@@ -689,33 +606,15 @@ const styles = StyleSheet.create({
   },
   modalItemTxt: { color: '#b3b3b3', fontSize: 16 },
   modalItemTxtActive: { color: '#fff', fontWeight: '700' },
-  sectionTitle: {
-    color: '#555', fontSize: 11, marginBottom: 12,
-    textTransform: 'uppercase', letterSpacing: 1,
-  },
-  episodeWrap: {
-    flexDirection: 'row', alignItems: 'center',
-    borderBottomWidth: 1, borderBottomColor: '#141414',
-  },
-  episode: {
-    flex: 1, flexDirection: 'row', alignItems: 'flex-start',
-    paddingVertical: 12, gap: 12,
-  },
   episodeDisabled: { opacity: 0.45 },
   epDlBtn: {
     width: 40, alignItems: 'center', justifyContent: 'center',
     paddingRight: 4, gap: 2,
   },
-  epDlPct: { color: '#E50914', fontSize: 9, fontWeight: '700' },
+  epDlPct: { color: '#C81D2C', fontSize: 9, fontWeight: '700' },
   epDlBadge: {
     position: 'absolute', bottom: 4, right: 4,
     backgroundColor: 'rgba(0,0,0,0.7)', borderRadius: 8, padding: 1,
-  },
-  epThumb: { width: 120, height: 68, borderRadius: 6, overflow: 'hidden', position: 'relative' },
-  epThumbImg: { width: '100%', height: '100%' },
-  epThumbPlaceholder: {
-    width: '100%', height: '100%',
-    backgroundColor: '#1a1a1a', justifyContent: 'center', alignItems: 'center',
   },
   epNumText: { color: '#555', fontSize: 18, fontWeight: '700' },
   epPlayOverlay: {
@@ -723,14 +622,40 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
     backgroundColor: 'rgba(0,0,0,0.3)',
   },
-  epInfo: { flex: 1 },
-  epBar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: 'rgba(255,255,255,0.3)' },
-  epBarFill: { height: '100%', backgroundColor: '#E50914' },
   epSeenBadge: { position: 'absolute', top: 4, left: 4, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: '#16A34A', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 },
   epSeenText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  epLast: { color: '#E50914', fontSize: 10, fontWeight: '800', letterSpacing: 0.5, marginBottom: 2 },
+  epLast: { color: '#C81D2C', fontSize: 10, fontWeight: '800', letterSpacing: 0.5, marginBottom: 2 },
   epNum: { color: '#666', fontSize: 11, marginBottom: 3 },
-  epTitle: { color: '#fff', fontSize: 14, fontWeight: '600', marginBottom: 4 },
   epSynopsis: { color: '#666', fontSize: 12, lineHeight: 16 },
-  epDuration: { color: '#555', fontSize: 11, marginTop: 4 },
+  hero: { marginHorizontal: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#222027', justifyContent: 'flex-end' },
+  heroText: { padding: 14 },
+  heroTitle: { color: '#fff', fontSize: 28, fontWeight: '900', marginBottom: 6 },
+  heroMeta: { color: 'rgba(255,255,255,0.8)', fontSize: 12.5 },
+  back: { position: 'absolute', left: 14, top: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  btnPlay: { height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 999, marginTop: 12 },
+  btnPlayText: { color: '#111', fontSize: 15, fontWeight: '800' },
+  actionRow: { flexDirection: 'row', gap: 6, marginTop: 12, marginBottom: 12 },
+  action: { flex: 1, height: 42, flexDirection: 'row', gap: 4, borderRadius: 999, backgroundColor: '#26232B', alignItems: 'center', justifyContent: 'center' },
+  actionTxt: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  chip: { height: 34, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', justifyContent: 'center' },
+  chipOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  chipTxt: { color: '#E5E5E5', fontSize: 13, fontWeight: '600' },
+  chipTxtOn: { color: '#111' },
+  extras: { flexDirection: 'row', marginTop: 4, marginBottom: 18, paddingVertical: 4, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#222027' },
+  extra: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10 },
+  extraTxt: { color: '#8B8691', fontSize: 11.5, fontWeight: '700' },
+  synopsis: { color: '#E5E5E5', fontSize: 14, lineHeight: 21, marginBottom: 12 },
+  seasonDropBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', height: 36, paddingHorizontal: 16, borderRadius: 999, backgroundColor: '#fff', marginBottom: 12 },
+  seasonDropTxt: { color: '#111', fontSize: 13, fontWeight: '800' },
+  episodeWrap: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
+  episode: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  epThumb: { width: 104, height: 60, borderRadius: 10, overflow: 'hidden', backgroundColor: '#222027' },
+  epThumbImg: { width: 104, height: 60 },
+  epThumbPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  epInfo: { flex: 1 },
+  epTitle: { color: '#fff', fontSize: 13.5, fontWeight: '800' },
+  epDuration: { color: '#8B8691', fontSize: 11.5, marginTop: 3 },
+  epBar: { height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 6, overflow: 'hidden' },
+  epBarFill: { height: 3, backgroundColor: '#C81D2C' },
 });

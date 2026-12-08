@@ -1,7 +1,7 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-const ACCENT = '#E50914';
+const ACCENT = '#C81D2C';
 export const brl = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 export const periodOf = (p) => (p.duration_days ? (p.duration_days <= 31 ? '/mês' : p.duration_days <= 100 ? '/trimestre' : '/ano') : '/mês');
 export const periodName = (p) => (p.duration_days ? (p.duration_days <= 31 ? 'mensal' : p.duration_days <= 100 ? 'trimestral' : 'anual') : 'mensal');
@@ -44,7 +44,7 @@ export default function PlanCard({ plan, selected, onPress, features = [], subti
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: '#141414', borderRadius: 18, padding: 20, paddingTop: 22, marginTop: 14, borderWidth: 1.5, borderColor: '#1F1F1F' },
+  card: { backgroundColor: '#18161B', borderRadius: 18, padding: 20, paddingTop: 22, marginTop: 14, borderWidth: 1.5, borderColor: '#222027' },
   cardOn: { borderColor: ACCENT, shadowColor: ACCENT, shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 0 }, elevation: 10, backgroundColor: '#150d0d' },
   pill: { position: 'absolute', top: -12, left: 18, backgroundColor: ACCENT, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
   pillTxt: { color: '#fff', fontSize: 11, fontWeight: '900', letterSpacing: 0.6 },
@@ -58,7 +58,7 @@ const s = StyleSheet.create({
   old: { color: '#666', textDecorationLine: 'line-through', fontSize: 14, paddingBottom: 8 },
   price: { color: '#fff', fontSize: 36, fontWeight: '900' },
   per: { color: '#888', fontSize: 15, paddingBottom: 8 },
-  list: { borderTopWidth: 1, borderTopColor: '#262626', marginTop: 16, paddingTop: 14, gap: 10 },
+  list: { borderTopWidth: 1, borderTopColor: '#2D2A33', marginTop: 16, paddingTop: 14, gap: 10 },
   feat: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   featTxt: { color: '#E5E5E5', fontSize: 15 },
 });

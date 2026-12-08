@@ -269,7 +269,7 @@ export default function Downloads() {
   }
 
   return <div className={styles.shell}>
-    <header className={styles.bar}><Link href="/" className={styles.logo}>FLIXHOME</Link><Link href="/"><FiArrowLeft aria-hidden /> Voltar ao catálogo</Link></header>
+    <header className={styles.bar}><Link href="/" className={styles.logo}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></Link><Link href="/"><FiArrowLeft aria-hidden /> Voltar ao catálogo</Link></header>
     <main className={styles.main}>
       <header className={styles.heading}><h1>Downloads</h1><p>Pesquise títulos e acompanhe seus downloads neste computador.</p></header>
       <section className={styles.panel} aria-labelledby="destination-title">

@@ -467,7 +467,7 @@ export default function VideoPlayer({ content, onProgress, startAt = 0, onClose,
           {onClose && (
             <button
               onClick={onClose}
-              style={{ marginTop: 10, padding: '12px 28px', background: '#E50914', border: 'none', borderRadius: 8, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
+              style={{ marginTop: 10, padding: '12px 28px', background: '#C81D2C', border: 'none', borderRadius: 8, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}
             >
               Voltar
             </button>
@@ -538,7 +538,7 @@ export default function VideoPlayer({ content, onProgress, startAt = 0, onClose,
           ⚠ Codec incompatível com este navegador (vídeo H.265 ou áudio AC3).{' '}
           <button
             onClick={(e) => { e.stopPropagation(); activateRemux(); }}
-            style={{ background: '#E50914', color: '#fff', border: 'none', borderRadius: 6, padding: '4px 12px', cursor: 'pointer', fontWeight: 700, fontSize: 13, marginLeft: 8 }}
+            style={{ background: '#C81D2C', color: '#fff', border: 'none', borderRadius: 6, padding: '4px 12px', cursor: 'pointer', fontWeight: 700, fontSize: 13, marginLeft: 8 }}
           >
             Corrigir áudio
           </button>

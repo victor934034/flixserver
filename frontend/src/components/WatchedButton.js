@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useWatched } from '../lib/watched';
 
-const BASE = { background: '#1f1f1f', color: '#e5e5e5', border: '1px solid #2a2a2a', borderRadius: 8, padding: '12px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 15 };
+const BASE = { background: '#26232B', color: '#fff', border: '1px solid transparent', borderRadius: 999, padding: '12px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 15 };
 
 export default function WatchedButton({ type, id }) {
   const { enabled, has, toggle } = useWatched();

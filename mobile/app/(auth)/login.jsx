@@ -55,15 +55,9 @@ export default function LoginScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.logo}>FLIXHOME</Text>
+        <Text style={styles.logo}><Text style={{ color: '#fff' }}>FLIX</Text><Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
 
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.linkBtn}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
-        >
-          <Text style={styles.linkText}>← <Text style={styles.linkHighlight}>Continuar sem entrar</Text></Text>
-        </TouchableOpacity>
+        <Text style={styles.title}>Entrar</Text>
 
         <View style={styles.tabRow}>
           <TouchableOpacity
@@ -156,50 +150,55 @@ export default function LoginScreen() {
             </TouchableOpacity>
           </View>
         )}
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.ghost}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+        >
+          <Text style={styles.ghostText}>Continuar sem entrar</Text>
+        </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
   content: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  logo: {
-    fontSize: 36, fontWeight: '900', color: '#E50914',
-    textAlign: 'center', letterSpacing: 6, marginBottom: 32,
-  },
-  tabRow: {
-    flexDirection: 'row', backgroundColor: '#1a1a1a',
-    borderRadius: 10, padding: 4, marginBottom: 28,
-  },
-  tab: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
-  tabActive: { backgroundColor: '#E50914' },
-  tabText: { color: '#666', fontWeight: '600', fontSize: 13 },
-  tabTextActive: { color: '#fff' },
+  logo: { fontSize: 18, fontWeight: '900', marginBottom: 24 },
+  title: { fontSize: 24, fontWeight: '900', color: '#fff', marginBottom: 16 },
+  ghost: { height: 48, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  ghostText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  tabRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
+  tab: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: '#39353F' },
+  tabActive: { backgroundColor: '#fff', borderColor: '#fff' },
+  tabText: { color: '#C9C5CE', fontWeight: '700', fontSize: 13 },
+  tabTextActive: { color: '#111' },
   hint: { color: '#555', fontSize: 13, textAlign: 'center', marginBottom: 20, lineHeight: 18 },
   input: {
-    backgroundColor: '#1f1f1f', color: '#fff', padding: 16,
-    borderRadius: 8, marginBottom: 14, fontSize: 16,
-    borderWidth: 1, borderColor: '#2a2a2a',
+    backgroundColor: '#222027', color: '#fff', padding: 16,
+    borderRadius: 12, marginBottom: 14, fontSize: 16,
+    borderWidth: 1, borderColor: '#2D2A33',
   },
   passwordWrap: {
     position: 'relative', justifyContent: 'center', marginBottom: 14,
   },
   passwordInput: {
-    backgroundColor: '#1f1f1f', color: '#fff', padding: 16, paddingRight: 48,
-    borderRadius: 8, fontSize: 16,
-    borderWidth: 1, borderColor: '#2a2a2a',
+    backgroundColor: '#222027', color: '#fff', padding: 16, paddingRight: 48,
+    borderRadius: 12, fontSize: 16,
+    borderWidth: 1, borderColor: '#2D2A33',
   },
   eyeBtn: {
     position: 'absolute', right: 4, top: 0, bottom: 0,
     width: 44, alignItems: 'center', justifyContent: 'center',
   },
   button: {
-    backgroundColor: '#E50914', padding: 16,
-    borderRadius: 8, alignItems: 'center', marginBottom: 16,
+    backgroundColor: '#C81D2C', padding: 16,
+    borderRadius: 999, alignItems: 'center', marginBottom: 16,
   },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   linkBtn: { alignItems: 'center', padding: 8 },
   linkText: { color: '#b3b3b3', fontSize: 14 },
-  linkHighlight: { color: '#E50914', fontWeight: '600' },
+  linkHighlight: { color: '#C81D2C', fontWeight: '600' },
 });

@@ -127,13 +127,13 @@ export default function FilmePage() {
               <div className={styles.actions}>
                 {(movie.file_dubbing || movie.file_subtitled || movie.file_cinema || movie.file_4k) ? (
                   <button className={styles.btnPlay} onClick={handlePlay}>
-                    ▶ {resumeAt > 5 ? 'Continuar Assistindo' : 'Assistir'}
+                    {resumeAt > 5 ? 'Continuar Assistindo' : 'Assistir'}
                   </button>
                 ) : (
                   <span className={styles.noVideo}>Vídeo não disponível</span>
                 )}
                 {(movie.file_dubbing || movie.file_subtitled || movie.file_cinema || movie.file_4k) && getToken() && (
-                  <TogetherButton contentType="movie" contentId={movie.id} title={movie.title} poster={movie.poster_url} style={{ background: '#1f1f1f', color: '#e5e5e5', border: '1px solid #2a2a2a', borderRadius: 8, padding: '12px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 15 }} />
+                  <TogetherButton contentType="movie" contentId={movie.id} title={movie.title} poster={movie.poster_url} style={{ background: '#26232B', color: '#fff', border: '1px solid transparent', borderRadius: 999, padding: '12px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 15 }} />
                 )}
                 {getToken() && <WatchedButton type="movie" id={movie.id} />}
                 {movie.trailer_url && (

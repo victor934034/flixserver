@@ -471,7 +471,7 @@ export default function EditarSerie() {
                 {r.poster_url ? (
                   <img src={r.poster_url} alt="" style={{ width: 36, height: 54, borderRadius: 4, objectFit: 'cover', flexShrink: 0 }} />
                 ) : (
-                  <div style={{ width: 36, height: 54, borderRadius: 4, background: '#222', flexShrink: 0 }} />
+                  <div style={{ width: 36, height: 54, borderRadius: 4, background: '#242027', flexShrink: 0 }} />
                 )}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>{r.title}</div>
@@ -623,7 +623,7 @@ export default function EditarSerie() {
         </div>
 
         {(renumPreview?.moves?.length > 0 || renumRunning) && (
-          <div style={{ background: '#141414', border: '1px solid #2a2a2a', borderRadius: 10, padding: 16, marginBottom: 16 }}>
+          <div style={{ background: '#151316', border: '1px solid #29252C', borderRadius: 10, padding: 16, marginBottom: 16 }}>
             {renumRunning ? (
               <p style={{ color: '#fff', margin: 0 }}>
                 {renumProgress?.phase === 'metadata' ? 'Buscando nome/imagem no TMDB' : 'Movendo arquivos'}

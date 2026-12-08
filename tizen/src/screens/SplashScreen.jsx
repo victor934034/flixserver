@@ -6,7 +6,7 @@ function ProgressBar({ progress }) {
     <div style={{ width: 320, height: 3, background: 'rgba(255,255,255,0.08)', borderRadius: 2, overflow: 'hidden' }}>
       <div style={{
         height: '100%', borderRadius: 2,
-        background: 'linear-gradient(90deg, #c91c2c, #e8354a)',
+        background: 'linear-gradient(90deg, #C81D2C, #e8354a)',
         width: progress + '%',
         transition: 'width 0.4s ease',
       }} />
@@ -59,7 +59,7 @@ export default function SplashScreen({ onReady }) {
   return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 9999,
-      background: '#0a0a0a',
+      background: '#0F0E11',
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center',
       gap: 0,
@@ -74,17 +74,17 @@ export default function SplashScreen({ onReady }) {
         style={{
           width: 120, height: 120, borderRadius: 24, objectFit: 'cover',
           marginBottom: 28,
-          boxShadow: '0 0 60px rgba(201,28,44,0.35), 0 8px 40px rgba(0,0,0,0.8)',
+          boxShadow: '0 0 60px rgba(200,29,44,0.35), 0 8px 40px rgba(0,0,0,0.8)',
         }}
       />
       <div style={{
         fontSize: 72, fontWeight: 900, letterSpacing: 12,
-        color: '#c91c2c',
-        textShadow: '0 0 60px rgba(201,28,44,0.35), 0 4px 30px rgba(0,0,0,0.9)',
+        color: '#fff',
+        textShadow: '0 0 60px rgba(200,29,44,0.35), 0 4px 30px rgba(0,0,0,0.9)',
         marginBottom: 6,
         fontFamily: "'Outfit', system-ui, -apple-system, sans-serif",
       }}>
-        FLIXHOME
+        FLIX<span style={{ color: '#FF7A85' }}>HOME</span>
       </div>
 
       {/* Tagline */}

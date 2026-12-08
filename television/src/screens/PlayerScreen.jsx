@@ -23,7 +23,7 @@ const r = v => Math.max(1, Math.round(v * S));
 
 const SEEK_MS    = 10_000;
 const HIDE_DELAY = 5_000;
-const ACCENT     = '#c91c2c';
+const ACCENT     = '#C81D2C';
 
 // Parseia VTT externo para overlay manual de legenda (expo-video não tem seleção nativa de textTracks)
 function parseVtt(text) {
@@ -114,11 +114,9 @@ const CtrlBtn = React.forwardRef(function CtrlBtn(
       nextFocusUp={nextFocusUp}
       style={[s.ctrlBtn, foc && s.ctrlBtnFoc, active && s.ctrlBtnActive]}
     >
-      <View style={[s.ctrlBtnCircle, foc && s.ctrlBtnCircleFoc, active && !foc && s.ctrlBtnCircleActive]}>
-        <Ionicons name={icon} size={r(20)} color={active && !foc ? ACCENT : '#fff'} />
-      </View>
+      <Ionicons name={icon} size={r(18)} color={active ? '#111' : '#fff'} />
       {!!label && (
-        <Text style={[s.ctrlBtnLabel, foc && s.ctrlBtnLabelFoc]}>{label}</Text>
+        <Text style={[s.ctrlBtnLabel, active && s.ctrlBtnLabelActive]}>{label}</Text>
       )}
     </Pressable>
   );
@@ -143,11 +141,8 @@ const PlayBtn = React.forwardRef(function PlayBtn(
       style={s.playBtnWrap}
     >
       <View style={[s.playBtnCircle, foc && s.playBtnCircleFoc]}>
-        <Ionicons name={isPlaying ? 'pause' : 'play'} size={r(32)} color="#0a0a0a" />
+        <Ionicons name={isPlaying ? 'pause' : 'play'} size={r(26)} color="#fff" />
       </View>
-      <Text style={[s.ctrlBtnLabel, foc && s.ctrlBtnLabelFoc]}>
-        {isPlaying ? 'Pausar' : 'Reproduzir'}
-      </Text>
     </Pressable>
   );
 });
@@ -840,7 +835,7 @@ function Player({ navigation, route }) {
             </View>
             <View style={{ flexDirection: 'row' }}>
               {tg.members.slice(0, 4).map((m, i) => (
-                <View key={m.id} style={[s.tgAv, { marginLeft: i ? -r(10) : 0, backgroundColor: ['#7c3aed', '#0ea5e9', '#f97316', '#e11d48'][i % 4], borderColor: m.voice ? '#22C55E' : '#0A0A0A' }]}>
+                <View key={m.id} style={[s.tgAv, { marginLeft: i ? -r(10) : 0, backgroundColor: ['#7c3aed', '#0ea5e9', '#f97316', '#e11d48'][i % 4], borderColor: m.voice ? '#22C55E' : '#0F0E11' }]}>
                   <Text style={s.tgAvTxt}>{String(m.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()}</Text>
                 </View>
               ))}
@@ -1140,7 +1135,7 @@ function Player({ navigation, route }) {
             style={({ focused }) => ({ backgroundColor: focused ? '#fff' : 'rgba(20,20,20,0.92)', borderRadius: r(10), borderWidth: 2, borderColor: '#fff', paddingHorizontal: r(34), paddingVertical: r(18) })}
           >
             {({ focused }) => (
-              <Text style={{ color: focused ? '#0a0a0a' : '#fff', fontSize: r(24), fontWeight: '900' }}>
+              <Text style={{ color: focused ? '#0F0E11' : '#fff', fontSize: r(24), fontWeight: '900' }}>
                 {prompt === 'intro' ? 'Pular abertura' : 'Próximo episódio'}  ⏭
               </Text>
             )}
@@ -1157,7 +1152,7 @@ const s = StyleSheet.create({
   zap:          { position: 'absolute', zIndex: 40, top: r(150), right: r(60), flexDirection: 'row', alignItems: 'center', gap: r(22), backgroundColor: 'rgba(16,16,16,0.94)', borderRadius: r(16), paddingHorizontal: r(34), paddingVertical: r(22), maxWidth: r(900) },
   zapNum:       { color: '#fff', fontSize: r(52), fontWeight: '900' },
   zapName:      { color: '#E5E5E5', fontSize: r(32), fontWeight: '800', flexShrink: 1 },
-  notice:       { position: 'absolute', zIndex: 41, top: r(150), alignSelf: 'center', backgroundColor: '#262626', borderRadius: r(14), borderWidth: 2, borderColor: '#FBBF24', paddingHorizontal: r(34), paddingVertical: r(18) },
+  notice:       { position: 'absolute', zIndex: 41, top: r(150), alignSelf: 'center', backgroundColor: '#2D2A33', borderRadius: r(14), borderWidth: 2, borderColor: '#FBBF24', paddingHorizontal: r(34), paddingVertical: r(18) },
   noticeTxt:    { color: '#fff', fontSize: r(28), fontWeight: '800' },
   tgBadge:      { position: 'absolute', top: r(24), right: r(32), zIndex: 30, alignItems: 'flex-end', gap: r(6) },
   tgRow:        { flexDirection: 'row', alignItems: 'center', gap: r(16) },
@@ -1167,7 +1162,7 @@ const s = StyleSheet.create({
   tgAv:         { width: r(52), height: r(52), borderRadius: r(26), borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   tgAvTxt:      { color: '#fff', fontWeight: '800', fontSize: r(20) },
   tgBadgeTxt:   { color: '#fff', fontSize: r(15), fontWeight: '700', backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: r(14), paddingVertical: r(8), borderRadius: r(999), overflow: 'hidden' },
-  tgToast:      { color: '#fff', fontSize: r(14), backgroundColor: 'rgba(229,9,20,0.85)', paddingHorizontal: r(12), paddingVertical: r(6), borderRadius: r(8), overflow: 'hidden' },
+  tgToast:      { color: '#fff', fontSize: r(14), backgroundColor: 'rgba(200,29,44,0.85)', paddingHorizontal: r(12), paddingVertical: r(6), borderRadius: r(8), overflow: 'hidden' },
   root: { flex: 1, backgroundColor: '#000' },
 
   center: {
@@ -1212,7 +1207,7 @@ const s = StyleSheet.create({
   },
   topSub:   { color: 'rgba(255,255,255,0.5)', fontSize: r(12), marginTop: r(2) },
   verBadge: {
-    backgroundColor: 'rgba(201,28,44,0.85)',
+    backgroundColor: 'rgba(200,29,44,0.85)',
     borderRadius: r(6), paddingHorizontal: r(12), paddingVertical: r(6), marginRight: r(10),
   },
   verBadgeTxt: { color: '#fff', fontSize: r(12), fontWeight: '800', letterSpacing: 0.5 },
@@ -1269,69 +1264,35 @@ const s = StyleSheet.create({
 
   // Button row
   btnRow: {
-    flexDirection: 'row', alignItems: 'flex-end', gap: r(4),
+    flexDirection: 'row', alignItems: 'center', gap: r(8),
   },
   timeTxt: {
     color: 'rgba(255,255,255,0.85)', fontSize: r(14), fontWeight: '700',
-    minWidth: r(60), paddingBottom: r(6),
+    minWidth: r(60),
   },
   timeRight: { textAlign: 'right' },
-  leftBtns:  { flexDirection: 'row', alignItems: 'center', gap: r(4) },
-  rightBtns: { flexDirection: 'row', alignItems: 'center', gap: r(4) },
+  leftBtns:  { flexDirection: 'row', alignItems: 'center', gap: r(8) },
+  rightBtns: { flexDirection: 'row', alignItems: 'center', gap: r(8) },
 
-  // CtrlBtn circular
+  // Botões em pílula (design TV): foco = anel branco
   ctrlBtn: {
-    flexDirection: 'column', alignItems: 'center', gap: r(8),
-    paddingHorizontal: r(6), paddingVertical: r(4),
-    minWidth: r(72),
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: r(6),
+    height: r(44), paddingHorizontal: r(14), borderRadius: 999,
+    backgroundColor: '#26232B', borderWidth: r(3), borderColor: 'transparent',
   },
-  ctrlBtnFoc:    {},
-  ctrlBtnActive: {},
-  ctrlBtnCircle: {
-    width: r(54), height: r(54), borderRadius: r(27),
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: r(3), borderColor: 'rgba(255,255,255,0.18)',
-    backgroundColor: 'transparent',
-  },
-  // Mesmo motivo do playBtnCircleFoc: diferença antiga (borda branca 22%
-  // opaca -> 100% opaca) era sutil demais pra notar de relance na TV.
-  ctrlBtnCircleFoc: {
-    borderColor: ACCENT,
-    backgroundColor: 'rgba(201,28,44,0.25)',
-    transform: [{ scale: 1.2 }],
-  },
-  ctrlBtnCircleActive: {
-    borderColor: ACCENT,
-    backgroundColor: 'rgba(201,28,44,0.2)',
-  },
-  ctrlBtnLabel: {
-    fontSize: r(12), fontWeight: '600',
-    color: 'rgba(255,255,255,0.45)', textAlign: 'center',
-  },
-  ctrlBtnLabelFoc: { color: '#fff' },
+  ctrlBtnFoc:    { borderColor: '#fff' },
+  ctrlBtnActive: { backgroundColor: '#fff' },
+  ctrlBtnLabel: { fontSize: r(13), fontWeight: '700', color: '#fff' },
+  ctrlBtnLabelActive: { color: '#111' },
 
-  // PlayBtn grande
-  playBtnWrap: {
-    flexDirection: 'column', alignItems: 'center', gap: r(10),
-    paddingHorizontal: r(4),
-  },
+  // Play: círculo vermelho
+  playBtnWrap: { alignItems: 'center', paddingHorizontal: r(4) },
   playBtnCircle: {
-    width: r(88), height: r(88), borderRadius: r(44),
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    borderWidth: r(3), borderColor: 'transparent',
+    width: r(56), height: r(56), borderRadius: r(28),
+    backgroundColor: ACCENT, borderWidth: r(3), borderColor: 'transparent',
     alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: r(16), elevation: 8,
   },
-  // Sem foco, o botão ficava sempre parecido (88% vs 100% de opacidade branca
-  // era imperceptível) — dava a impressão de "travado" no play/pause mesmo
-  // quando o foco já tinha ido pra outro botão. Diferença bem mais óbvia
-  // agora: opaco+anel vermelho quando focado vs esmaecido quando não.
-  playBtnCircleFoc: {
-    backgroundColor: '#fff',
-    borderColor: ACCENT,
-    shadowColor: ACCENT, shadowOpacity: 0.7, shadowRadius: r(28), elevation: 14,
-    transform: [{ scale: 1.15 }],
-  },
+  playBtnCircleFoc: { borderColor: '#fff', transform: [{ scale: 1.15 }] },
 });
 
 // PanelOpt styles

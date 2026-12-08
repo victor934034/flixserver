@@ -35,11 +35,11 @@ class ErrorBoundary extends React.Component {
   render() {
     if (!this.state.hasError) return this.props.children;
     return (
-      <div style={{ width: '100%', height: '100%', background: '#141414', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
-        <div style={{ fontSize: 64, color: '#E50914' }}>!</div>
+      <div style={{ width: '100%', height: '100%', background: '#18161B', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+        <div style={{ fontSize: 64, color: '#C81D2C' }}>!</div>
         <div style={{ fontSize: 22, fontWeight: 700, color: '#fff' }}>Algo deu errado</div>
         <div style={{ fontSize: 14, color: '#666', maxWidth: 600, textAlign: 'center' }}>{this.state.msg}</div>
-        <button onClick={() => window.location.reload()} style={{ marginTop: 24, padding: '14px 40px', background: '#E50914', border: 'none', borderRadius: 10, color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>
+        <button onClick={() => window.location.reload()} style={{ marginTop: 24, padding: '14px 40px', background: '#C81D2C', border: 'none', borderRadius: 999, color: '#fff', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>
           Recarregar
         </button>
       </div>
@@ -85,7 +85,7 @@ function ProfileGate() {
 }
 
 function Blank() {
-  return <div style={{ width: '100%', height: '100%', background: '#141414' }} />;
+  return <div style={{ width: '100%', height: '100%', background: '#18161B' }} />;
 }
 
 // ── Cast watcher ──────────────────────────────────────────────────────────────
@@ -197,7 +197,7 @@ export default function App() {
     <ErrorBoundary>
       <AuthProvider>
         <HashRouter>
-          <div style={{ width: 1920, height: 1080, background: '#0a0a0a', overflow: 'hidden', position: 'relative', fontFamily: "'Outfit', system-ui, -apple-system, sans-serif" }}>
+          <div style={{ width: 1920, height: 1080, background: '#0F0E11', overflow: 'hidden', position: 'relative', fontFamily: "'Outfit', system-ui, -apple-system, sans-serif" }}>
             <SplashOrchestrator>
               <CastWatcher />
               <TogetherInvites />

@@ -11,7 +11,7 @@
   margin-bottom: 1.5rem;
 }
 
-.dropzone.active { border-color: var(--accent); background: rgba(229,9,20,0.05); }
+.dropzone.active { border-color: var(--accent); background: rgba(208,31,48,0.05); }
 .dropzone:hover { border-color: var(--text-muted); }
 
 .dropText { font-size: 1rem; color: var(--text-primary); margin-bottom: 0.5rem; }
@@ -50,7 +50,7 @@
 }
 
 .fileItem.done { border-color: rgba(70,211,105,0.3); }
-.fileItem.error { border-color: rgba(229,9,20,0.3); }
+.fileItem.error { border-color: rgba(208,31,48,0.3); }
 
 .fileHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.5rem; }
 

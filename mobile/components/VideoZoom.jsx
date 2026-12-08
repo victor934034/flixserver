@@ -53,7 +53,7 @@ function Slider({ value, onChange, accent }) {
 }
 
 // Conteúdo do painel "Tela": enquadramento, zoom, posição e restaurar.
-export function ZoomPanel({ zoom: Z, accent = '#E50914' }) {
+export function ZoomPanel({ zoom: Z, accent = '#C81D2C' }) {
   const pctText = `${Math.round(Z.zoom * 100)}%`;
   return (
     <View>
@@ -115,7 +115,7 @@ export function ZoomPanel({ zoom: Z, accent = '#E50914' }) {
           <Text style={st.rowText}>Lembrar o zoom</Text>
           <Text style={st.rowHint}>Mantém o nível de zoom nos próximos vídeos</Text>
         </View>
-        <Switch value={Z.remember} onValueChange={Z.setRemember} trackColor={{ true: accent, false: '#333' }} thumbColor="#fff" />
+        <Switch value={Z.remember} onValueChange={Z.setRemember} trackColor={{ true: accent, false: '#39353F' }} thumbColor="#fff" />
       </View>
 
       <TouchableOpacity style={st.resetBtn} onPress={Z.reset} activeOpacity={0.8}>

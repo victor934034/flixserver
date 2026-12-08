@@ -20,7 +20,7 @@
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.VIBRATE"
       ],
-      "versionCode": 6
+      "versionCode": 7
     },
     "plugins": [
       "expo-video",

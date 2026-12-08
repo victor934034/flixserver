@@ -128,7 +128,7 @@ export default function PerfisPage() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.logo}>FLIXHOME</h1>
+        <h1 className={styles.logo}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></h1>
         <h2 className={styles.title}>Quem está assistindo?</h2>
         <p className={styles.hint}>Clique com o botão direito (ou segure) um perfil para editar</p>
       </div>

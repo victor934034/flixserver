@@ -34,7 +34,7 @@ export default function NotificacoesScreen() {
     <ScrollView style={[styles.container, { paddingTop: insets.top }]} showsVerticalScrollIndicator={false}>
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.pageTitle}>Notificações</Text>
       </View>
@@ -53,7 +53,7 @@ export default function NotificacoesScreen() {
           <Switch
             value={newContent}
             onValueChange={v => toggle('new_content', v, setNewContent)}
-            trackColor={{ false: '#2a2a2a', true: '#E50914' }}
+            trackColor={{ false: '#2D2A33', true: '#C81D2C' }}
             thumbColor="#fff"
             disabled={saving}
           />
@@ -69,7 +69,7 @@ export default function NotificacoesScreen() {
           <Switch
             value={billing}
             onValueChange={v => toggle('billing', v, setBilling)}
-            trackColor={{ false: '#2a2a2a', true: '#E50914' }}
+            trackColor={{ false: '#2D2A33', true: '#C81D2C' }}
             thumbColor="#fff"
             disabled={saving}
           />
@@ -80,13 +80,13 @@ export default function NotificacoesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10 },
-  backBtn: { padding: 6, marginRight: 4 },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
   pageTitle: { fontSize: 20, fontWeight: '800', color: '#fff' },
   hint: { color: '#666', fontSize: 12.5, lineHeight: 18, paddingHorizontal: 20, marginBottom: 20 },
   section: { paddingHorizontal: 20, marginBottom: 18 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#141414', borderRadius: 12, padding: 16, borderWidth: 1, borderColor: '#1e1e1e' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#18161B', borderRadius: 12, padding: 16, borderWidth: 1, borderColor: '#1e1e1e' },
   rowLabel: { color: '#fff', fontSize: 15, fontWeight: '700' },
   rowDesc: { color: '#777', fontSize: 12, marginTop: 4, lineHeight: 17 },
 });

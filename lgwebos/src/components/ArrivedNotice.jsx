@@ -47,12 +47,12 @@ export default function ArrivedNotice() {
   if (!open) return null;
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 9980, background: 'rgba(0,0,0,0.82)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 760, padding: 40, borderRadius: 20, background: '#141414', border: '1px solid #2a2a2a', color: '#fff', display: 'flex', gap: 28 }}>
+      <div style={{ width: 760, padding: 40, borderRadius: 20, background: '#18161B', border: '1px solid #2D2A33', color: '#fff', display: 'flex', gap: 28 }}>
         {item.poster_url && <img src={item.poster_url} alt="" style={{ width: 160, height: 240, objectFit: 'cover', borderRadius: 10 }} />}
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 32, fontWeight: 900 }}>🎉 Seu pedido chegou!</div>
+          <div style={{ fontSize: 32, fontWeight: 900 }}>Seu pedido chegou!</div>
           <div style={{ fontSize: 24, color: '#ddd', margin: '14px 0 30px' }}>{item.title}</div>
-          <div style={{ fontSize: 20, fontWeight: 700 }}>Aperte <span style={{ color: '#e50914' }}>OK</span> para assistir ou <span style={{ color: '#e50914' }}>Voltar</span> para fechar.</div>
+          <div style={{ fontSize: 20, fontWeight: 700 }}>Aperte <span style={{ color: '#C81D2C' }}>OK</span> para assistir ou <span style={{ color: '#C81D2C' }}>Voltar</span> para fechar.</div>
         </div>
       </div>
     </div>

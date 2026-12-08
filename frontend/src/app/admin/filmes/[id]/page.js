@@ -213,7 +213,7 @@ export default function EditarFilme() {
                 {r.poster_url ? (
                   <img src={r.poster_url} alt="" style={{ width: 36, height: 54, borderRadius: 4, objectFit: 'cover', flexShrink: 0 }} />
                 ) : (
-                  <div style={{ width: 36, height: 54, borderRadius: 4, background: '#222', flexShrink: 0 }} />
+                  <div style={{ width: 36, height: 54, borderRadius: 4, background: '#242027', flexShrink: 0 }} />
                 )}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ color: '#fff', fontSize: 14, fontWeight: 600 }}>{r.title}</div>
@@ -316,7 +316,7 @@ export default function EditarFilme() {
                 {form[field] && (
                   <button type="button" onClick={() => fixAudio(field)} disabled={fixingAudio[field]}
                     style={{ fontSize: '0.72rem', padding: '0.15rem 0.5rem', background: 'none', border: '1px solid #ff9800', borderRadius: 4, color: '#ff9800', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                    {fixingAudio[field] ? 'Corrigindo…' : '🔧 Corrigir Áudio AAC'}
+                    {fixingAudio[field] ? 'Corrigindo…' : 'Corrigir Áudio AAC'}
                   </button>
                 )}
                 {fixMsg[field] && (

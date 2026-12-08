@@ -4,10 +4,10 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
 import api from '../api/index.js';
 
-const ACCENT = '#c91c2c';
+const ACCENT = '#C81D2C';
 
 const AVATAR_MAP = {
-  avatar_1:  { emoji: '😎', color: '#E50914' },
+  avatar_1:  { emoji: '😎', color: '#C81D2C' },
   avatar_2:  { emoji: '🎬', color: '#1565C0' },
   avatar_3:  { emoji: '🎭', color: '#6A0DAD' },
   avatar_4:  { emoji: '🦁', color: '#E65100' },
@@ -29,7 +29,7 @@ const AVATAR_KEYS = Object.keys(AVATAR_MAP);
 function avatarStyle(avatar) {
   if (avatar && avatar.startsWith('http')) return { isUrl: true, url: avatar };
   if (avatar && AVATAR_MAP[avatar]) return { isUrl: false, ...AVATAR_MAP[avatar] };
-  return { isUrl: false, emoji: '😊', color: '#E50914' };
+  return { isUrl: false, emoji: '😊', color: '#C81D2C' };
 }
 
 // ── Delete confirm ───────────────────────────────────────────────────────────
@@ -45,14 +45,14 @@ function ConfirmDeleteModal({ profile, onConfirm, onCancel }) {
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ background: '#1a1a1a', borderRadius: 20, padding: '40px 48px', width: 460, border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 40px 80px rgba(0,0,0,0.8)' }}>
+      <div style={{ background: '#1C1A20', borderRadius: 20, padding: '40px 48px', width: 460, border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 40px 80px rgba(0,0,0,0.8)' }}>
         <div style={{ fontSize: 22, fontWeight: 700, color: '#fff', marginBottom: 12 }}>Excluir perfil</div>
         <div style={{ fontSize: 15, color: '#999', marginBottom: 32 }}>Excluir "{profile.name}"? Essa ação não pode ser desfeita.</div>
         <div style={{ display: 'flex', gap: 16 }}>
           <button
             onClick={onCancel}
             style={{
-              flex: 1, padding: '14px 0', borderRadius: 10,
+              flex: 1, padding: '14px 0', borderRadius: 999,
               background: 'transparent', border: '2px solid ' + (focused === 'cancel' ? '#fff' : 'rgba(255,255,255,0.2)'),
               color: focused === 'cancel' ? '#fff' : '#888', fontSize: 15, fontWeight: 700, cursor: 'pointer',
             }}
@@ -62,8 +62,8 @@ function ConfirmDeleteModal({ profile, onConfirm, onCancel }) {
           <button
             onClick={onConfirm}
             style={{
-              flex: 1, padding: '14px 0', borderRadius: 10, border: 'none',
-              background: focused === 'delete' ? ACCENT : 'rgba(229,9,20,0.2)',
+              flex: 1, padding: '14px 0', borderRadius: 999, border: 'none',
+              background: focused === 'delete' ? ACCENT : 'rgba(200,29,44,0.2)',
               color: focused === 'delete' ? '#fff' : '#ff6b6b', fontSize: 15, fontWeight: 700, cursor: 'pointer',
             }}
           >
@@ -159,7 +159,7 @@ function ProfileModal({ editing, onDone, onCancel, onDelete }) {
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
       <div style={{
-        background: '#1a1a1a', borderRadius: 20,
+        background: '#1C1A20', borderRadius: 20,
         padding: '52px 64px', width: 640,
         border: '1px solid rgba(255,255,255,0.1)',
         boxShadow: '0 40px 80px rgba(0,0,0,0.8)',
@@ -180,7 +180,7 @@ function ProfileModal({ editing, onDone, onCancel, onDelete }) {
             onFocus={() => setField('name')}
             style={{
               width: '100%', padding: '16px 20px',
-              background: '#111', border: '2px solid ' + (field === 'name' ? '#fff' : 'rgba(255,255,255,0.15)'),
+              background: '#141317', border: '2px solid ' + (field === 'name' ? '#fff' : 'rgba(255,255,255,0.15)'),
               borderRadius: 10, color: '#fff', fontSize: 18,
               outline: 'none', fontFamily: 'inherit',
               transition: 'border-color 0.15s',
@@ -223,7 +223,7 @@ function ProfileModal({ editing, onDone, onCancel, onDelete }) {
           }}
         >
           <span style={{ color: isKids ? '#8bd894' : '#ccc', fontSize: 14, fontWeight: 600 }}>
-            {isKids ? '👶 Perfil infantil (ativado)' : 'Marcar como perfil infantil'}
+            {isKids ? 'Perfil infantil (ativado)' : 'Marcar como perfil infantil'}
           </span>
         </div>
 
@@ -237,8 +237,8 @@ function ProfileModal({ editing, onDone, onCancel, onDelete }) {
             <button
               onClick={() => setConfirmingDelete(true)}
               style={{
-                padding: '16px 20px', borderRadius: 10,
-                background: 'transparent', border: '2px solid ' + (field === 'delete' ? '#fff' : 'rgba(229,9,20,0.4)'),
+                padding: '16px 20px', borderRadius: 999,
+                background: 'transparent', border: '2px solid ' + (field === 'delete' ? '#fff' : 'rgba(200,29,44,0.4)'),
                 color: '#ff6b6b', fontSize: 14, fontWeight: 700, cursor: 'pointer',
               }}
             >
@@ -249,7 +249,7 @@ function ProfileModal({ editing, onDone, onCancel, onDelete }) {
           <button
             onClick={onCancel}
             style={{
-              padding: '16px 28px', borderRadius: 10,
+              padding: '16px 28px', borderRadius: 999,
               background: 'transparent',
               border: '2px solid ' + (field === 'cancel' ? '#fff' : 'rgba(255,255,255,0.2)'),
               color: field === 'cancel' ? '#fff' : '#666',
@@ -262,9 +262,9 @@ function ProfileModal({ editing, onDone, onCancel, onDelete }) {
             onClick={handleSave}
             disabled={saving}
             style={{
-              padding: '16px 32px', borderRadius: 10, border: 'none',
+              padding: '16px 32px', borderRadius: 999, border: 'none',
               background: field === 'save' ? '#fff' : ACCENT,
-              color: field === 'save' ? '#0a0a0a' : '#fff',
+              color: field === 'save' ? '#0F0E11' : '#fff',
               fontSize: 16, fontWeight: 700, cursor: 'pointer',
             }}
           >
@@ -354,7 +354,7 @@ export default function ProfileSelectScreen() {
   return (
     <div style={{
       width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
-      alignItems: 'center', justifyContent: 'center', background: '#141414',
+      alignItems: 'center', justifyContent: 'center', background: '#18161B',
     }}>
       {editing !== null && (
         <ProfileModal
@@ -406,7 +406,7 @@ export default function ProfileSelectScreen() {
                     </div>
                   )}
                   {p.is_kids && (
-                    <div style={{ position: 'absolute', bottom: -6, right: -6, background: '#111', borderRadius: 14, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #141414' }}>
+                    <div style={{ position: 'absolute', bottom: -6, right: -6, background: '#141317', borderRadius: 14, width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #18161B' }}>
                       <span style={{ fontSize: 15 }}>👶</span>
                     </div>
                   )}
@@ -459,7 +459,7 @@ export default function ProfileSelectScreen() {
         style={{
           display: 'flex', alignItems: 'center', gap: 8, marginTop: 48,
           padding: '12px 20px', borderRadius: 24, cursor: 'pointer',
-          border: '2px solid ' + (focused === editToggleIdx ? '#fff' : editMode ? ACCENT : '#333'),
+          border: '2px solid ' + (focused === editToggleIdx ? '#fff' : editMode ? ACCENT : '#39353F'),
           background: editMode ? ACCENT : 'transparent',
           transition: 'border-color 0.15s, background 0.15s',
         }}
@@ -469,7 +469,7 @@ export default function ProfileSelectScreen() {
         </span>
       </div>
 
-      <div style={{ position: 'absolute', bottom: 20, color: '#333', fontSize: 12 }}>
+      <div style={{ position: 'absolute', bottom: 20, color: '#39353F', fontSize: 12 }}>
         ← → navegar • ENTER selecionar • Voltar = {editMode ? 'sair da edição' : 'sair da conta'}
       </div>
     </div>

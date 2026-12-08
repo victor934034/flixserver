@@ -168,7 +168,7 @@ function Detail({ p }) {
       <ol className={s.timeline}>
         {items.map((t, i) => <li key={i}><span className={s.dot} style={{ background: t.c }} /><span><b>{t.t}</b><small>{fmtDate(t.d)}</small></span></li>)}
       </ol>
-      {p.invoice_url && <a className={s.sub} href={p.invoice_url} target="_blank" rel="noreferrer" style={{ color: '#E50914' }}>Abrir cobrança</a>}
+      {p.invoice_url && <a className={s.sub} href={p.invoice_url} target="_blank" rel="noreferrer" style={{ color: '#D01F30' }}>Abrir cobrança</a>}
     </div>
   );
 }
@@ -267,8 +267,8 @@ function PlansEditor() {
                 <td><input type="number" value={p.max_streams ?? ''} onChange={e => set(i, 'max_streams', Number(e.target.value))} /></td>
                 <td><input type="text" value={p.badge || ''} onChange={e => set(i, 'badge', e.target.value || null)} /></td>
                 <td><input type="text" value={p.description || ''} onChange={e => set(i, 'description', e.target.value)} /></td>
-                <td><input type="checkbox" checked={!!p.highlight} onChange={e => set(i, 'highlight', e.target.checked)} style={{ width: 18, height: 18, accentColor: '#E50914' }} /></td>
-                <td><input type="checkbox" checked={!!p.active} onChange={e => set(i, 'active', e.target.checked)} style={{ width: 18, height: 18, accentColor: '#E50914' }} /></td>
+                <td><input type="checkbox" checked={!!p.highlight} onChange={e => set(i, 'highlight', e.target.checked)} style={{ width: 18, height: 18, accentColor: '#D01F30' }} /></td>
+                <td><input type="checkbox" checked={!!p.active} onChange={e => set(i, 'active', e.target.checked)} style={{ width: 18, height: 18, accentColor: '#D01F30' }} /></td>
               </tr>
             ))}
           </tbody>

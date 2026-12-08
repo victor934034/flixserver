@@ -1,5 +1,5 @@
 ﻿.shell { min-height: 100vh; background: var(--bg-primary); color: var(--text-primary); }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px max(5vw, 16px); border-bottom: 1px solid var(--border); background: #111; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px max(5vw, 16px); border-bottom: 1px solid var(--border); background: #141317; }
 .bar a { display: inline-flex; align-items: center; gap: 8px; }
 .bar a:last-child { font-size: .875rem; color: var(--text-secondary); }
 .logo { color: #ff3440; font-weight: 900; letter-spacing: .13em; }
@@ -15,7 +15,7 @@
 .panel input, .panel select, .panel button { min-height: 42px; padding: 9px 12px; color: #fff; background: #101010; border: 1px solid #454545; border-radius: 8px; font: inherit; }
 .panel input, .panel select { min-width: 0; }
 .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: .875rem; font-weight: 650; cursor: pointer; }
-.panel button:hover { background: #262626; }
+.panel button:hover { background: #2D2A33; }
 .panel button.primary { background: #c70718; border-color: #c70718; justify-self: start; }
 .panel button.primary:hover { background: #df091d; }
 .panel button:disabled { opacity: .55; cursor: default; }

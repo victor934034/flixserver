@@ -261,7 +261,7 @@ export default function Configuracoes() {
       {/* ── GRUPO DO TELEGRAM ── */}
       <section style={{ marginBottom: 40 }}>
         <h3 style={{ color: '#fff', marginBottom: 16 }}>Grupo do Telegram</h3>
-        <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1A171C', borderRadius: 12, padding: 24, border: '1px solid #29252C' }}>
           <p style={{ color: '#888', fontSize: 13, margin: '0 0 12px' }}>
             Link de convite do grupo. Aparece como botão no app (Perfil → Suporte) e no site (Suporte).
             Se o link expirar, é só colar o novo aqui — não precisa atualizar o app. Deixe vazio para esconder o botão.
@@ -271,7 +271,7 @@ export default function Configuracoes() {
               value={telegramLink}
               onChange={e => setTelegramLink(e.target.value)}
               placeholder="https://t.me/+xxxxxxxx"
-              style={{ flex: 1, minWidth: 240, padding: '10px 12px', background: '#111', border: '1px solid #333', borderRadius: 8, color: '#fff', fontSize: 14 }}
+              style={{ flex: 1, minWidth: 240, padding: '10px 12px', background: '#121014', border: '1px solid #37323B', borderRadius: 8, color: '#fff', fontSize: 14 }}
             />
             <button
               onClick={saveTelegram}
@@ -291,10 +291,10 @@ export default function Configuracoes() {
       {/* ── MANUTENÇÃO ── */}
       <section style={{ marginBottom: 40 }}>
         <h3 style={{ color: '#fff', marginBottom: 16 }}>Manutenção</h3>
-        <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1A171C', borderRadius: 12, padding: 24, border: '1px solid #29252C' }}>
           <p style={{ color: '#fff', fontWeight: 600, margin: '0 0 4px' }}>Corrigir faststart de MP4s</p>
           <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
-            Aplica <code style={{ background: '#111', padding: '1px 5px', borderRadius: 4 }}>-movflags +faststart</code> em todos os arquivos .mp4 do banco —
+            Aplica <code style={{ background: '#121014', padding: '1px 5px', borderRadius: 4 }}>-movflags +faststart</code> em todos os arquivos .mp4 do banco —
             move o moov atom para o início do arquivo para que o vídeo comece a reproduzir instantaneamente.
             O processo roda em background no servidor; acompanhe os logs do EasePanel.
           </p>
@@ -343,7 +343,7 @@ export default function Configuracoes() {
                 }}
                 style={{
                   padding: '10px 24px', borderRadius: 8,
-                  background: faststartRunning ? '#333' : '#1565c0',
+                  background: faststartRunning ? '#37323B' : '#8E1522',
                   color: '#fff', border: 'none', fontWeight: 700, fontSize: 14,
                   cursor: faststartRunning ? 'not-allowed' : 'pointer',
                 }}>
@@ -357,7 +357,7 @@ export default function Configuracoes() {
             </div>
 
             {faststartProgress && faststartProgress.running && (
-              <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px' }}>
+              <div style={{ background: '#121014', borderRadius: 8, padding: '12px 16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                   <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
                     {faststartProgress.done} / {faststartProgress.total} arquivos
@@ -369,9 +369,9 @@ export default function Configuracoes() {
                     {Math.round((faststartProgress.done / faststartProgress.total) * 100)}%
                   </span>
                 </div>
-                <div style={{ background: '#222', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+                <div style={{ background: '#242027', borderRadius: 4, height: 6, overflow: 'hidden' }}>
                   <div style={{
-                    height: '100%', borderRadius: 4, background: '#1565c0',
+                    height: '100%', borderRadius: 4, background: '#8E1522',
                     width: `${Math.round((faststartProgress.done / faststartProgress.total) * 100)}%`,
                     transition: 'width 0.5s ease',
                   }} />
@@ -389,7 +389,7 @@ export default function Configuracoes() {
               </div>
             )}
 
-            <div style={{ borderTop: '1px solid #2a2a2a', marginTop: 8, paddingTop: 16 }}>
+            <div style={{ borderTop: '1px solid #29252C', marginTop: 8, paddingTop: 16 }}>
               <p style={{ color: '#fff', fontWeight: 600, margin: '0 0 4px', fontSize: 14 }}>Corrigir só séries específicas</p>
               <p style={{ color: '#888', fontSize: 12, margin: '0 0 12px' }}>
                 Busca as séries que já estão no banco — sem risco de digitar o nome errado e não achar. Mais rápido que corrigir tudo quando você só quer priorizar algumas.
@@ -400,7 +400,7 @@ export default function Configuracoes() {
                   {selectedSeries.map(s => (
                     <span key={s.id} style={{
                       display: 'inline-flex', alignItems: 'center', gap: 6,
-                      background: '#1565c0', color: '#fff', fontSize: 12, fontWeight: 600,
+                      background: '#8E1522', color: '#fff', fontSize: 12, fontWeight: 600,
                       padding: '5px 6px 5px 12px', borderRadius: 16,
                     }}>
                       {s.title}
@@ -427,7 +427,7 @@ export default function Configuracoes() {
                   placeholder="Digite o nome de uma série…"
                   disabled={seriesFixRunning}
                   style={{
-                    width: '100%', background: '#111', border: '1px solid #2a2a2a', borderRadius: 8,
+                    width: '100%', background: '#121014', border: '1px solid #29252C', borderRadius: 8,
                     color: '#fff', padding: '10px 12px', fontSize: 13, fontFamily: 'inherit',
                   }}
                 />
@@ -437,7 +437,7 @@ export default function Configuracoes() {
                 {seriesResults.length > 0 && (
                   <div style={{
                     position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, zIndex: 10,
-                    background: '#181818', border: '1px solid #2a2a2a', borderRadius: 8,
+                    background: '#1A171C', border: '1px solid #29252C', borderRadius: 8,
                     maxHeight: 220, overflowY: 'auto',
                   }}>
                     {seriesResults.map(s => (
@@ -446,7 +446,7 @@ export default function Configuracoes() {
                         onClick={() => addSeries(s)}
                         style={{
                           padding: '10px 12px', fontSize: 13, color: '#fff', cursor: 'pointer',
-                          borderBottom: '1px solid #222',
+                          borderBottom: '1px solid #242027',
                         }}
                         onMouseEnter={e => { e.currentTarget.style.background = '#242424'; }}
                         onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
@@ -515,7 +515,7 @@ export default function Configuracoes() {
                   }}
                   style={{
                     padding: '10px 24px', borderRadius: 8,
-                    background: seriesFixRunning ? '#333' : '#1565c0',
+                    background: seriesFixRunning ? '#37323B' : '#8E1522',
                     color: '#fff', border: 'none', fontWeight: 700, fontSize: 14,
                     cursor: seriesFixRunning ? 'not-allowed' : 'pointer',
                   }}>
@@ -529,7 +529,7 @@ export default function Configuracoes() {
               </div>
 
               {seriesFixProgress && seriesFixProgress.running && (
-                <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
+                <div style={{ background: '#121014', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                     <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
                       {seriesFixProgress.done} / {seriesFixProgress.total} episódios
@@ -541,9 +541,9 @@ export default function Configuracoes() {
                       {Math.round((seriesFixProgress.done / seriesFixProgress.total) * 100)}%
                     </span>
                   </div>
-                  <div style={{ background: '#222', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+                  <div style={{ background: '#242027', borderRadius: 4, height: 6, overflow: 'hidden' }}>
                     <div style={{
-                      height: '100%', borderRadius: 4, background: '#1565c0',
+                      height: '100%', borderRadius: 4, background: '#8E1522',
                       width: `${Math.round((seriesFixProgress.done / seriesFixProgress.total) * 100)}%`,
                       transition: 'width 0.5s ease',
                     }} />
@@ -561,7 +561,7 @@ export default function Configuracoes() {
                 </div>
               )}
 
-              <div style={{ borderTop: '1px solid #2a2a2a', marginTop: 20, paddingTop: 16 }}>
+              <div style={{ borderTop: '1px solid #29252C', marginTop: 20, paddingTop: 16 }}>
                 <p style={{ color: '#fff', fontWeight: 600, margin: '0 0 4px', fontSize: 14 }}>Corrigir áudio destas séries</p>
                 <p style={{ color: '#888', fontSize: 12, margin: '0 0 12px' }}>
                   Confere sem baixar e converte só as faixas com problema (AC3, DTS, HE-AAC, mais de 6 canais ou AAC com
@@ -615,7 +615,7 @@ export default function Configuracoes() {
                     }}
                     style={{
                       padding: '10px 24px', borderRadius: 8,
-                      background: seriesAudioFixRunning ? '#333' : '#c0392b',
+                      background: seriesAudioFixRunning ? '#37323B' : '#c0392b',
                       color: '#fff', border: 'none', fontWeight: 700, fontSize: 14,
                       cursor: seriesAudioFixRunning ? 'not-allowed' : 'pointer',
                     }}>
@@ -629,7 +629,7 @@ export default function Configuracoes() {
                 </div>
 
                 {seriesAudioFixProgress && seriesAudioFixProgress.running && (
-                  <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
+                  <div style={{ background: '#121014', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                       <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
                         {seriesAudioFixProgress.done} / {seriesAudioFixProgress.total} episódios
@@ -641,7 +641,7 @@ export default function Configuracoes() {
                         {Math.round((seriesAudioFixProgress.done / seriesAudioFixProgress.total) * 100)}%
                       </span>
                     </div>
-                    <div style={{ background: '#222', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+                    <div style={{ background: '#242027', borderRadius: 4, height: 6, overflow: 'hidden' }}>
                       <div style={{
                         height: '100%', borderRadius: 4, background: '#c0392b',
                         width: `${Math.round((seriesAudioFixProgress.done / seriesAudioFixProgress.total) * 100)}%`,
@@ -669,11 +669,11 @@ export default function Configuracoes() {
       {/* ── URLs quebradas (404) ── */}
       <section style={{ marginBottom: 40 }}>
         <h3 style={{ color: '#fff', marginBottom: 16 }}>Corrigir vídeos com erro 404</h3>
-        <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1A171C', borderRadius: 12, padding: 24, border: '1px solid #29252C' }}>
           <p style={{ color: '#fff', fontWeight: 600, margin: '0 0 4px' }}>Corrigir URLs antigas de filmes/séries/episódios</p>
           <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
-            Conteúdo enviado antes de uma correção anterior tem a barra das pastas salva como <code style={{ background: '#111', padding: '1px 5px', borderRadius: 4 }}>%2F</code> em
-            vez de <code style={{ background: '#111', padding: '1px 5px', borderRadius: 4 }}>/</code>. O CDN não decodifica isso e responde <strong style={{ color: '#fff' }}>404 pra todo mundo</strong> (não
+            Conteúdo enviado antes de uma correção anterior tem a barra das pastas salva como <code style={{ background: '#121014', padding: '1px 5px', borderRadius: 4 }}>%2F</code> em
+            vez de <code style={{ background: '#121014', padding: '1px 5px', borderRadius: 4 }}>/</code>. O CDN não decodifica isso e responde <strong style={{ color: '#fff' }}>404 pra todo mundo</strong> (não
             é um bug de aparelho específico) — só um vídeo, série ou episódio de cada vez. Isso corrige o banco inteiro em segundos, sem reprocessar nenhum arquivo.
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
@@ -696,7 +696,7 @@ export default function Configuracoes() {
               }}
               style={{
                 padding: '10px 24px', borderRadius: 8,
-                background: urlFixRunning ? '#333' : '#1565c0',
+                background: urlFixRunning ? '#37323B' : '#8E1522',
                 color: '#fff', border: 'none', fontWeight: 700, fontSize: 14,
                 cursor: urlFixRunning ? 'not-allowed' : 'pointer',
               }}>
@@ -714,7 +714,7 @@ export default function Configuracoes() {
       {/* ── HLS: geração desligada ── */}
       <section style={{ marginBottom: 40 }}>
         <h3 style={{ color: '#fff', marginBottom: 16 }}>HLS — desligado</h3>
-        <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1A171C', borderRadius: 12, padding: 24, border: '1px solid #29252C' }}>
           <p style={{ color: '#888', fontSize: 13, margin: 0 }}>
             O botão <strong style={{ color: '#fff' }}>Gerar HLS para todos</strong> foi desligado: ele criava milhares de arquivos <strong style={{ color: '#fff' }}>.ts</strong> que nenhum
             player usa e que dobram o espaço no Backblaze. Os vídeos continuam em MP4/MKV e abrem normalmente. Para tirar o que já foi criado, use a limpeza abaixo.
@@ -725,7 +725,7 @@ export default function Configuracoes() {
       {/* ── LIMPEZA HLS ── */}
       <section style={{ marginBottom: 40 }}>
         <h3 style={{ color: '#fff', marginBottom: 16 }}>Limpeza dos pedaços de HLS</h3>
-        <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1A171C', borderRadius: 12, padding: 24, border: '1px solid #29252C' }}>
           <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
             Apaga só os pedaços criados pelo HLS (<strong style={{ color: '#fff' }}>.seg_0000.ts</strong> e <strong style={{ color: '#fff' }}>.m3u8</strong>), <strong style={{ color: '#fff' }}>depois de garantir o vídeo</strong>:
             se o original ainda está no bucket, só apaga; se não está, junta os pedaços em <strong style={{ color: '#fff' }}>MP4</strong> (ou MKV), confere duração, imagem e áudio,
@@ -733,14 +733,14 @@ export default function Configuracoes() {
           </p>
 
           {/* Resultado do scan */}
-          <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 8, background: '#111', border: '1px solid #333' }}>
+          <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 8, background: '#121014', border: '1px solid #37323B' }}>
             {hlsCleanScan === null
               ? <span style={{ color: '#666', fontSize: 13 }}>Escaneando bucket...</span>
               : hlsCleanScan.count === 0
                 ? <span style={{ color: '#4caf50', fontSize: 13 }}>✅ Nenhum arquivo HLS encontrado — bucket já está limpo.</span>
                 : <div style={{ color: '#ff9800', fontSize: 13, lineHeight: 1.7 }}>
                     ⚠️ <strong style={{ color: '#fff' }}>{hlsCleanScan.count.toLocaleString()}</strong> arquivos de HLS, ocupando{' '}
-                    <strong style={{ color: '#E50914' }}>{hlsCleanScan.display}</strong> no Backblaze.
+                    <strong style={{ color: '#D01F30' }}>{hlsCleanScan.display}</strong> no Backblaze.
                     <div style={{ color: '#aaa' }}>
                       • <strong style={{ color: '#4caf50' }}>{hlsCleanScan.original?.groups ?? 0}</strong> vídeo(s) com o original no bucket: é só apagar ({hlsCleanScan.original?.display}).
                     </div>
@@ -763,14 +763,14 @@ export default function Configuracoes() {
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
               <button
                 onClick={() => { setHlsCleanScan(null); api.get('/admin/hls-cleanup/scan').then(r => setHlsCleanScan(r.data)).catch(() => {}); }}
-                style={{ padding: '8px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 13 }}>
-                🔄 Atualizar contagem
+                style={{ padding: '8px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 13 }}>
+                Atualizar contagem
               </button>
               {!hlsCleanConfirm
                 ? <button
                     onClick={() => setHlsCleanConfirm(true)}
-                    style={{ padding: '10px 20px', borderRadius: 8, background: '#7b1fa2', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
-                    🗑️ Converter (se preciso) e apagar os pedaços
+                    style={{ padding: '10px 20px', borderRadius: 8, background: '#8E1522', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
+                    Converter (se preciso) e apagar os pedaços
                   </button>
                 : <>
                     <span style={{ color: '#ff6b6b', fontSize: 13, fontWeight: 600 }}>Confirma? Os pedaços apagados não voltam; os vídeos ficam garantidos antes.</span>
@@ -799,7 +799,7 @@ export default function Configuracoes() {
                       ✅ Sim, converter e apagar
                     </button>
                     <button onClick={() => setHlsCleanConfirm(false)}
-                      style={{ padding: '10px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer' }}>
+                      style={{ padding: '10px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer' }}>
                       Cancelar
                     </button>
                   </>
@@ -816,7 +816,7 @@ export default function Configuracoes() {
 
           {/* Barra de progresso durante deleção */}
           {hlsCleanProgress && hlsCleanRunning && (
-            <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
+            <div style={{ background: '#121014', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
                   {hlsCleanProgress.phase === 'scanning' ? 'Analisando o bucket (pode levar alguns minutos)...' : <>{hlsCleanProgress.phase === 'converting' ? 'Convertendo para MP4/MKV' : 'Apagando os pedaços'}... {hlsCleanProgress.done.toLocaleString()} / {hlsCleanProgress.total.toLocaleString()} vídeos</>}
@@ -826,9 +826,9 @@ export default function Configuracoes() {
                   {hlsCleanProgress.total > 0 ? Math.round((hlsCleanProgress.done / hlsCleanProgress.total) * 100) : 0}%
                 </span>
               </div>
-              <div style={{ background: '#222', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+              <div style={{ background: '#242027', borderRadius: 4, height: 6, overflow: 'hidden' }}>
                 <div style={{
-                  height: '100%', borderRadius: 4, background: '#7b1fa2',
+                  height: '100%', borderRadius: 4, background: '#8E1522',
                   width: `${hlsCleanProgress.total > 0 ? Math.round((hlsCleanProgress.done / hlsCleanProgress.total) * 100) : 0}%`,
                   transition: 'width 0.5s ease',
                 }} />
@@ -846,11 +846,11 @@ export default function Configuracoes() {
       {/* ── REORGANIZAR SÉRIES EM PASTAS ── */}
       <section style={{ marginBottom: 40 }}>
         <h3 style={{ color: '#fff', marginBottom: 16 }}>Organizar Séries e Filmes em Pastas</h3>
-        <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1A171C', borderRadius: 12, padding: 24, border: '1px solid #29252C' }}>
           <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
             Move para pastas os vídeos que estão soltos na raiz do Backblaze: episódios para{' '}
-            <code style={{ background: '#111', padding: '1px 5px', borderRadius: 4, color: '#aaa' }}>series/NomeSerie/TemporadaNN/arquivo.mp4</code>{' '}
-            e filmes (só os que o catálogo confirma como filme) para <code style={{ background: '#111', padding: '1px 5px', borderRadius: 4, color: '#aaa' }}>movies/arquivo.mp4</code>.
+            <code style={{ background: '#121014', padding: '1px 5px', borderRadius: 4, color: '#aaa' }}>series/NomeSerie/TemporadaNN/arquivo.mp4</code>{' '}
+            e filmes (só os que o catálogo confirma como filme) para <code style={{ background: '#121014', padding: '1px 5px', borderRadius: 4, color: '#aaa' }}>movies/arquivo.mp4</code>.
             Usa cópia server-side do B2 (sem consumir banda) e atualiza as URLs no banco automaticamente.
           </p>
 
@@ -868,7 +868,7 @@ export default function Configuracoes() {
                   setReorgScanning(false);
                 }
               }}
-              style={{ padding: '10px 24px', borderRadius: 8, background: '#1565c0', color: '#fff', border: 'none', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+              style={{ padding: '10px 24px', borderRadius: 8, background: '#8E1522', color: '#fff', border: 'none', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
               Escanear bucket
             </button>
           )}
@@ -876,7 +876,7 @@ export default function Configuracoes() {
 
           {reorgScan && !reorgRunning && (
             <>
-              <div style={{ marginBottom: 12, padding: '12px 16px', borderRadius: 8, background: '#111', border: '1px solid #333' }}>
+              <div style={{ marginBottom: 12, padding: '12px 16px', borderRadius: 8, background: '#121014', border: '1px solid #37323B' }}>
                 {reorgScan.total === 0
                   ? <span style={{ color: '#4caf50', fontSize: 13 }}>✅ Todos os vídeos já estão organizados em pastas.</span>
                   : <span style={{ color: '#ff9800', fontSize: 13 }}>
@@ -888,7 +888,7 @@ export default function Configuracoes() {
               {reorgScan.preview?.length > 0 && (
                 <div style={{ maxHeight: 240, overflowY: 'auto', marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {reorgScan.preview.map((p, i) => (
-                    <div key={i} style={{ background: '#111', borderRadius: 6, padding: '8px 12px', fontSize: 11, fontFamily: 'monospace', color: '#888' }}>
+                    <div key={i} style={{ background: '#121014', borderRadius: 6, padding: '8px 12px', fontSize: 11, fontFamily: 'monospace', color: '#888' }}>
                       <div style={{ color: '#ff6b6b', marginBottom: 2 }}>− {p.old}</div>
                       <div style={{ color: '#4caf50' }}>+ {p.new}</div>
                     </div>
@@ -902,15 +902,15 @@ export default function Configuracoes() {
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                 <button
                   onClick={() => { setReorgScan(null); setReorgMsg(''); setReorgConfirm(false); }}
-                  style={{ padding: '8px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 13 }}>
-                  🔄 Novo scan
+                  style={{ padding: '8px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 13 }}>
+                  Novo scan
                 </button>
                 {reorgScan.total > 0 && (
                   !reorgConfirm
                     ? <button
                         onClick={() => setReorgConfirm(true)}
                         style={{ padding: '10px 20px', borderRadius: 8, background: '#1b5e20', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
-                        📁 Reorganizar {reorgScan.total} arquivo(s)
+                        Reorganizar {reorgScan.total} arquivo(s)
                       </button>
                     : <>
                         <span style={{ color: '#ff9800', fontSize: 13, fontWeight: 600 }}>Isso moverá os arquivos e atualizará o banco. Confirma?</span>
@@ -954,7 +954,7 @@ export default function Configuracoes() {
                           ✅ Sim, reorganizar
                         </button>
                         <button onClick={() => setReorgConfirm(false)}
-                          style={{ padding: '10px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer' }}>
+                          style={{ padding: '10px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer' }}>
                           Cancelar
                         </button>
                       </>
@@ -964,7 +964,7 @@ export default function Configuracoes() {
           )}
 
           {reorgProgress && reorgRunning && (
-            <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
+            <div style={{ background: '#121014', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
                   Movendo... {reorgProgress.done} / {reorgProgress.total}
@@ -972,7 +972,7 @@ export default function Configuracoes() {
                 </span>
                 <span style={{ color: '#888', fontSize: 12 }}>{Math.round((reorgProgress.done / reorgProgress.total) * 100)}%</span>
               </div>
-              <div style={{ background: '#222', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+              <div style={{ background: '#242027', borderRadius: 4, height: 6, overflow: 'hidden' }}>
                 <div style={{ height: '100%', borderRadius: 4, background: '#1b5e20', width: `${Math.round((reorgProgress.done / reorgProgress.total) * 100)}%`, transition: 'width 0.5s ease' }} />
               </div>
               {reorgProgress.lastFile && (
@@ -992,7 +992,7 @@ export default function Configuracoes() {
       {/* ── DUPLICATAS NO BACKBLAZE ── */}
       <section style={{ marginBottom: 40 }}>
         <h3 style={{ color: '#fff', marginBottom: 16 }}>Arquivos Duplicados no Backblaze</h3>
-        <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1A171C', borderRadius: 12, padding: 24, border: '1px solid #29252C' }}>
           <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
             Detecta arquivos com o mesmo conteúdo (mesmo SHA1 real) armazenados mais de uma vez.
             Mantém o arquivo que está cadastrado no banco ou o mais recente, e deleta os demais.
@@ -1016,7 +1016,7 @@ export default function Configuracoes() {
                   setDupScanning(false);
                 }
               }}
-              style={{ padding: '10px 24px', borderRadius: 8, background: '#1565c0', color: '#fff', border: 'none', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+              style={{ padding: '10px 24px', borderRadius: 8, background: '#8E1522', color: '#fff', border: 'none', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
               Escanear bucket
             </button>
           )}
@@ -1025,13 +1025,13 @@ export default function Configuracoes() {
           {/* Resultado do scan */}
           {dupScan && !dupRunning && (
             <>
-              <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 8, background: '#111', border: '1px solid #333' }}>
+              <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 8, background: '#121014', border: '1px solid #37323B' }}>
                 {dupScan.totalGroups === 0
                   ? <span style={{ color: '#4caf50', fontSize: 13 }}>✅ Nenhuma duplicata encontrada — bucket está limpo.</span>
                   : <span style={{ color: '#ff9800', fontSize: 13 }}>
                       ⚠️ <strong style={{ color: '#fff' }}>{dupScan.totalDuplicates}</strong> arquivo(s) duplicado(s) em{' '}
                       <strong style={{ color: '#fff' }}>{dupScan.totalGroups}</strong> grupo(s) —
-                      liberaria <strong style={{ color: '#E50914' }}>{dupScan.display}</strong>.
+                      liberaria <strong style={{ color: '#D01F30' }}>{dupScan.display}</strong>.
                     </span>
                 }
               </div>
@@ -1040,7 +1040,7 @@ export default function Configuracoes() {
               {dupScan.groups?.length > 0 && (
                 <div style={{ maxHeight: 300, overflowY: 'auto', marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {dupScan.groups.map((g, gi) => (
-                    <div key={gi} style={{ background: '#111', borderRadius: 8, padding: '10px 14px', border: '1px solid #2a2a2a' }}>
+                    <div key={gi} style={{ background: '#121014', borderRadius: 8, padding: '10px 14px', border: '1px solid #29252C' }}>
                       <div style={{ color: '#888', fontSize: 11, marginBottom: 6 }}>
                         {g.byHash ? 'SHA1 idêntico' : 'Mesmo tamanho'} · {g.count} arquivos · {(g.wastedSize / 1048576).toFixed(0)} MB desperdiçado
                       </div>
@@ -1068,7 +1068,7 @@ export default function Configuracoes() {
                             }}>
                               {sizeMB}
                             </span>
-                            {f.inDb && <span style={{ fontSize: 10, color: '#1565c0', flexShrink: 0 }}>● banco</span>}
+                            {f.inDb && <span style={{ fontSize: 10, color: '#8E1522', flexShrink: 0 }}>● banco</span>}
                             <span style={{ fontSize: 12, color: '#aaa', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {f.fileName}
                             </span>
@@ -1085,14 +1085,14 @@ export default function Configuracoes() {
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                   <button
                     onClick={() => { setDupScan(null); setDupMsg(''); setDupConfirm(false); }}
-                    style={{ padding: '8px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 13 }}>
-                    🔄 Novo scan
+                    style={{ padding: '8px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 13 }}>
+                    Novo scan
                   </button>
                   {!dupConfirm
                     ? <button
                         onClick={() => setDupConfirm(true)}
-                        style={{ padding: '10px 20px', borderRadius: 8, background: '#7b1fa2', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
-                        🗑️ Remover {dupScan.totalDuplicates} duplicata(s)
+                        style={{ padding: '10px 20px', borderRadius: 8, background: '#8E1522', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
+                        Remover {dupScan.totalDuplicates} duplicata(s)
                       </button>
                     : <>
                         <span style={{ color: '#ff6b6b', fontSize: 13, fontWeight: 600 }}>Tem certeza? Não pode ser desfeito.</span>
@@ -1131,7 +1131,7 @@ export default function Configuracoes() {
                           ✅ Sim, deletar
                         </button>
                         <button onClick={() => setDupConfirm(false)}
-                          style={{ padding: '10px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer' }}>
+                          style={{ padding: '10px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer' }}>
                           Cancelar
                         </button>
                       </>
@@ -1141,8 +1141,8 @@ export default function Configuracoes() {
               {dupScan.totalGroups === 0 && (
                 <button
                   onClick={() => { setDupScan(null); setDupMsg(''); }}
-                  style={{ padding: '8px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 13, marginTop: 8 }}>
-                  🔄 Novo scan
+                  style={{ padding: '8px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 13, marginTop: 8 }}>
+                  Novo scan
                 </button>
               )}
             </>
@@ -1150,7 +1150,7 @@ export default function Configuracoes() {
 
           {/* Progresso da deleção */}
           {dupProgress && dupRunning && (
-            <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
+            <div style={{ background: '#121014', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
                   Deletando... {dupProgress.done} / {dupProgress.total}
@@ -1158,8 +1158,8 @@ export default function Configuracoes() {
                 </span>
                 <span style={{ color: '#888', fontSize: 12 }}>{Math.round((dupProgress.done / dupProgress.total) * 100)}%</span>
               </div>
-              <div style={{ background: '#222', borderRadius: 4, height: 6, overflow: 'hidden' }}>
-                <div style={{ height: '100%', borderRadius: 4, background: '#7b1fa2', width: `${Math.round((dupProgress.done / dupProgress.total) * 100)}%`, transition: 'width 0.5s ease' }} />
+              <div style={{ background: '#242027', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+                <div style={{ height: '100%', borderRadius: 4, background: '#8E1522', width: `${Math.round((dupProgress.done / dupProgress.total) * 100)}%`, transition: 'width 0.5s ease' }} />
               </div>
               {dupProgress.lastFile && (
                 <p style={{ color: '#555', fontSize: 11, margin: '6px 0 0', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -1178,7 +1178,7 @@ export default function Configuracoes() {
       {/* ── CORREÇÃO DE ÁUDIO ── */}
       <section style={{ marginBottom: 40 }}>
         <h3 style={{ color: '#fff', marginBottom: 16 }}>Correção de Áudio (AAC)</h3>
-        <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1A171C', borderRadius: 12, padding: 24, border: '1px solid #29252C' }}>
           <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
             Lê só o índice de cada vídeo, um por vez, e lista os que têm problema. Na correção, só as faixas com problema viram AAC (o 5.1 é mantido), o vídeo não é re-encodado e o arquivo original continua guardado. Roda um conserto por vez.
           </p>
@@ -1208,8 +1208,8 @@ export default function Configuracoes() {
                   setAudioMsg('❌ Erro ao iniciar scan: ' + (e.response?.data?.error || e.message));
                 }
               }}
-              style={{ padding: '10px 20px', borderRadius: 8, background: '#1565c0', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer', fontSize: 14 }}>
-              🔍 Escanear codecs de áudio
+              style={{ padding: '10px 20px', borderRadius: 8, background: '#8E1522', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer', fontSize: 14 }}>
+              Escanear codecs de áudio
             </button>
           )}
 
@@ -1223,7 +1223,7 @@ export default function Configuracoes() {
           {/* Resultado do scan */}
           {audioScanResult && !audioFixing && (
             <>
-              <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 8, background: '#111', border: '1px solid #333' }}>
+              <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 8, background: '#121014', border: '1px solid #37323B' }}>
                 {audioScanResult.needsFix.length === 0
                   ? <span style={{ color: '#4caf50', fontSize: 13 }}>✅ Todos os {audioScanResult.total} arquivo(s) já estão com codecs compatíveis.</span>
                   : (() => {
@@ -1248,19 +1248,19 @@ export default function Configuracoes() {
                 return (<>
                   <div style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center' }}>
                     <span style={{ color: '#888', fontSize: 12 }}>{selectedFixes.size} selecionado(s)</span>
-                    <button onClick={selectAll} style={{ padding: '3px 10px', borderRadius: 6, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 11 }}>Todos</button>
-                    <button onClick={selectNone} style={{ padding: '3px 10px', borderRadius: 6, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 11 }}>Nenhum</button>
+                    <button onClick={selectAll} style={{ padding: '3px 10px', borderRadius: 6, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 11 }}>Todos</button>
+                    <button onClick={selectNone} style={{ padding: '3px 10px', borderRadius: 6, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 11 }}>Nenhum</button>
                   </div>
                   <div style={{ maxHeight: 300, overflowY: 'auto', marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {audioScanResult.needsFix.map((item, i) => (
                       <div key={i}
                         onClick={() => !item.needsTranscode && toggle(i)}
-                        style={{ background: selectedFixes.has(i) ? '#1a1a2e' : '#111', borderRadius: 8, padding: '8px 12px', border: `1px solid ${selectedFixes.has(i) ? '#3949ab' : item.needsTranscode ? '#4a1a1a' : '#2a2a2a'}`, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', cursor: item.needsTranscode ? 'default' : 'pointer' }}>
+                        style={{ background: selectedFixes.has(i) ? '#1A171C' : '#121014', borderRadius: 8, padding: '8px 12px', border: `1px solid ${selectedFixes.has(i) ? '#3949ab' : item.needsTranscode ? '#4a1a1a' : '#29252C'}`, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', cursor: item.needsTranscode ? 'default' : 'pointer' }}>
                         <input type="checkbox" checked={selectedFixes.has(i)} disabled={item.needsTranscode} onChange={() => toggle(i)} onClick={e => e.stopPropagation()} style={{ accentColor: '#3949ab', flexShrink: 0 }} />
                         {item.badVideo && <span style={{ background: item.needsTranscode ? '#b71c1c' : '#e65100', color: '#fff', borderRadius: 4, padding: '2px 7px', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>VIDEO:{item.videoCodec?.toUpperCase()}</span>}
                         {item.badAudio && <span style={{ background: '#6a0dad', color: '#fff', borderRadius: 4, padding: '2px 7px', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>AUDIO:{item.audioCodec?.toUpperCase()}</span>}
                         {item.needsRemux && !item.badAudio && !item.badVideo && <span style={{ background: '#1a3a1a', color: '#81c784', borderRadius: 4, padding: '2px 7px', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>MKV→MP4</span>}
-                        {item.needsTranscode && <span style={{ background: '#333', color: '#ff6b6b', borderRadius: 4, padding: '2px 6px', fontSize: 10, flexShrink: 0 }}>⚠ transcode lento</span>}
+                        {item.needsTranscode && <span style={{ background: '#37323B', color: '#ff6b6b', borderRadius: 4, padding: '2px 6px', fontSize: 10, flexShrink: 0 }}>⚠ transcode lento</span>}
                         <span style={{ color: '#ccc', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{item.title}</span>
                         <span style={{ color: '#555', fontSize: 11, flexShrink: 0 }}>{item.field.replace('file_', '')}</span>
                       </div>
@@ -1272,15 +1272,15 @@ export default function Configuracoes() {
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                 <button
                   onClick={() => { setAudioScanResult(null); setAudioMsg(''); setAudioConfirm(false); }}
-                  style={{ padding: '8px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 13 }}>
-                  🔄 Novo scan
+                  style={{ padding: '8px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 13 }}>
+                  Novo scan
                 </button>
                 {selectedFixes.size > 0 && (
                   !audioConfirm
                     ? <button
                         onClick={() => setAudioConfirm(true)}
                         style={{ padding: '10px 20px', borderRadius: 8, background: '#e65100', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
-                        🔧 Corrigir {selectedFixes.size} arquivo(s) selecionado(s)
+                        Corrigir {selectedFixes.size} arquivo(s) selecionado(s)
                       </button>
                     : <>
                         <span style={{ color: '#ff6b6b', fontSize: 13, fontWeight: 600 }}>Confirmar? O processo pode levar minutos.</span>
@@ -1312,7 +1312,7 @@ export default function Configuracoes() {
                           Confirmar
                         </button>
                         <button onClick={() => setAudioConfirm(false)}
-                          style={{ padding: '8px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 13 }}>
+                          style={{ padding: '8px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 13 }}>
                           Cancelar
                         </button>
                       </>
@@ -1328,7 +1328,7 @@ export default function Configuracoes() {
             const eta = audioFixProgress.etaSeconds;
             const fmtEta = eta == null ? '' : eta < 60 ? `~${eta}s` : eta < 3600 ? `~${Math.round(eta / 60)}min` : `~${Math.round(eta / 3600)}h`;
             return (
-              <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
+              <div style={{ background: '#121014', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                   <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
                     Corrigindo... {processed} / {audioFixProgress.total}
@@ -1337,7 +1337,7 @@ export default function Configuracoes() {
                   </span>
                   <span style={{ color: '#888', fontSize: 12 }}>{pct}%{fmtEta ? ` · restam ${fmtEta}` : ''}</span>
                 </div>
-                <div style={{ background: '#222', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+                <div style={{ background: '#242027', borderRadius: 4, height: 6, overflow: 'hidden' }}>
                   <div style={{ height: '100%', borderRadius: 4, background: '#e65100', width: `${pct}%`, transition: 'width 0.5s ease' }} />
                 </div>
                 {audioFixProgress.current && (
@@ -1358,7 +1358,7 @@ export default function Configuracoes() {
       {/* ── VERSÕES ANTIGAS NO BACKBLAZE ── */}
       <section style={{ marginBottom: 40 }}>
         <h3 style={{ color: '#fff', marginBottom: 16 }}>Versões Antigas no Backblaze</h3>
-        <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
+        <div style={{ background: '#1A171C', borderRadius: 12, padding: 24, border: '1px solid #29252C' }}>
           <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
             Detecta arquivos com múltiplas versões (o indicador "(12)" no painel B2). Mantém apenas a versão mais recente e deleta as antigas.
           </p>
@@ -1377,21 +1377,21 @@ export default function Configuracoes() {
                   setVerScanning(false);
                 }
               }}
-              style={{ padding: '10px 20px', borderRadius: 8, background: '#1565c0', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer', fontSize: 14 }}>
-              🔍 Escanear versões antigas
+              style={{ padding: '10px 20px', borderRadius: 8, background: '#8E1522', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer', fontSize: 14 }}>
+              Escanear versões antigas
             </button>
           )}
           {verScanning && <p style={{ color: '#888', fontSize: 13 }}>Escaneando... (pode demorar para buckets grandes)</p>}
 
           {verScan && !verRunning && (
             <>
-              <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 8, background: '#111', border: '1px solid #333' }}>
+              <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 8, background: '#121014', border: '1px solid #37323B' }}>
                 {verScan.totalFiles === 0
                   ? <span style={{ color: '#4caf50', fontSize: 13 }}>✅ Nenhuma versão antiga — bucket está limpo.</span>
                   : <span style={{ color: '#ff9800', fontSize: 13 }}>
                       ⚠️ <strong style={{ color: '#fff' }}>{verScan.totalFiles}</strong> versão(ões) antiga(s) em{' '}
                       <strong style={{ color: '#fff' }}>{verScan.groups.length}</strong> arquivo(s) —
-                      liberaria <strong style={{ color: '#E50914' }}>{(verScan.totalWasted / 1073741824).toFixed(2)} GB</strong>.
+                      liberaria <strong style={{ color: '#D01F30' }}>{(verScan.totalWasted / 1073741824).toFixed(2)} GB</strong>.
                     </span>
                 }
               </div>
@@ -1399,7 +1399,7 @@ export default function Configuracoes() {
               {verScan.groups?.length > 0 && (
                 <div style={{ maxHeight: 300, overflowY: 'auto', marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {verScan.groups.map((g, gi) => (
-                    <div key={gi} style={{ background: '#111', borderRadius: 8, padding: '10px 14px', border: '1px solid #2a2a2a' }}>
+                    <div key={gi} style={{ background: '#121014', borderRadius: 8, padding: '10px 14px', border: '1px solid #29252C' }}>
                       <div style={{ color: '#888', fontSize: 11, marginBottom: 4 }}>
                         {g.oldVersions} versão(ões) antiga(s) · {(g.wastedBytes / 1048576).toFixed(0)} MB desperdiçado
                       </div>
@@ -1415,14 +1415,14 @@ export default function Configuracoes() {
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                   <button
                     onClick={() => { setVerScan(null); setVerMsg(''); setVerConfirm(false); }}
-                    style={{ padding: '8px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 13 }}>
-                    🔄 Novo scan
+                    style={{ padding: '8px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 13 }}>
+                    Novo scan
                   </button>
                   {!verConfirm
                     ? <button
                         onClick={() => setVerConfirm(true)}
                         style={{ padding: '10px 20px', borderRadius: 8, background: '#b71c1c', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
-                        🗑️ Deletar {verScan.totalFiles} versão(ões) antiga(s)
+                        Deletar {verScan.totalFiles} versão(ões) antiga(s)
                       </button>
                     : <>
                         <span style={{ color: '#ff6b6b', fontSize: 13, fontWeight: 600 }}>Tem certeza? Não pode ser desfeito.</span>
@@ -1458,7 +1458,7 @@ export default function Configuracoes() {
                         </button>
                         <button
                           onClick={() => setVerConfirm(false)}
-                          style={{ padding: '8px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 13 }}>
+                          style={{ padding: '8px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 13 }}>
                           Cancelar
                         </button>
                       </>
@@ -1468,15 +1468,15 @@ export default function Configuracoes() {
               {verScan.totalFiles === 0 && (
                 <button
                   onClick={() => { setVerScan(null); setVerMsg(''); }}
-                  style={{ padding: '8px 16px', borderRadius: 8, background: '#222', color: '#aaa', border: '1px solid #333', cursor: 'pointer', fontSize: 13, marginTop: 8 }}>
-                  🔄 Novo scan
+                  style={{ padding: '8px 16px', borderRadius: 8, background: '#242027', color: '#aaa', border: '1px solid #37323B', cursor: 'pointer', fontSize: 13, marginTop: 8 }}>
+                  Novo scan
                 </button>
               )}
             </>
           )}
 
           {verProgress && verRunning && (
-            <div style={{ background: '#111', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
+            <div style={{ background: '#121014', borderRadius: 8, padding: '12px 16px', marginTop: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ color: '#fff', fontSize: 13, fontWeight: 600 }}>
                   Deletando... {verProgress.done} / {verProgress.total}
@@ -1484,7 +1484,7 @@ export default function Configuracoes() {
                 </span>
                 <span style={{ color: '#888', fontSize: 12 }}>{Math.round((verProgress.done / verProgress.total) * 100)}%</span>
               </div>
-              <div style={{ background: '#222', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+              <div style={{ background: '#242027', borderRadius: 4, height: 6, overflow: 'hidden' }}>
                 <div style={{ height: '100%', borderRadius: 4, background: '#b71c1c', width: `${Math.round((verProgress.done / verProgress.total) * 100)}%`, transition: 'width 0.5s ease' }} />
               </div>
             </div>
@@ -1499,8 +1499,8 @@ export default function Configuracoes() {
       {/* ── NOTIFICAÇÕES ── */}
       <section>
         <h3 style={{ color: '#fff', marginBottom: 16 }}>Notificações Push</h3>
-        <div style={{ background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a' }}>
-          <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, background: pushTokenCount === null ? '#111' : pushTokenCount?.valid > 0 ? '#0d2a0d' : '#2a1a0d', border: '1px solid #333', fontSize: 13 }}>
+        <div style={{ background: '#1A171C', borderRadius: 12, padding: 24, border: '1px solid #29252C' }}>
+          <div style={{ marginBottom: 16, padding: '10px 14px', borderRadius: 8, background: pushTokenCount === null ? '#121014' : pushTokenCount?.valid > 0 ? '#0d2a0d' : '#2a1a0d', border: '1px solid #37323B', fontSize: 13 }}>
             {pushTokenCount === null
               ? <span style={{ color: '#666' }}>Carregando tokens...</span>
               : pushTokenCount.valid === 0
@@ -1515,7 +1515,7 @@ export default function Configuracoes() {
             <button
               onClick={() => sendNotification('📢 Novidade FlixHome!', 'Acabamos de adicionar novos conteúdos. Confira agora!')}
               disabled={saving === 'notify'}
-              style={{ padding: '10px 20px', borderRadius: 8, background: '#E50914', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
+              style={{ padding: '10px 20px', borderRadius: 8, background: '#D01F30', color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>
               Enviar aviso geral
             </button>
           </div>
@@ -1527,6 +1527,6 @@ export default function Configuracoes() {
 
 const inputStyle = {
   display: 'block', marginTop: 6, width: '100%', padding: '8px 12px',
-  background: '#111', border: '1px solid #333', borderRadius: 6,
+  background: '#121014', border: '1px solid #37323B', borderRadius: 6,
   color: '#fff', fontSize: 14,
 };

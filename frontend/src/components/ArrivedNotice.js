@@ -36,7 +36,7 @@ export default function ArrivedNotice() {
     <div className={s.arrived} role="status">
       {item.poster_url && <img src={item.poster_url} alt="" />}
       <div>
-        <b>🎉 Seu pedido chegou!</b>
+        <b>Seu pedido chegou!</b>
         <span>{item.title}</span>
         <div>
           <button type="button" className={s.arrivedGo} onClick={() => { dismiss(); router.push(`/${item.content_type === 'movie' ? 'filme' : 'serie'}/${item.content_id}`); }}>Assistir</button>

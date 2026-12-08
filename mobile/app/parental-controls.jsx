@@ -51,11 +51,11 @@ export default function ParentalControlsScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0a0a0a' }}>
+    <View style={{ flex: 1, backgroundColor: '#0F0E11' }}>
     <ScrollView style={[s.container, { paddingTop: insets.top }]} showsVerticalScrollIndicator={false}>
       <View style={s.topBar}>
         <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
-          <Ionicons name="arrow-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </TouchableOpacity>
         <Text style={s.pageTitle}>Controle Parental</Text>
       </View>
@@ -69,7 +69,7 @@ export default function ParentalControlsScreen() {
           <Switch
             value={enabled}
             onValueChange={setEnabled}
-            trackColor={{ false: '#2a2a2a', true: '#E50914' }}
+            trackColor={{ false: '#2D2A33', true: '#C81D2C' }}
             thumbColor="#fff"
           />
         </View>
@@ -113,7 +113,7 @@ export default function ParentalControlsScreen() {
               <TouchableOpacity style={s.changePinBtn} onPress={handleChangePin}>
                 <Ionicons name="key-outline" size={18} color="#aaa" />
                 <Text style={s.changePinText}>Alterar PIN</Text>
-                <Ionicons name="chevron-forward" size={16} color="#333" />
+                <Ionicons name="chevron-forward" size={16} color="#39353F" />
               </TouchableOpacity>
             )}
 
@@ -191,9 +191,9 @@ export default function ParentalControlsScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
-  backBtn: { padding: 6 },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
   pageTitle: { fontSize: 20, fontWeight: '800', color: '#fff', flex: 1 },
 
   section: { paddingHorizontal: 16, marginBottom: 24 },
@@ -202,8 +202,8 @@ const s = StyleSheet.create({
 
   row: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#111', borderRadius: 14, padding: 16,
-    borderWidth: 1, borderColor: '#1f1f1f',
+    backgroundColor: '#141317', borderRadius: 14, padding: 16,
+    borderWidth: 1, borderColor: '#222027',
   },
   rowLabel: { color: '#fff', fontSize: 16 },
   rowDesc: { color: '#555', fontSize: 12, marginTop: 3 },
@@ -211,29 +211,29 @@ const s = StyleSheet.create({
   inputWrap: { marginBottom: 12 },
   inputLabel: { color: '#777', fontSize: 12, marginBottom: 6, fontWeight: '600' },
   input: {
-    backgroundColor: '#111', borderWidth: 1, borderColor: '#2a2a2a',
+    backgroundColor: '#141317', borderWidth: 1, borderColor: '#2D2A33',
     borderRadius: 12, padding: 14, color: '#fff', fontSize: 22,
     textAlign: 'center', letterSpacing: 10,
   },
-  errorText: { color: '#E50914', fontSize: 13, marginTop: 8 },
+  errorText: { color: '#C81D2C', fontSize: 13, marginTop: 8 },
 
   changePinBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#111', borderRadius: 12, padding: 16,
-    borderWidth: 1, borderColor: '#1f1f1f',
+    backgroundColor: '#141317', borderRadius: 12, padding: 16,
+    borderWidth: 1, borderColor: '#222027',
   },
   changePinText: { color: '#bbb', fontSize: 15, flex: 1 },
 
   ratingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   ratingBtn: {
     paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10,
-    backgroundColor: '#111', borderWidth: 1, borderColor: '#2a2a2a',
+    backgroundColor: '#141317', borderWidth: 1, borderColor: '#2D2A33',
   },
-  ratingBtnActive: { backgroundColor: '#E50914', borderColor: '#E50914' },
+  ratingBtnActive: { backgroundColor: '#C81D2C', borderColor: '#C81D2C' },
   ratingBtnText: { color: '#666', fontSize: 14, fontWeight: '600' },
   ratingBtnTextActive: { color: '#fff' },
 
-  infoBox: { flexDirection: 'row', gap: 10, backgroundColor: '#111', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#1a1a1a' },
+  infoBox: { flexDirection: 'row', gap: 10, backgroundColor: '#141317', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#1C1A20' },
   infoText: { color: '#555', fontSize: 13, lineHeight: 20, flex: 1 },
 
   saveBtn: {
@@ -243,12 +243,12 @@ const s = StyleSheet.create({
   saveBtnText: { color: '#000', fontSize: 16, fontWeight: '800' },
   // Modal styles (reused from ParentalContext pattern)
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  box: { backgroundColor: '#111', borderRadius: 16, padding: 28, width: '100%', maxWidth: 340, alignItems: 'center' },
+  box: { backgroundColor: '#141317', borderRadius: 16, padding: 28, width: '100%', maxWidth: 340, alignItems: 'center' },
   title: { color: '#fff', fontSize: 18, fontWeight: '800', marginBottom: 8 },
   sub: { color: '#aaa', fontSize: 13, textAlign: 'center', marginBottom: 20, lineHeight: 18 },
   btns: { flexDirection: 'row', gap: 12, width: '100%', marginTop: 12 },
-  btnCancel: { flex: 1, paddingVertical: 13, borderRadius: 10, borderWidth: 1, borderColor: '#2a2a2a', alignItems: 'center' },
+  btnCancel: { flex: 1, paddingVertical: 13, borderRadius: 10, borderWidth: 1, borderColor: '#2D2A33', alignItems: 'center' },
   btnCancelText: { color: '#aaa', fontSize: 15 },
-  btnOk: { flex: 1, paddingVertical: 13, borderRadius: 10, backgroundColor: '#E50914', alignItems: 'center' },
+  btnOk: { flex: 1, paddingVertical: 13, borderRadius: 999, backgroundColor: '#C81D2C', alignItems: 'center' },
   btnOkText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });

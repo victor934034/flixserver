@@ -56,7 +56,7 @@ export default function Surprise({ visible, onClose, onPick }) {
     <Modal visible transparent animationType="fade" onRequestClose={close}>
       <View style={s.overlay}>
         <View style={s.card}>
-          <Text style={s.title}>🎲 Surpreenda-me</Text>
+          <Text style={s.title}>Surpreenda-me</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
             {GENRES.map(g => <Btn key={g || 'all'} label={g || 'Qualquer um'} selected={genre === g} onPress={() => pickGenre(g)} />)}
           </ScrollView>
@@ -86,19 +86,19 @@ export default function Surprise({ visible, onClose, onPick }) {
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center' },
-  card: { width: '72%', backgroundColor: '#141414', borderRadius: dp(16), borderWidth: 1, borderColor: '#2a2a2a', padding: dp(24) },
+  card: { width: '72%', backgroundColor: '#18161B', borderRadius: dp(16), borderWidth: 1, borderColor: '#2D2A33', padding: dp(24) },
   title: { color: '#fff', fontSize: dp(22), fontWeight: '900', marginBottom: dp(14) },
   chips: { gap: dp(8), paddingVertical: dp(4) },
   result: { flexDirection: 'row', gap: dp(16), marginTop: dp(16) },
-  poster: { width: dp(110), height: dp(165), borderRadius: dp(8), backgroundColor: '#1a1a1a' },
+  poster: { width: dp(110), height: dp(165), borderRadius: dp(8), backgroundColor: '#1C1A20' },
   movieTitle: { color: '#fff', fontSize: dp(20), fontWeight: '800' },
   meta: { color: '#aaa', fontSize: dp(12), marginTop: dp(5) },
   synopsis: { color: '#ddd', fontSize: dp(13), lineHeight: dp(19), marginTop: dp(8) },
   error: { color: '#f87171', fontSize: dp(14), marginTop: dp(14) },
   actions: { flexDirection: 'row', gap: dp(12), marginTop: dp(18) },
-  btn: { borderRadius: dp(10), paddingHorizontal: dp(18), paddingVertical: dp(10), backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 3, borderColor: 'transparent' },
-  btnPrimary: { backgroundColor: '#E50914' },
+  btn: { borderRadius: 999, paddingHorizontal: dp(18), paddingVertical: dp(10), backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 3, borderColor: 'transparent' },
+  btnPrimary: { backgroundColor: '#C81D2C' },
   btnSelected: { backgroundColor: '#fff' },
-  btnFocus: { borderColor: '#E50914', transform: [{ scale: 1.06 }] },
+  btnFocus: { borderColor: '#C81D2C', transform: [{ scale: 1.06 }] },
   btnTxt: { color: '#fff', fontSize: dp(14), fontWeight: '800' },
 });

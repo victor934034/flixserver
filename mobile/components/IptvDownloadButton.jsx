@@ -38,7 +38,7 @@ export default function IptvDownloadButton({ item, style }) {
     <TouchableOpacity style={[styles.btn, style]} onPress={press} accessibilityLabel="Baixar">
       {st.state === 'downloading' ? (
         <View style={{ alignItems: 'center' }}>
-          <ActivityIndicator size="small" color="#E50914" />
+          <ActivityIndicator size="small" color="#C81D2C" />
           <Text style={styles.pct}>{Math.round((st.progress || 0) * 100)}%</Text>
         </View>
       ) : <Ionicons name={st.state === 'done' ? 'checkmark-circle' : st.state === 'error' ? 'alert-circle-outline' : 'download-outline'}
@@ -48,6 +48,6 @@ export default function IptvDownloadButton({ item, style }) {
 }
 
 const styles = StyleSheet.create({
-  btn: { minWidth: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: '#333' },
+  btn: { minWidth: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: '#39353F' },
   pct: { color: '#ccc', fontSize: 9 },
 });

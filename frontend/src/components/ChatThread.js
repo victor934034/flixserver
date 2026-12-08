@@ -267,7 +267,7 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
       )}
       {!editing && file && (
         <div className={styles.pending}>
-          <span>📎 {file.name} · {fmtSize(file.size)}</span>
+          <span>{file.name} · {fmtSize(file.size)}</span>
           <button onClick={() => setFile(null)} aria-label="Remover anexo">✕</button>
         </div>
       )}

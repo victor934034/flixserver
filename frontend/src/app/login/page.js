@@ -43,7 +43,7 @@ export default function LoginPage() {
   return (
     <div className={styles.page}>
       <div className={styles.card}>
-        <h1 className={styles.logo}>FLIXHOME</h1>
+        <h1 className={styles.logo}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></h1>
         <h2 className={styles.title}>{mode === 'login' ? 'Entrar' : 'Criar conta'}</h2>
 
         <form onSubmit={handleSubmit} className={styles.form}>

@@ -101,7 +101,7 @@ export default function App() {
   if (!fontsLoaded) {
     return (
       <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator color="#E50914" size="large" />
+        <ActivityIndicator color="#C81D2C" size="large" />
       </View>
     );
   }

@@ -7,28 +7,40 @@ import api from '../../lib/api';
 import styles from './layout.module.css';
 
 const NAV = [
-  { href: '/admin', label: 'Dashboard' },
-  { href: '/admin/filmes', label: 'Filmes' },
-  { href: '/admin/series', label: 'Séries' },
-  { href: '/admin/upload', label: 'Upload' },
-  { href: '/admin/goanime', label: 'GoAnime · Filmes e séries' },
-  { href: '/admin/upload-desenhos', label: 'Upload Desenhos' },
-  { href: '/admin/importar', label: 'Importar TMDB' },
-  { href: '/admin/usuarios', label: 'Usuários' },
-  { href: '/admin/categorias', label: 'Categorias' },
-  { href: '/admin/colecoes', label: 'Cronologias' },
-  { href: '/admin/chat', label: 'Chat ao vivo', badge: 'chat' },
-  { href: '/admin/sugestoes', label: 'Sugestões' },
-  { href: '/admin/likes', label: 'Likes' },
-  { href: '/admin/atividade', label: 'Atividade' },
-  { href: '/admin/relatorios', label: 'O que assistem' },
-  { href: '/admin/avatares', label: 'Avatares' },
-  { href: '/admin/iptv', label: 'IPTV' },
-  { href: '/admin/pagamentos', label: 'Assinaturas' },
-  { href: '/admin/seguranca', label: 'Bloqueios e segurança' },
-  { href: '/admin/audio-51', label: 'Áudio com defeito' },
-  { href: '/admin/ajuda', label: 'Ajuda/FAQ' },
-  { href: '/admin/configuracoes', label: 'Configurações e banners' },
+  { title: 'Visão geral', items: [
+    { href: '/admin', label: 'Dashboard' },
+    { href: '/admin/relatorios', label: 'O que assistem' },
+    { href: '/admin/atividade', label: 'Atividade' },
+    { href: '/admin/likes', label: 'Likes' },
+  ] },
+  { title: 'Catálogo', items: [
+    { href: '/admin/filmes', label: 'Filmes' },
+    { href: '/admin/series', label: 'Séries' },
+    { href: '/admin/categorias', label: 'Categorias' },
+    { href: '/admin/colecoes', label: 'Cronologias' },
+    { href: '/admin/avatares', label: 'Avatares' },
+  ] },
+  { title: 'Entrada de vídeo', items: [
+    { href: '/admin/upload', label: 'Upload' },
+    { href: '/admin/upload-desenhos', label: 'Upload de desenhos' },
+    { href: '/admin/importar', label: 'Importar TMDB' },
+    { href: '/admin/goanime', label: 'GoAnime' },
+  ] },
+  { title: 'Pessoas', items: [
+    { href: '/admin/usuarios', label: 'Usuários' },
+    { href: '/admin/chat', label: 'Chat ao vivo', badge: 'chat' },
+    { href: '/admin/sugestoes', label: 'Sugestões' },
+    { href: '/admin/ajuda', label: 'Ajuda / FAQ' },
+  ] },
+  { title: 'Receita', items: [
+    { href: '/admin/pagamentos', label: 'Assinaturas' },
+    { href: '/admin/iptv', label: 'IPTV' },
+  ] },
+  { title: 'Sistema', items: [
+    { href: '/admin/seguranca', label: 'Segurança' },
+    { href: '/admin/audio-51', label: 'Áudio com defeito' },
+    { href: '/admin/configuracoes', label: 'Configurações e banners' },
+  ] },
 ];
 
 export default function AdminLayout({ children }) {
@@ -75,22 +87,24 @@ export default function AdminLayout({ children }) {
   return (
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
-        <div className={styles.logo}>FLIXHOME<br /><span>Admin</span></div>
+        <div className={styles.logo}>FLIX<span>HOME</span></div>
         <nav className={styles.nav}>
           {localDownloads && <Link href="/downloads" className={styles.navLink}>Downloads locais</Link>}
-          {NAV.map(n => (
-            <Link
-              key={n.href}
-              href={n.href}
-              className={`${styles.navLink} ${pathname === n.href ? styles.active : ''}`}
-            >
-              {n.label}
-              {n.badge === 'chat' && chatUnread > 0 && (
-                <span style={{ marginLeft: 8, background: '#E50914', color: '#fff', borderRadius: 10, padding: '1px 7px', fontSize: 11, fontWeight: 700 }}>
-                  {chatUnread}
-                </span>
-              )}
-            </Link>
+          {NAV.map(group => (
+            <div key={group.title} className={styles.group}>
+              <span className={styles.groupTitle}>{group.title}</span>
+              {group.items.map(n => (
+                <Link
+                  key={n.href}
+                  href={n.href}
+                  aria-current={pathname === n.href ? 'page' : undefined}
+                  className={`${styles.navLink} ${pathname === n.href ? styles.active : ''}`}
+                >
+                  {n.label}
+                  {n.badge === 'chat' && chatUnread > 0 && <span className={styles.count}>{chatUnread}</span>}
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
         <div className={styles.userInfo}>

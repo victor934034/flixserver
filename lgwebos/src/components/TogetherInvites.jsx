@@ -65,16 +65,16 @@ export default function TogetherInvites() {
 
   if (!invite) return null;
   const btn = (i, red) => ({
-    padding: '16px 40px', borderRadius: 12, fontSize: 22, fontWeight: 800, color: '#fff', cursor: 'pointer',
-    background: red ? '#E50914' : '#1F1F1F', border: '3px solid ' + (focus === i ? '#fff' : 'transparent'),
+    padding: '16px 40px', borderRadius: 999, fontSize: 22, fontWeight: 800, color: '#fff', cursor: 'pointer',
+    background: red ? '#C81D2C' : '#222027', border: '3px solid ' + (focus === i ? '#fff' : 'transparent'),
     transform: focus === i ? 'scale(1.06)' : 'none', transition: 'transform .12s',
   });
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ display: 'flex', gap: 32, width: 980, padding: 36, borderRadius: 20, background: '#141414', border: '1px solid #2a2a2a', color: '#fff' }}>
+      <div style={{ display: 'flex', gap: 32, width: 980, padding: 36, borderRadius: 20, background: '#18161B', border: '1px solid #2D2A33', color: '#fff' }}>
         {invite.poster_url && <img src={invite.poster_url} alt="" style={{ width: 180, height: 270, borderRadius: 10, objectFit: 'cover' }} />}
         <div style={{ flex: 1 }}>
-          <div style={{ color: '#E50914', fontSize: 14, fontWeight: 800, letterSpacing: 2 }}>ASSISTIR JUNTOS</div>
+          <div style={{ color: '#C81D2C', fontSize: 14, fontWeight: 800, letterSpacing: 2 }}>ASSISTIR JUNTOS</div>
           <div style={{ fontSize: 36, fontWeight: 900, marginTop: 8 }}>{invite.from} chamou você</div>
           <div style={{ fontSize: 22, color: '#A3A3A3', marginTop: 6 }}>{invite.title}</div>
           <div style={{ display: 'flex', gap: 16, marginTop: 30 }}>

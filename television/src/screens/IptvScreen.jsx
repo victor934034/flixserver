@@ -8,7 +8,7 @@ import { useTvKeys } from '../lib/tvKeys';
 const { width: W, height: H } = Dimensions.get('window');
 const S = Math.min(W / 1920, H / 1080);
 const r = v => Math.max(1, Math.round(v * S));
-const ACCENT = '#E50914';
+const ACCENT = '#C81D2C';
 const COLS = 4;
 const FAV = '__fav';
 const RECENT = '__recent';
@@ -45,7 +45,7 @@ function CatRow({ item, count, active, grab, onFocus, onPress }) {
   const [foc, setFoc] = useState(false);
   return (
     <TVPressable hasTVPreferredFocus={grab} onFocus={() => { setFoc(true); onFocus(); }} onBlur={() => setFoc(false)} onPress={onPress} style={[s.cat, active && s.catOn, foc && s.catFoc]}>
-      <Text style={[s.catTxt, active && { color: '#fff', fontWeight: '800' }]} numberOfLines={1}>{SPECIAL[item.category_id] || ''}{item.category_name}</Text>
+      <Text style={[s.catTxt, active && { color: '#111', fontWeight: '800' }]} numberOfLines={1}>{SPECIAL[item.category_id] || ''}{item.category_name}</Text>
       <Text style={s.catCount}>{count}</Text>
     </TVPressable>
   );
@@ -273,7 +273,7 @@ export default function IptvScreen({ navigation }) {
   return (
     <View style={s.root}>
       <View style={s.side}>
-        <Text style={s.logoMark}>FLIXHOME</Text>
+        <Text style={s.logoMark}><Text style={{ color: '#fff' }}>FLIX</Text><Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
         <FlatList data={list} keyExtractor={c => String(c.category_id)} showsVerticalScrollIndicator={false} removeClippedSubviews={false}
           extraData={`${grab}|${cur.category_id}|${favs.length}|${recents.length}`}
           renderItem={({ item }) => (
@@ -311,36 +311,36 @@ export default function IptvScreen({ navigation }) {
 }
 
 const s = StyleSheet.create({
-  center: { flex: 1, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center', paddingHorizontal: r(120), gap: r(14) },
-  tile: { width: r(130), height: r(130), borderRadius: r(32), backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center', marginBottom: r(10) },
+  center: { flex: 1, backgroundColor: '#0F0E11', alignItems: 'center', justifyContent: 'center', paddingHorizontal: r(120), gap: r(14) },
+  tile: { width: r(130), height: r(130), borderRadius: r(32), backgroundColor: '#222027', alignItems: 'center', justifyContent: 'center', marginBottom: r(10) },
   kicker: { color: '#FBBF24', fontSize: r(22), fontWeight: '900', letterSpacing: r(8) },
   bigTitle: { color: '#fff', fontSize: r(56), fontWeight: '900', textAlign: 'center' },
   sub: { color: '#A3A3A3', fontSize: r(28), textAlign: 'center', marginBottom: r(20) },
-  timeline: { backgroundColor: '#141414', borderRadius: r(20), padding: r(30), gap: r(10), marginBottom: r(24), borderWidth: 1, borderColor: '#1F1F1F' },
+  timeline: { backgroundColor: '#18161B', borderRadius: r(20), padding: r(30), gap: r(10), marginBottom: r(24), borderWidth: 1, borderColor: '#222027' },
   tl: { fontSize: r(28), fontWeight: '800' },
   row: { flexDirection: 'row', gap: r(20) },
-  btn: { paddingHorizontal: r(40), paddingVertical: r(18), borderRadius: r(14), backgroundColor: '#1F1F1F', borderWidth: 3, borderColor: '#2A2A2A' },
-  btnRed: { backgroundColor: ACCENT, borderColor: ACCENT },
+  btn: { paddingHorizontal: r(40), paddingVertical: r(18), borderRadius: 999, backgroundColor: '#26232B', borderWidth: 3, borderColor: 'transparent' },
+  btnRed: { backgroundColor: ACCENT },
   btnFoc: { borderColor: '#fff', transform: [{ scale: 1.06 }] },
   btnTxt: { color: '#fff', fontSize: r(26), fontWeight: '800' },
-  root: { flex: 1, flexDirection: 'row', backgroundColor: '#0A0A0A' },
-  side: { width: r(320), backgroundColor: '#0F0F0F', paddingTop: r(40), paddingHorizontal: r(24), borderRightWidth: 1, borderRightColor: '#1A1A1A' },
+  root: { flex: 1, flexDirection: 'row', backgroundColor: '#0F0E11' },
+  side: { width: r(320), backgroundColor: '#121115', paddingTop: r(40), paddingHorizontal: r(24), borderRightWidth: 1, borderRightColor: '#1C1A20' },
   logoMark: { color: ACCENT, fontSize: r(22), fontWeight: '900', letterSpacing: r(16), marginBottom: r(30) },
-  cat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: r(16), paddingVertical: r(14), borderRadius: r(12), marginBottom: r(6), borderWidth: 3, borderColor: 'transparent' },
-  catOn: { backgroundColor: 'rgba(229,9,20,0.12)' },
-  catFoc: { borderColor: '#fff', transform: [{ scale: 1.03 }] },
+  cat: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: r(16), paddingVertical: r(14), borderRadius: 999, marginBottom: r(6), borderWidth: 3, borderColor: 'transparent' },
+  catOn: { backgroundColor: '#fff' },
+  catFoc: { borderColor: ACCENT, transform: [{ scale: 1.03 }] },
   catTxt: { color: '#A3A3A3', fontSize: r(26), fontWeight: '600', flex: 1 },
   catCount: { color: '#777', fontSize: r(22), marginLeft: r(8) },
   main: { flex: 1, paddingTop: r(40), paddingHorizontal: r(40) },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: r(18) },
   h1: { color: '#fff', fontSize: r(52), fontWeight: '900', flexShrink: 1, marginRight: r(20) },
   legend: { color: '#8A8A8A', fontSize: r(22), paddingVertical: r(16) },
-  toast: { position: 'absolute', alignSelf: 'center', bottom: r(80), backgroundColor: '#262626', borderRadius: r(14), borderWidth: 2, borderColor: '#FBBF24', paddingHorizontal: r(34), paddingVertical: r(18) },
+  toast: { position: 'absolute', alignSelf: 'center', bottom: r(80), backgroundColor: '#2D2A33', borderRadius: r(14), borderWidth: 2, borderColor: '#FBBF24', paddingHorizontal: r(34), paddingVertical: r(18) },
   toastTxt: { color: '#fff', fontSize: r(28), fontWeight: '800' },
   hint: { color: '#A3A3A3', fontSize: r(24) },
   empty: { flex: 1, color: '#888', fontSize: r(28), marginTop: r(40) },
-  ch: { padding: r(20), borderRadius: r(18), backgroundColor: '#141414', height: CARD_H, borderWidth: 3, borderColor: 'transparent' },
-  chFoc: { backgroundColor: '#262626', borderColor: '#fff', transform: [{ scale: 1.06 }], zIndex: 5 },
+  ch: { padding: r(20), borderRadius: r(18), backgroundColor: '#18161B', height: CARD_H, borderWidth: 3, borderColor: 'transparent' },
+  chFoc: { backgroundColor: '#2D2A33', borderColor: '#fff', transform: [{ scale: 1.06 }], zIndex: 5 },
   chTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: r(14) },
   logo: { minWidth: r(76), height: r(50), borderRadius: r(10), alignItems: 'center', justifyContent: 'center', paddingHorizontal: r(8), overflow: 'hidden' },
   logoTxt: { color: '#fff', fontWeight: '900', fontSize: r(20) },

@@ -41,7 +41,7 @@ export function InviteBubble({ size = 52, onPress }) {
 const s = StyleSheet.create({
   ring: { alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'transparent' },
   ringOn: { borderColor: '#22C55E' },
-  mute: { position: 'absolute', right: 0, bottom: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: '#3a3a3a', borderWidth: 2, borderColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center' },
+  mute: { position: 'absolute', right: 0, bottom: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: '#413D47', borderWidth: 2, borderColor: '#0F0E11', alignItems: 'center', justifyContent: 'center' },
   label: { color: '#E5E5E5', fontSize: 12, fontWeight: '600', marginTop: 6, maxWidth: 72 },
   sub: { color: '#888', fontSize: 11, marginTop: 1 },
 });

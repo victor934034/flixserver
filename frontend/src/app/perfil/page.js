@@ -9,7 +9,7 @@ import { openTutorial } from '../../lib/tutorial';
 import styles from './page.module.css';
 
 const PLAN_LABELS = { free: 'Gratuito', basic: 'Básico', premium: 'Premium', admin: 'Admin' };
-const PLAN_COLORS = { free: '#888', basic: '#4a90e2', premium: '#e5b300', admin: '#e50914' };
+const PLAN_COLORS = { free: '#888', basic: '#4a90e2', premium: '#e5b300', admin: '#C81D2C' };
 
 export default function PerfilPage() {
   const [user, setUser] = useState(null);
@@ -64,46 +64,46 @@ export default function PerfilPage() {
 
           <div className={styles.links}>
             <a href="/perfis" className={styles.link}>
-              <span className={styles.linkIcon}>👤</span> Trocar Perfil
+              Trocar Perfil
             </a>
             <a href="/minha-lista" className={styles.link}>
-              <span className={styles.linkIcon}>🎬</span> Minha Lista
+              Minha Lista
             </a>
             <a href="/continuar-assistindo" className={styles.link}>
-              <span className={styles.linkIcon}>▶</span> Continuar Assistindo
+              Continuar Assistindo
             </a>
             <a href="/cronologias" className={styles.link}>
-              <span className={styles.linkIcon}>📽</span> Cronologias
+              Cronologias
             </a>
             <a href="/perfil/parental" className={styles.link}>
-              <span className={styles.linkIcon}>🔒</span> Controle Parental
+              Controle Parental
             </a>
             <a href="/sugestao" className={styles.link}>
-              <span className={styles.linkIcon}>💬</span> Sugerir Conteúdo
+              Sugerir Conteúdo
             </a>
             <a href="/autorizar-tv" className={styles.link}>
-              <span className={styles.linkIcon}>📺</span> Autorizar TV
+              Autorizar TV
             </a>
             <button type="button" className={styles.link} onClick={openTutorial}>
-              <span className={styles.linkIcon}>❓</span> Como usar o FlixHome
+              Como usar o FlixHome
             </button>
             <a href="/subscription" className={styles.link}>
-              <span className={styles.linkIcon}>💳</span> Assinatura
+              Assinatura
             </a>
             <a href="/iptv" className={styles.link}>
-              <span className={styles.linkIcon}>📡</span> IPTV
+              IPTV
             </a>
             {referral && (
               <a href="/indicar" className={styles.link}>
-                <span className={styles.linkIcon}>🎁</span> Indique um amigo
+                Indique um amigo
               </a>
             )}
             <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className={styles.link}>
-              <span className={styles.linkIcon}>⭐</span> Avaliar o app
+              Avaliar o app
             </a>
             {user.is_admin && (
               <a href="/admin" className={styles.link}>
-                <span className={styles.linkIcon}>⚙</span> Painel Admin
+                Painel Admin
               </a>
             )}
           </div>

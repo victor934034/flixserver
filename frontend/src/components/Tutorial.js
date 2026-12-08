@@ -8,14 +8,14 @@ const LAST = STEPS.length - 1;
 const DICE = 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01';
 
 const CSS = `
-.fht{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;display:flex;flex-direction:column;overflow:hidden;background:#0A0A0A;color:#E5E5E5;font-family:Inter,system-ui,sans-serif;text-align:left;outline:none}
+.fht{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2000;display:flex;flex-direction:column;overflow:hidden;background:#0F0E11;color:#E5E5E5;font-family:Inter,system-ui,sans-serif;text-align:left;outline:none}
 .fht *{box-sizing:border-box;margin:0;padding:0}
 .fht button{font-family:inherit;cursor:pointer;border:0}
-.fht .logo{font-weight:900;letter-spacing:.08em;color:#E50914}
+.fht .logo{font-weight:900;letter-spacing:.08em;color:#C81D2C}
 .fht .count{font-size:13px;font-weight:600;color:#888;font-variant-numeric:tabular-nums}
 .fht .segs{display:flex;gap:4px;width:100%}
-.fht .segs>div{flex:1;height:4px;border-radius:999px;background:#2A2A2A;overflow:hidden}
-.fht .segs i{display:block;height:100%;background:#E50914;transform-origin:left center;transition:transform 300ms cubic-bezier(.2,.8,.2,1)}
+.fht .segs>div{flex:1;height:4px;border-radius:999px;background:#2D2A33;overflow:hidden}
+.fht .segs i{display:block;height:100%;background:#C81D2C;transform-origin:left center;transition:transform 300ms cubic-bezier(.2,.8,.2,1)}
 .fht .top{flex:0 0 auto;height:96px;padding:0 48px;display:flex;align-items:center;gap:24px}
 .fht .top .logo{flex:1;font-size:22px}
 .fht .top .mid{width:520px;max-width:50vw;display:flex;flex-direction:column;gap:8px;align-items:center}
@@ -25,14 +25,14 @@ const CSS = `
 .fht.narrow .segs{padding-right:12px}
 .fht .skip{height:44px;min-width:64px;padding:0 16px;border-radius:999px;background:transparent;color:#E5E5E5;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}
 .fht.narrow .skip{font-size:14px;padding:0 12px}
-.fht .kc{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 6px;border-radius:6px;border:1px solid #3A3A3A;border-bottom-width:3px;background:#1F1F1F;color:#E5E5E5;font-size:12px;font-weight:700}
+.fht .kc{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 6px;border-radius:6px;border:1px solid #413D47;border-bottom-width:3px;background:#222027;color:#E5E5E5;font-size:12px;font-weight:700}
 .fht .body{position:relative;flex:1;min-height:0;touch-action:pan-y}
 .fht .step{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;gap:80px;padding:0 96px 48px;overflow-y:auto}
 .fht.narrow .step{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;overflow:hidden}
 .fht .scroll{flex:0 0 auto}
 .fht.narrow .scroll{flex:1;min-height:0;overflow-y:auto;padding:16px 24px 8px;display:flex;flex-direction:column;gap:20px}
 .fht .art{display:flex;justify-content:center;flex:0 0 auto}
-.fht .stage{width:312px;height:280px;position:relative;overflow:hidden;border-radius:16px;background:#141414;font-size:16px;line-height:normal}
+.fht .stage{width:312px;height:280px;position:relative;overflow:hidden;border-radius:16px;background:#18161B;font-size:16px;line-height:normal}
 .fht .col{flex:0 1 480px;min-width:0;display:flex;flex-direction:column;gap:16px}
 .fht.narrow .col{flex:0 0 auto}
 .fht .text{display:flex;flex-direction:column;gap:16px}
@@ -41,17 +41,17 @@ const CSS = `
 .fht p{font-size:18px;line-height:28px;color:#888}
 .fht ul{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:14px}
 .fht li{display:flex;align-items:center;gap:14px;font-size:16px;line-height:24px;font-weight:500}
-.fht li span{width:40px;height:40px;border-radius:50%;background:#1F1F1F;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.fht li span{width:40px;height:40px;border-radius:50%;background:#222027;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .fht.narrow h2{font-size:24px;line-height:30px}
 .fht.narrow p{font-size:16px;line-height:24px}
 .fht.narrow ul{gap:10px}
 .fht.narrow li{gap:12px;font-size:14px;line-height:20px}
 .fht.narrow li span{width:36px;height:36px}
 .fht .foot{margin-top:20px;display:flex;flex-direction:column;gap:16px}
-.fht.narrow .foot{margin-top:0;padding:12px 24px 24px;gap:8px;background:#0A0A0A;flex:0 0 auto}
+.fht.narrow .foot{margin-top:0;padding:12px 24px 24px;gap:8px;background:#0F0E11;flex:0 0 auto}
 .fht .btns{display:flex;gap:12px;flex-wrap:wrap}
-.fht .btn{height:48px;padding:0 24px;border-radius:12px;background:#1F1F1F;color:#E5E5E5;font-size:16px;font-weight:700;transition:transform 120ms ease-out;display:flex;align-items:center;justify-content:center;gap:8px}
-.fht .btn.pri{background:#E50914;color:#fff;font-weight:800;min-width:180px;padding:0 32px}
+.fht .btn{height:48px;padding:0 24px;border-radius:12px;background:#222027;color:#E5E5E5;font-size:16px;font-weight:700;transition:transform 120ms ease-out;display:flex;align-items:center;justify-content:center;gap:8px}
+.fht .btn.pri{background:#C81D2C;color:#fff;font-weight:800;min-width:180px;padding:0 32px}
 .fht.narrow .btn{height:52px;flex:1}
 .fht.narrow .btn.pri{flex:2}
 .fht.narrow .btn.sq{flex:0 0 52px;padding:0}
@@ -60,13 +60,13 @@ const CSS = `
 .fht .hint{display:flex;align-items:center;gap:6px;font-size:13px;color:#888}
 .fht button:hover{transform:scale(1.02)}
 .fht button:active{transform:scale(.97)}
-.fht .btn.pri:active{background:#B20710}
+.fht .btn.pri:active{background:#A31623}
 .fht button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .fht .in{animation:fhIn 300ms cubic-bezier(.2,.8,.2,1) both}
 .fht .d1{animation-delay:60ms}.fht .d2{animation-delay:120ms}.fht .d3{animation-delay:180ms}
 .fht .out{animation:fhOut 220ms cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
 .fht-toast{position:fixed;z-index:2000;left:50%;bottom:32px;width:520px;max-width:calc(100vw - 24px);transform:translateX(-50%)}
-.fht-toast>div{padding:12px 8px 12px 16px;border-radius:12px;background:#1F1F1F;color:#E5E5E5;display:flex;align-items:center;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,.6);animation:fhToast 250ms cubic-bezier(.2,.8,.2,1) both;transition:opacity 200ms}
+.fht-toast>div{padding:12px 8px 12px 16px;border-radius:12px;background:#222027;color:#E5E5E5;display:flex;align-items:center;gap:12px;box-shadow:0 12px 32px rgba(0,0,0,.6);animation:fhToast 250ms cubic-bezier(.2,.8,.2,1) both;transition:opacity 200ms}
 .fht-toast.bye>div{animation:none;opacity:0}
 .fht-toast span{flex:1;font-size:14px;line-height:20px;font-weight:600}
 .fht-toast button{height:44px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#FF4D57;font-size:14px;font-weight:800;cursor:pointer}
@@ -206,7 +206,7 @@ export function TutorialScreen({ name, onClose }) {
       <style dangerouslySetInnerHTML={{ __html: SCENE_CSS + CSS }} />
       {wide ? (
         <div className="top">
-          <div className="logo">FLIXHOME</div>
+          <div className="logo"><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></div>
           <div className="mid">{counter}{bars}</div>
           <div className="end">{skipButton}</div>
         </div>

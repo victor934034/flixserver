@@ -10,7 +10,7 @@
 
 .cover {
   position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden;
-  background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%);
+  background: linear-gradient(135deg, #1C1A20 0%, #252525 100%);
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .card:hover .cover { transform: scale(1.03); }

@@ -262,10 +262,10 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
       keyboardVerticalOffset={0}
     >
       {loading ? (
-        <View style={styles.center}><ActivityIndicator color="#E50914" /></View>
+        <View style={styles.center}><ActivityIndicator color="#C81D2C" /></View>
       ) : messages.length === 0 ? (
         <View style={styles.center}>
-          <Ionicons name="chatbubbles-outline" size={44} color="#333" />
+          <Ionicons name="chatbubbles-outline" size={44} color="#39353F" />
           <Text style={styles.empty}>{emptyText || 'Nenhuma mensagem ainda.'}</Text>
         </View>
       ) : (
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   empty: { color: '#666', textAlign: 'center', marginTop: 12, lineHeight: 20 },
   list: { padding: 12, paddingBottom: 6 },
-  older: { alignSelf: 'center', backgroundColor: '#222', borderRadius: 8, paddingHorizontal: 12, marginVertical: 8 },
+  older: { alignSelf: 'center', backgroundColor: '#26232B', borderRadius: 8, paddingHorizontal: 12, marginVertical: 8 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
   action: { color: '#fff', fontSize: 13, paddingHorizontal: 4, paddingVertical: 8 },
   deleted: { opacity: 0.8, fontStyle: 'italic' },
@@ -368,11 +368,11 @@ const styles = StyleSheet.create({
   rowTheirs: { justifyContent: 'flex-start' },
   bubble: { maxWidth: '80%', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 5, borderRadius: 16 },
   bubbleMine: { backgroundColor: '#b0070f', borderBottomRightRadius: 4 },
-  bubbleTheirs: { backgroundColor: '#222', borderBottomLeftRadius: 4 },
+  bubbleTheirs: { backgroundColor: '#26232B', borderBottomLeftRadius: 4 },
   text: { color: '#fff', fontSize: 15, lineHeight: 20 },
   meta: { color: 'rgba(255,255,255,0.6)', fontSize: 10.5, alignSelf: 'flex-end', marginTop: 3 },
   errorMeta: { color: '#ffd0d0', fontSize: 11, marginTop: 4 },
-  media: { width: 220, height: 220, borderRadius: 10, marginBottom: 6, backgroundColor: '#111' },
+  media: { width: 220, height: 220, borderRadius: 10, marginBottom: 6, backgroundColor: '#141317' },
   videoBox: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' },
   videoName: { color: '#ccc', fontSize: 11, marginTop: 6, paddingHorizontal: 8 },
   file: {
@@ -383,20 +383,20 @@ const styles = StyleSheet.create({
   fileSize: { color: 'rgba(255,255,255,0.6)', fontSize: 11 },
   pending: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 8,
-    backgroundColor: '#161616', borderTopWidth: 1, borderTopColor: '#222',
+    backgroundColor: '#18161B', borderTopWidth: 1, borderTopColor: '#26232B',
   },
   pendingThumb: { width: 36, height: 36, borderRadius: 6 },
   pendingName: { flex: 1, color: '#ccc', fontSize: 13 },
   composer: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 8,
-    backgroundColor: '#111', borderTopWidth: 1, borderTopColor: '#1f1f1f',
+    backgroundColor: '#141317', borderTopWidth: 1, borderTopColor: '#222027',
   },
-  attachBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#222', alignItems: 'center', justifyContent: 'center' },
+  attachBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#26232B', alignItems: 'center', justifyContent: 'center' },
   input: {
     flex: 1, minHeight: 42, maxHeight: 120, backgroundColor: '#1c1c1c', color: '#fff',
     borderRadius: 21, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 15,
   },
-  sendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
+  sendBtn: { width: 42, height: 42, borderRadius: 999, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center' },
   viewer: { flex: 1, backgroundColor: '#000' },
   viewerClose: { position: 'absolute', top: 44, right: 16, padding: 8, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 22 },
 });

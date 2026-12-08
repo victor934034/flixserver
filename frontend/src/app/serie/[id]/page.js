@@ -184,7 +184,7 @@ export default function SeriePage() {
           <div className={styles.playerWrap}>
             {getToken() && !playing.iptv && (
               <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 30 }}>
-                <TogetherButton contentType="episode" contentId={playing.id} title={`${serie.title} — T${playing.season_number}E${playing.episode_number}`} poster={serie.poster_url} style={{ background: '#1f1f1f', color: '#e5e5e5', border: '1px solid #2a2a2a', borderRadius: 8, padding: '12px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 15 }} />
+                <TogetherButton contentType="episode" contentId={playing.id} title={`${serie.title} — T${playing.season_number}E${playing.episode_number}`} poster={serie.poster_url} style={{ background: '#26232B', color: '#fff', border: '1px solid transparent', borderRadius: 999, padding: '12px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 15 }} />
               </div>
             )}
             <VideoPlayer
@@ -221,8 +221,8 @@ export default function SeriePage() {
                   {(heroEpisode || currentEps[0]) && (
                     <button className={styles.btnPlay} onClick={() => playEpisode(heroEpisode || currentEps[0])}>
                       {heroEpisode
-                        ? `▶ Continuar T${heroEpisode.season_number}E${heroEpisode.episode_number}`
-                        : '▶ Assistir T1E1'}
+                        ? `Continuar T${heroEpisode.season_number}E${heroEpisode.episode_number}`
+                        : 'Assistir T1E1'}
                     </button>
                   )}
                   <button className={`${styles.btnList} ${watchlistId ? styles.inList : ''}`} onClick={toggleList}>

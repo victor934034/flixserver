@@ -70,7 +70,7 @@ export default function TogetherChooser({ visible, title, onCreate, onJoin, onCl
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.88)', alignItems: 'center', justifyContent: 'center' },
-  card: { width: '52%', backgroundColor: '#141414', borderRadius: dp(16), borderWidth: 1, borderColor: '#2a2a2a', padding: dp(24) },
+  card: { width: '52%', backgroundColor: '#18161B', borderRadius: dp(16), borderWidth: 1, borderColor: '#2D2A33', padding: dp(24) },
   title: { color: '#fff', fontSize: dp(22), fontWeight: '900' },
   sub: { color: '#aaa', fontSize: dp(13), marginTop: dp(5), marginBottom: dp(16) },
   column: { gap: dp(10) },
@@ -79,7 +79,7 @@ const s = StyleSheet.create({
   key: { width: '11%', paddingHorizontal: 0 },
   row: { flexDirection: 'row', gap: dp(8), marginTop: dp(12) },
   flex: { flex: 1 },
-  btn: { borderRadius: dp(8), paddingHorizontal: dp(16), paddingVertical: dp(10), backgroundColor: '#242424', alignItems: 'center' },
+  btn: { borderRadius: 999, paddingHorizontal: dp(16), paddingVertical: dp(10), backgroundColor: '#242424', alignItems: 'center' },
   btnFocus: { backgroundColor: '#fff' },
   btnTxt: { color: '#fff', fontSize: dp(14), fontWeight: '800' },
   error: { color: '#f87171', fontSize: dp(13), marginTop: dp(12), textAlign: 'center' },

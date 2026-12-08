@@ -97,7 +97,7 @@ export default function IptvNotice() {
             </Text>
             {trialHours > 0 && (
               <>
-                <Text style={styles.trial}>🎁 Teste grátis por {trialHours} {trialHours === 1 ? 'hora' : 'horas'}, uma vez por pessoa.</Text>
+                <Text style={styles.trial}>Teste grátis por {trialHours} {trialHours === 1 ? 'hora' : 'horas'}, uma vez por pessoa.</Text>
                 <TouchableOpacity
                   style={styles.primary}
                   accessibilityRole="button"

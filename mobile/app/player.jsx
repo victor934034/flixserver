@@ -1335,7 +1335,7 @@ function PlayerScreen() {
     const max = streamBlockInfo?.max_streams ?? 1;
     return (
       <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
-        <Ionicons name="people" size={60} color="#E50914" style={{ marginBottom: 20 }} />
+        <Ionicons name="people" size={60} color="#C81D2C" style={{ marginBottom: 20 }} />
         <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', marginBottom: 12 }}>
           Limite de telas simultâneas atingido
         </Text>
@@ -1347,7 +1347,7 @@ function PlayerScreen() {
           Encerre a reprodução em outro dispositivo ou faça upgrade do seu plano para assistir em mais telas.
         </Text>
         <TouchableOpacity
-          style={{ backgroundColor: '#E50914', paddingHorizontal: 32, paddingVertical: 14, borderRadius: 10, marginBottom: 14 }}
+          style={{ backgroundColor: '#C81D2C', paddingHorizontal: 32, paddingVertical: 14, borderRadius: 10, marginBottom: 14 }}
           onPress={() => exitPlayer(() => router.replace('/subscription'))}
         >
           <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>Ver planos</Text>
@@ -1430,7 +1430,7 @@ function PlayerScreen() {
                 </View>}
             <View style={{ flexShrink: 1 }}>
               <View style={styles.castLive}>
-                <View style={[styles.castDot, { backgroundColor: castError ? '#E50914' : remoteIsPlaying ? '#46d369' : '#f5a623' }]} />
+                <View style={[styles.castDot, { backgroundColor: castError ? '#C81D2C' : remoteIsPlaying ? '#46d369' : '#f5a623' }]} />
                 <Text style={styles.castLiveText}>
                   {castError ? 'Erro' : remoteLoading ? 'Carregando na TV…' : remoteIsPlaying ? 'Transmitindo' : 'Pausado'}
                 </Text>
@@ -1455,7 +1455,7 @@ function PlayerScreen() {
               <Ionicons name="add" size={20} color="#fff" />
             </TouchableOpacity>
             <TouchableOpacity style={styles.castSideBtn} onPress={toggleCastMute} activeOpacity={0.7}>
-              <Ionicons name={castMuted || castVolume === 0 ? 'volume-mute' : 'volume-high'} size={18} color={castMuted ? '#E50914' : '#fff'} />
+              <Ionicons name={castMuted || castVolume === 0 ? 'volume-mute' : 'volume-high'} size={18} color={castMuted ? '#C81D2C' : '#fff'} />
               <Text style={styles.castVolText}>{castMuted ? '—' : Math.round(castVolume * 100)}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.castSideBtn} onPress={() => changeCastVolume(-0.1)} activeOpacity={0.7}>
@@ -1486,7 +1486,7 @@ function PlayerScreen() {
               </View>
             )}
             <View style={styles.castHeaderBox}>
-              <Ionicons name={isCasting ? 'tv' : 'tv-outline'} size={20} color={isCasting ? '#E50914' : '#fff'} />
+              <Ionicons name={isCasting ? 'tv' : 'tv-outline'} size={20} color={isCasting ? '#C81D2C' : '#fff'} />
               <CastButton style={[StyleSheet.absoluteFillObject, { opacity: 0 }]} tintColor="transparent" />
             </View>
             <TouchableOpacity style={styles.timerBtn} onPress={() => openSheet('timer')}>
@@ -1585,8 +1585,8 @@ function PlayerScreen() {
               </TouchableOpacity>
               <View style={styles.actionDiv} />
               <TouchableOpacity style={styles.actionBtn} onPress={() => openSheet('zoom')}>
-                <Ionicons name="expand-outline" size={15} color={Z.zoomed || Z.fit !== 'contain' ? '#E50914' : '#fff'} />
-                <Text style={[styles.actionBtnText, (Z.zoomed || Z.fit !== 'contain') && { color: '#E50914' }]}>
+                <Ionicons name="expand-outline" size={15} color={Z.zoomed || Z.fit !== 'contain' ? '#C81D2C' : '#fff'} />
+                <Text style={[styles.actionBtnText, (Z.zoomed || Z.fit !== 'contain') && { color: '#C81D2C' }]}>
                   {Z.zoomed ? `${Math.round(Z.zoom * 100)}%` : Z.fit !== 'contain' ? fitLabel(Z.fit) : 'Tela'}
                 </Text>
               </TouchableOpacity>
@@ -1613,8 +1613,8 @@ function PlayerScreen() {
               {availSubs.length > 0 && <>
                 <View style={styles.actionDiv} />
                 <TouchableOpacity style={styles.actionBtn} onPress={() => openSheet('subtitles')}>
-                  <Ionicons name="reader-outline" size={15} color={activeSub ? '#E50914' : '#fff'} />
-                  <Text style={[styles.actionBtnText, activeSub && { color: '#E50914' }]}>
+                  <Ionicons name="reader-outline" size={15} color={activeSub ? '#C81D2C' : '#fff'} />
+                  <Text style={[styles.actionBtnText, activeSub && { color: '#C81D2C' }]}>
                     {activeSub ? SUB_LABELS[activeSub]?.split(' ')[0] : 'Legenda'}
                   </Text>
                 </TouchableOpacity>
@@ -1684,7 +1684,7 @@ function PlayerScreen() {
           </View>
           <View style={styles.nextBtns}>
             <TouchableOpacity style={styles.nextPlayBtn} onPress={goNextEp}>
-              <Ionicons name="play" size={15} color="#000" />
+              <Ionicons name="play" size={15} color="#fff" />
             </TouchableOpacity>
             {nextCountdown !== null && (
               <TouchableOpacity style={styles.nextCancelBtn} onPress={() => { setNextCountdown(null); clearTimeout(nextCountRef.current); }}>
@@ -1776,14 +1776,14 @@ function PlayerScreen() {
             {...(sheet === 'episodes' ? {} : { showsVerticalScrollIndicator: false, contentContainerStyle: { paddingBottom: 24 } })}
           >
 
-            {sheet === 'zoom' && <ZoomPanel zoom={Z} accent="#E50914" />}
+            {sheet === 'zoom' && <ZoomPanel zoom={Z} accent="#C81D2C" />}
 
             {sheet === 'speed' && <>
               <Text style={styles.sheetTitle}>Velocidade de reprodução</Text>
               {SPEEDS.map(s => (
                 <TouchableOpacity key={s} style={styles.sheetRow} onPress={() => { setSpeed(s); setSheet(null); schedHide(); }}>
                   <Text style={[styles.sheetRowText, s === speed && styles.sheetRowActive]}>{s === 1 ? 'Normal (1x)' : `${s}x`}</Text>
-                  {s === speed && <Ionicons name="checkmark" size={20} color="#E50914" />}
+                  {s === speed && <Ionicons name="checkmark" size={20} color="#C81D2C" />}
                 </TouchableOpacity>
               ))}
             </>}
@@ -1793,12 +1793,12 @@ function PlayerScreen() {
               <Text style={styles.sheetTitle}>Legenda</Text>
               <TouchableOpacity style={styles.sheetRow} onPress={() => { setActiveSub(null); setSheet(null); schedHide(); }}>
                 <Text style={[styles.sheetRowText, !activeSub && styles.sheetRowActive]}>Desativado</Text>
-                {!activeSub && <Ionicons name="checkmark" size={20} color="#E50914" />}
+                {!activeSub && <Ionicons name="checkmark" size={20} color="#C81D2C" />}
               </TouchableOpacity>
               {availSubs.map(([lang]) => (
                 <TouchableOpacity key={lang} style={styles.sheetRow} onPress={() => { setActiveSub(lang); setSheet(null); schedHide(); }}>
                   <Text style={[styles.sheetRowText, activeSub === lang && styles.sheetRowActive]}>{SUB_LABELS[lang] || lang}</Text>
-                  {activeSub === lang && <Ionicons name="checkmark" size={20} color="#E50914" />}
+                  {activeSub === lang && <Ionicons name="checkmark" size={20} color="#C81D2C" />}
                 </TouchableOpacity>
               ))}
             </>}
@@ -1811,7 +1811,7 @@ function PlayerScreen() {
                 {availVer.map(v => (
                   <TouchableOpacity key={v} style={styles.sheetRow} onPress={() => { switchVer(v); setSheet(null); schedHide(); }}>
                     <Text style={[styles.sheetRowText, v === activeVer && styles.sheetRowActive]}>{VER_LABELS[v] || v}</Text>
-                    {v === activeVer && <Ionicons name="checkmark" size={20} color="#E50914" />}
+                    {v === activeVer && <Ionicons name="checkmark" size={20} color="#C81D2C" />}
                   </TouchableOpacity>
                 ))}
               </>}
@@ -1826,7 +1826,7 @@ function PlayerScreen() {
                     <Text style={[styles.sheetRowText, activeAudio?.id === track.id && styles.sheetRowActive]}>
                       {audioLabel(track, idx)}
                     </Text>
-                    {activeAudio?.id === track.id && <Ionicons name="checkmark" size={20} color="#E50914" />}
+                    {activeAudio?.id === track.id && <Ionicons name="checkmark" size={20} color="#C81D2C" />}
                   </TouchableOpacity>
                 ))}
               </>}
@@ -1839,7 +1839,7 @@ function PlayerScreen() {
               <Text style={styles.sheetTitle}>Temporizador de sono</Text>
               {timerRemaining != null && (
                 <TouchableOpacity style={styles.sheetRow} onPress={cancelTimer}>
-                  <Text style={[styles.sheetRowText, { color: '#E50914' }]}>Cancelar ({fmtMs(timerRemaining)} restantes)</Text>
+                  <Text style={[styles.sheetRowText, { color: '#C81D2C' }]}>Cancelar ({fmtMs(timerRemaining)} restantes)</Text>
                 </TouchableOpacity>
               )}
               {TIMER_OPTS.map(opt => (
@@ -1864,7 +1864,7 @@ function PlayerScreen() {
                         so pra continuar abrindo a lista de dispositivos ao tocar,
                         enquanto o icone visivel e o nosso, com a cor que a gente
                         controla de verdade. */}
-                    <View style={[styles.castIconBox, isCasting && { backgroundColor: '#E50914' }]}>
+                    <View style={[styles.castIconBox, isCasting && { backgroundColor: '#C81D2C' }]}>
                       <Ionicons name="tv-outline" size={22} color="#fff" />
                       <CastButton style={[StyleSheet.absoluteFillObject, { opacity: 0 }]} tintColor="transparent" />
                     </View>
@@ -1882,7 +1882,7 @@ function PlayerScreen() {
                 {/* FlixHome TV — envia ao app LG WebOS via backend */}
                 {!isLocal && (
                   <TouchableOpacity style={styles.castOption} onPress={sendCastToTV} activeOpacity={0.8}>
-                    <View style={[styles.castIconBox, castSent && { backgroundColor: '#E50914' }]}>
+                    <View style={[styles.castIconBox, castSent && { backgroundColor: '#C81D2C' }]}>
                       <Ionicons name="tv-outline" size={24} color="#fff" />
                     </View>
                     <View style={{ flex: 1 }}>
@@ -1893,7 +1893,7 @@ function PlayerScreen() {
                           : 'Enviar para o app FlixHome na sua LG Smart TV. A TV precisa estar com o app aberto.'}
                       </Text>
                     </View>
-                    {castSent && <Ionicons name="checkmark-circle" size={22} color="#E50914" />}
+                    {castSent && <Ionicons name="checkmark-circle" size={22} color="#C81D2C" />}
                   </TouchableOpacity>
                 )}
 
@@ -1985,7 +1985,7 @@ function PlayerScreen() {
                             {ep.thumbnail_url
                               ? <CachedImage source={{ uri: ep.thumbnail_url }} style={styles.epThumb} resizeMode="cover" />
                               : <View style={styles.epThumbPlaceholder}>
-                                  <Ionicons name="film-outline" size={18} color="#333" />
+                                  <Ionicons name="film-outline" size={18} color="#39353F" />
                                 </View>}
                             {ep.duration > 0 && (
                               <View style={styles.epThumbDur}>
@@ -2010,7 +2010,7 @@ function PlayerScreen() {
                             )}
                           </View>
                           {isActive
-                            ? <Ionicons name="play-circle" size={22} color="#E50914" />
+                            ? <Ionicons name="play-circle" size={22} color="#C81D2C" />
                             : !epUrl
                             ? <Ionicons name="lock-closed-outline" size={16} color="#444" />
                             : isDownloaded
@@ -2044,7 +2044,7 @@ const styles = StyleSheet.create({
   errorTitle: { color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'center' },
   errorMsg: { color: '#A3A3A3', fontSize: 13, textAlign: 'center', lineHeight: 19 },
   errorBtnRow: { flexDirection: 'row', gap: 12, marginTop: 14 },
-  errorBtn: { backgroundColor: '#E50914', paddingHorizontal: 22, paddingVertical: 12, borderRadius: 12 },
+  errorBtn: { backgroundColor: '#C81D2C', paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999 },
   errorBtnOutline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   errorBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
 
@@ -2057,7 +2057,7 @@ const styles = StyleSheet.create({
   castHeaderBox: { width: 36, height: 36, marginHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   castingOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,8,10,0.94)' },
   castCard: { position: 'absolute', top: 64, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 14, maxWidth: '62%' },
-  castPoster: { width: 64, height: 92, borderRadius: 8, backgroundColor: '#1a1a1a' },
+  castPoster: { width: 64, height: 92, borderRadius: 8, backgroundColor: '#1C1A20' },
   castLive: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   castDot: { width: 8, height: 8, borderRadius: 4 },
   castLiveText: { color: '#aaa', fontSize: 11, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' },
@@ -2065,14 +2065,14 @@ const styles = StyleSheet.create({
   castTitle: { color: '#8a8a8a', fontSize: 12, lineHeight: 16 },
   castErrorBox: { position: 'absolute', bottom: 150, alignSelf: 'center', alignItems: 'center', gap: 10, maxWidth: '70%' },
   castErrorText: { color: '#ff8a8a', fontSize: 13, textAlign: 'center', lineHeight: 18 },
-  castErrorBtn: { backgroundColor: '#E50914', paddingHorizontal: 18, paddingVertical: 9, borderRadius: 8 },
+  castErrorBtn: { backgroundColor: '#C81D2C', paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999 },
   castErrorBtnText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   castSide: { position: 'absolute', right: 18, top: 0, bottom: 0, justifyContent: 'center', gap: 8 },
   castSideBtn: { width: 44, minHeight: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.10)', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   castVolText: { color: '#ddd', fontSize: 10, fontWeight: '700', marginTop: 1 },
-  castStopBtn: { backgroundColor: 'rgba(229,9,20,0.75)', marginTop: 6 },
+  castStopBtn: { backgroundColor: 'rgba(200,29,44,0.75)', marginTop: 6 },
   verBadge: {
-    backgroundColor: 'rgba(229,9,20,0.85)', borderRadius: 4,
+    backgroundColor: 'rgba(200,29,44,0.85)', borderRadius: 4,
     paddingHorizontal: 7, paddingVertical: 3, marginRight: 4,
   },
   verBadgeText: { color: '#fff', fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
@@ -2101,7 +2101,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: 'rgba(0,0,0,0.55)',
     borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)',
-    paddingHorizontal: 20, paddingVertical: 11, borderRadius: 10,
+    paddingHorizontal: 20, paddingVertical: 11, borderRadius: 999,
   },
   skipIntroText: { color: '#fff', fontSize: 14, fontWeight: '800' },
 
@@ -2111,11 +2111,11 @@ const styles = StyleSheet.create({
     position: 'absolute', left: 0, right: 0, height: 4,
     backgroundColor: 'rgba(255,255,255,0.28)', borderRadius: 2,
   },
-  progressFill: { position: 'absolute', left: 0, height: 4, backgroundColor: '#E50914', borderRadius: 2 },
+  progressFill: { position: 'absolute', left: 0, height: 4, backgroundColor: '#C81D2C', borderRadius: 2 },
   progressDot: {
     position: 'absolute', top: '50%', marginTop: -9, marginLeft: -9,
-    width: 18, height: 18, borderRadius: 9, backgroundColor: '#E50914',
-    elevation: 4, shadowColor: '#E50914', shadowOpacity: 0.5, shadowRadius: 6,
+    width: 18, height: 18, borderRadius: 9, backgroundColor: '#C81D2C',
+    elevation: 4, shadowColor: '#C81D2C', shadowOpacity: 0.5, shadowRadius: 6,
   },
   timeRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2, marginBottom: 6 },
   timeText: { color: '#fff', fontSize: 13, fontWeight: '700' },
@@ -2133,20 +2133,20 @@ const styles = StyleSheet.create({
     position: 'absolute', right: 16,
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: 'rgba(20,20,20,0.96)',
-    borderRadius: 8, overflow: 'hidden', maxWidth: 280,
+    borderRadius: 14, overflow: 'hidden', maxWidth: 280,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', elevation: 8,
   },
   nextThumb: { width: 80, height: 52 },
   nextInfo: { flex: 1, paddingHorizontal: 10, paddingVertical: 8 },
-  nextLabel: { color: '#E50914', fontSize: 9, fontWeight: '800', letterSpacing: 1, marginBottom: 3 },
+  nextLabel: { color: '#C81D2C', fontSize: 9, fontWeight: '800', letterSpacing: 1, marginBottom: 3 },
   nextTitle: { color: '#fff', fontSize: 12, fontWeight: '600' },
   nextCountdown: { color: '#aaa', fontSize: 11, marginTop: 2 },
   nextBtns: { flexDirection: 'column', paddingRight: 10, gap: 6 },
-  nextPlayBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center' },
+  nextPlayBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#C81D2C', justifyContent: 'center', alignItems: 'center' },
   nextCancelBtn: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.15)', justifyContent: 'center', alignItems: 'center' },
 
   castOption: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
-  castIconBox: { width: 40, height: 40, borderRadius: 10, backgroundColor: '#1f1f1f', justifyContent: 'center', alignItems: 'center', marginTop: 2, flexShrink: 0 },
+  castIconBox: { width: 40, height: 40, borderRadius: 10, backgroundColor: '#222027', justifyContent: 'center', alignItems: 'center', marginTop: 2, flexShrink: 0 },
   castOptionTitle: { color: '#fff', fontSize: 15, fontWeight: '600', marginBottom: 4 },
   castOptionDesc: { color: '#777', fontSize: 12, lineHeight: 18 },
   castNote: { flexDirection: 'row', gap: 8, marginHorizontal: 20, marginTop: 16, alignItems: 'flex-start' },
@@ -2159,19 +2159,19 @@ const styles = StyleSheet.create({
     borderRadius: 5, overflow: 'hidden', lineHeight: 24,
   },
   seasonTabsRow: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
-  seasonTab: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 20, backgroundColor: '#222' },
-  seasonTabActive: { backgroundColor: '#E50914' },
+  seasonTab: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 20, backgroundColor: '#26232B' },
+  seasonTabActive: { backgroundColor: '#C81D2C' },
   seasonTabText: { color: '#888', fontSize: 13, fontWeight: '600' },
   seasonTabTextActive: { color: '#fff' },
   epRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14, gap: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.04)' },
-  epRowActive: { backgroundColor: 'rgba(229,9,20,0.07)' },
-  epThumbWrap: { width: 118, height: 66, borderRadius: 6, overflow: 'hidden', backgroundColor: '#1a1a1a' },
+  epRowActive: { backgroundColor: 'rgba(200,29,44,0.07)' },
+  epThumbWrap: { width: 118, height: 66, borderRadius: 6, overflow: 'hidden', backgroundColor: '#1C1A20' },
   epThumb: { width: '100%', height: '100%' },
-  epThumbPlaceholder: { width: '100%', height: '100%', backgroundColor: '#141414', justifyContent: 'center', alignItems: 'center' },
+  epThumbPlaceholder: { width: '100%', height: '100%', backgroundColor: '#18161B', justifyContent: 'center', alignItems: 'center' },
   epThumbDur: { position: 'absolute', right: 4, bottom: 5, backgroundColor: 'rgba(0,0,0,0.75)', borderRadius: 3, paddingHorizontal: 4, paddingVertical: 1 },
   epThumbDurText: { color: '#ddd', fontSize: 9, fontWeight: '700' },
   epProg: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.18)' },
-  epProgFill: { height: '100%', backgroundColor: '#E50914' },
+  epProgFill: { height: '100%', backgroundColor: '#C81D2C' },
   epSynopsis: { color: '#777', fontSize: 11, lineHeight: 15, marginTop: 3 },
   epInfo: { flex: 1 },
   epNum: { color: '#555', fontSize: 11, fontWeight: '700', marginBottom: 2 },
@@ -2179,7 +2179,7 @@ const styles = StyleSheet.create({
   epDuration: { color: '#555', fontSize: 11, marginTop: 3 },
 
   sheetBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)', flexDirection: 'row', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#141414', borderTopLeftRadius: 20, borderBottomLeftRadius: 20, width: '52%', maxWidth: 460, minWidth: 300, height: '100%' },
+  sheet: { backgroundColor: '#18161B', borderTopLeftRadius: 20, borderBottomLeftRadius: 20, width: '52%', maxWidth: 460, minWidth: 300, height: '100%' },
   sheetTitle: {
     color: '#fff', fontSize: 16, fontWeight: '700', textAlign: 'center',
     paddingVertical: 14, paddingHorizontal: 20,
@@ -2187,7 +2187,7 @@ const styles = StyleSheet.create({
   },
   sheetSection: { color: '#666', fontSize: 11, fontWeight: '700', letterSpacing: 1, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 4 },
   sheetRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 15, paddingHorizontal: 24 },
-  sheetRowHL: { backgroundColor: 'rgba(229,9,20,0.07)' },
+  sheetRowHL: { backgroundColor: 'rgba(200,29,44,0.07)' },
   sheetRowText: { color: '#bbb', fontSize: 16 },
   sheetRowActive: { color: '#fff', fontWeight: '700' },
   sheetEmpty: { color: '#555', fontSize: 14, textAlign: 'center', padding: 24 },

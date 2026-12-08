@@ -21,7 +21,7 @@
   font-size: .875rem;
 }
 .progress { margin-bottom: 12px; color: #c7c7c7; font-size: .875rem; }
-.progress progress { width: 100%; height: 9px; margin-top: 5px; accent-color: #e50914; }
+.progress progress { width: 100%; height: 9px; margin-top: 5px; accent-color: #D01F30; }
 .results { overflow-x: auto; }
 .table { min-width: 630px; }
 .table th:nth-child(1) { width: 35%; }

@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const ProfileContext = createContext(null);
 
 export const AVATARS = [
-  { id: 'avatar_1',  emoji: '😎', color: '#E50914' },
+  { id: 'avatar_1',  emoji: '😎', color: '#C81D2C' },
   { id: 'avatar_2',  emoji: '🎬', color: '#1565C0' },
   { id: 'avatar_3',  emoji: '🎭', color: '#6A0DAD' },
   { id: 'avatar_4',  emoji: '🦁', color: '#E65100' },

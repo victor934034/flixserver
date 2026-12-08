@@ -54,7 +54,7 @@ export default function CatalogScreen({ kind, title, searchHint, emptyText }) {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#E50914" />
+          <ActivityIndicator size="large" color="#C81D2C" />
         </View>
       ) : items.length === 0 ? (
         <View style={styles.center}>
@@ -75,7 +75,7 @@ export default function CatalogScreen({ kind, title, searchHint, emptyText }) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
-          ListFooterComponent={loadingMore ? <ActivityIndicator color="#E50914" style={{ padding: 16 }} /> : null}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color="#C81D2C" style={{ padding: 16 }} /> : null}
         />
       )}
     </View>
@@ -83,12 +83,12 @@ export default function CatalogScreen({ kind, title, searchHint, emptyText }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: PAD, marginBottom: 10, height: 46, borderRadius: 12, backgroundColor: '#141414', borderWidth: 1, borderColor: '#262626', paddingHorizontal: 12 },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: PAD, marginBottom: 10, height: 46, borderRadius: 12, backgroundColor: '#18161B', borderWidth: 1, borderColor: '#2D2A33', paddingHorizontal: 12 },
   searchInput: { flex: 1, color: '#fff', fontSize: 15, padding: 0 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14, padding: 24 },
   empty: { color: '#777', fontSize: 14, textAlign: 'center' },
-  retry: { backgroundColor: '#E50914', borderRadius: 10, paddingHorizontal: 22, paddingVertical: 12 },
+  retry: { backgroundColor: '#C81D2C', borderRadius: 10, paddingHorizontal: 22, paddingVertical: 12 },
   retryText: { color: '#fff', fontWeight: '700' },
   grid: { paddingHorizontal: PAD, paddingBottom: 16 },
 });

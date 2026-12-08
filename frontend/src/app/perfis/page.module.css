@@ -3,7 +3,7 @@
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 3rem 1.5rem;
   background: var(--bg-primary);
-  background-image: radial-gradient(ellipse at center, #1a0000 0%, #0a0a0a 70%);
+  background-image: radial-gradient(ellipse at center, #1a0000 0%, #0F0E11 70%);
 }
 
 .loaderPage { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-primary); }
@@ -38,7 +38,7 @@
 
 .avatarWrap { position: relative; border-radius: 22px; overflow: hidden; transition: box-shadow 0.2s; }
 .kidsOverlay {
-  position: absolute; bottom: -2px; right: -2px; background: #111;
+  position: absolute; bottom: -2px; right: -2px; background: #141317;
   border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
   font-size: 13px; border: 2px solid var(--bg-primary);
 }
@@ -75,7 +75,7 @@
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 .modalBox {
-  background: #141414; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px;
+  background: #18161B; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px;
   padding: 2rem; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto;
   animation: popIn 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -87,19 +87,19 @@
 .previewWrap { display: flex; justify-content: center; margin-bottom: 1.3rem; }
 
 .nameInput {
-  width: 100%; background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 8px;
+  width: 100%; background: #1e1e1e; border: 1px solid #2D2A33; border-radius: 8px;
   padding: 0.75rem 1rem; color: #fff; font-size: 0.95rem; outline: none; margin-bottom: 1rem;
 }
 .nameInput:focus { border-color: var(--accent); }
 
 .kidsToggle { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; margin-bottom: 1.3rem; }
-.toggleTrack { width: 42px; height: 24px; border-radius: 12px; background: #2a2a2a; position: relative; transition: background 0.2s; flex-shrink: 0; }
+.toggleTrack { width: 42px; height: 24px; border-radius: 12px; background: #2D2A33; position: relative; transition: background 0.2s; flex-shrink: 0; }
 .toggleTrackOn { background: #2e7d32; }
 .toggleThumb { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
 .toggleThumbOn { transform: translateX(18px); }
 .kidsLabel { color: #ccc; font-size: 0.9rem; }
 
-.tabs { display: flex; gap: 1.5rem; margin-bottom: 0.9rem; border-bottom: 1px solid #222; }
+.tabs { display: flex; gap: 1.5rem; margin-bottom: 0.9rem; border-bottom: 1px solid #26232B; }
 .tab { background: none; border: none; color: #666; font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0; cursor: pointer; border-bottom: 2px solid transparent; }
 .tabActive { color: #fff; border-bottom-color: var(--accent); }
 
@@ -114,7 +114,7 @@
 .avatarOptImg { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
 
 .actions { display: flex; gap: 0.75rem; align-items: center; }
-.btnDelete { background: none; border: 1px solid rgba(229,9,20,0.35); color: #ff6b6b; border-radius: 8px; padding: 0.7rem 0.9rem; cursor: pointer; }
-.btnCancel { flex: 1; background: none; border: 1px solid #2a2a2a; color: #aaa; border-radius: 8px; padding: 0.75rem; cursor: pointer; }
-.btnSave { flex: 1; background: var(--accent); border: none; color: #fff; font-weight: 700; border-radius: 8px; padding: 0.75rem; cursor: pointer; }
+.btnDelete { background: none; border: 1px solid rgba(200,29,44,0.35); color: #ff6b6b; border-radius: 999px; padding: 0.7rem 0.9rem; cursor: pointer; }
+.btnCancel { flex: 1; background: none; border: 1px solid #2D2A33; color: #aaa; border-radius: 999px; padding: 0.75rem; cursor: pointer; }
+.btnSave { flex: 1; background: var(--accent); border: none; color: #fff; font-weight: 700; border-radius: 999px; padding: 0.75rem; cursor: pointer; }
 .btnSave:disabled { opacity: 0.6; cursor: default; }

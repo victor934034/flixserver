@@ -35,10 +35,10 @@ const SEASON_KIND = {
   anterior: 'anterior', seguinte: 'seguinte', ambas: 'anterior e seguinte', meio: 'no meio', sem_nenhuma: 'nenhuma enviada ainda',
 };
 
-const box = { background: '#1a1a1a', borderRadius: 12, padding: 24, border: '1px solid #2a2a2a', marginBottom: 16 };
-const listBox = { marginTop: 16, maxHeight: 320, overflowY: 'auto', borderTop: '1px solid #2a2a2a', paddingTop: 12, paddingRight: 8 };
-const btn = (busy, color = '#1565c0') => ({
-  padding: '10px 24px', borderRadius: 8, background: busy ? '#333' : color,
+const box = { background: '#151316', borderRadius: 12, padding: 24, border: '1px solid #29252C', marginBottom: 16 };
+const listBox = { marginTop: 16, maxHeight: 320, overflowY: 'auto', borderTop: '1px solid #29252C', paddingTop: 12, paddingRight: 8 };
+const btn = (busy, color = '#D01F30') => ({
+  padding: '10px 24px', borderRadius: 8, background: busy ? '#37323B' : color,
   color: '#fff', border: 'none', fontWeight: 700, fontSize: 14, cursor: busy ? 'not-allowed' : 'pointer',
 });
 const msgColor = (m) => (m.startsWith('Erro') ? '#ff6b6b' : '#4caf50');

@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import api from '../lib/api';
 
 const box = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.7)', zIndex: 9999, display: 'grid', placeItems: 'center', padding: 16 };
-const card = { background: '#141414', border: '1px solid #1f1f1f', borderRadius: 16, padding: 24, width: '100%', maxWidth: 440, color: '#e5e5e5', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 20px 60px rgba(0,0,0,.6)' };
-const btn = { background: '#E50914', color: '#fff', border: 0, borderRadius: 10, padding: '11px 16px', fontWeight: 700, cursor: 'pointer', fontSize: 14 };
-const btn2 = { background: '#1f1f1f', color: '#e5e5e5', border: '1px solid #2a2a2a', borderRadius: 10, padding: '10px 14px', fontWeight: 600, cursor: 'pointer', fontSize: 13 };
+const card = { background: '#18161B', border: '1px solid #222027', borderRadius: 16, padding: 24, width: '100%', maxWidth: 440, color: '#e5e5e5', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 20px 60px rgba(0,0,0,.6)' };
+const btn = { background: '#C81D2C', color: '#fff', border: 0, borderRadius: 10, padding: '11px 16px', fontWeight: 700, cursor: 'pointer', fontSize: 14 };
+const btn2 = { background: '#222027', color: '#e5e5e5', border: '1px solid #2D2A33', borderRadius: 10, padding: '10px 14px', fontWeight: 600, cursor: 'pointer', fontSize: 13 };
 
 export default function TogetherInvite({ room, onClose }) {
   const link = typeof window !== 'undefined' ? `${window.location.origin}/juntos/${room.code}` : '';
@@ -33,14 +33,14 @@ export default function TogetherInvite({ room, onClose }) {
         <p style={{ color: '#888', fontSize: 13 }}>Código da sala: <b style={{ letterSpacing: 3, color: '#fff' }}>{room.code}</b></p>
 
         <div style={{ display: 'flex', gap: 8 }}>
-          <input readOnly value={link} style={{ flex: 1, background: '#0a0a0a', border: '1px solid #2a2a2a', borderRadius: 10, padding: '10px 12px', color: '#b3b3b3', fontSize: 13 }} />
+          <input readOnly value={link} style={{ flex: 1, background: '#0F0E11', border: '1px solid #2D2A33', borderRadius: 10, padding: '10px 12px', color: '#b3b3b3', fontSize: 13 }} />
           <button style={copied ? { ...btn, background: '#22C55E', color: '#000' } : btn} onClick={copy}>{copied ? '✓ Copiado!' : 'Copiar'}</button>
         </div>
         <a href={wa} target="_blank" rel="noreferrer" style={{ ...btn2, textAlign: 'center', textDecoration: 'none' }}>Compartilhar no WhatsApp</a>
 
-        <div style={{ borderTop: '1px solid #1f1f1f', paddingTop: 14 }}>
+        <div style={{ borderTop: '1px solid #222027', paddingTop: 14 }}>
           <label style={{ fontSize: 13, color: '#b3b3b3', fontWeight: 600 }}>Chamar um amigo que tem conta
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Nome ou e-mail (mín. 3 letras)" style={{ marginTop: 6, width: '100%', background: '#0a0a0a', border: '1px solid #2a2a2a', borderRadius: 10, padding: '10px 12px', color: '#fff', outline: 'none' }} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Nome ou e-mail (mín. 3 letras)" style={{ marginTop: 6, width: '100%', background: '#0F0E11', border: '1px solid #2D2A33', borderRadius: 10, padding: '10px 12px', color: '#fff', outline: 'none' }} />
           </label>
           {found.map(u => (
             <div key={u.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0' }}>

@@ -26,28 +26,18 @@ if (!isExpoGo) {
   } catch {}
 }
 
-function EpisodeCard({ item, cardW }) {
+function EpisodeRow({ item }) {
   const router = useRouter();
+  const code = `T${item.season_number}E${String(item.episode_number).padStart(2, '0')}`;
+  const thumb = item.thumbnail_url || item.poster_url;
   return (
-    <TouchableOpacity
-      style={[styles.epCard, { width: cardW }]}
-      onPress={() => router.push(`/serie/${item.series_id}`)}
-      activeOpacity={0.75}
-    >
-      <View style={{ width: cardW, height: cardW * 0.56, borderRadius: 7, overflow: 'hidden', backgroundColor: '#1a1a1a' }}>
-        {item.thumbnail_url || item.poster_url ? (
-          <Image source={{ uri: item.thumbnail_url || item.poster_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-        ) : (
-          <View style={styles.epThumbPlaceholder}>
-            <Ionicons name="play-circle-outline" size={28} color="#444" />
-          </View>
-        )}
-        <View style={styles.epBadge}>
-          <Text style={styles.epBadgeText}>T{item.season_number}E{String(item.episode_number).padStart(2, '0')}</Text>
-        </View>
+    <TouchableOpacity style={styles.epRow} onPress={() => router.push(`/serie/${item.series_id}`)} activeOpacity={0.75}>
+      <View style={styles.epThumb}>{!!thumb && <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} resizeMode="cover" />}</View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.epTitle} numberOfLines={1}>{[item.seriesTitle, code].filter(Boolean).join(' · ')}</Text>
+        <Text style={styles.epSub} numberOfLines={1}>{item.title || `Episódio ${item.episode_number}`}</Text>
       </View>
-      <Text style={styles.epTitle} numberOfLines={1}>{item.title || `Ep. ${item.episode_number}`}</Text>
-      {item.seriesTitle && <Text style={styles.epSeries} numberOfLines={1}>{item.seriesTitle}</Text>}
+      <Ionicons name="play" size={16} color="#fff" />
     </TouchableOpacity>
   );
 }
@@ -60,6 +50,7 @@ export default function BuscaScreen() {
   const [results, setResults] = useState({ movies: [], series: [], episodes: [] });
   const [loading, setLoading] = useState(false);
   const [trending, setTrending] = useState([]);
+  const [trendingSeries, setTrendingSeries] = useState([]);
   const [genres, setGenres] = useState([]);
   const [selectedGenre, setSelectedGenre] = useState(null);
   const [genreDropdownOpen, setGenreDropdownOpen] = useState(false);
@@ -68,6 +59,7 @@ export default function BuscaScreen() {
   const timer = useRef(null);
   const inputRef = useRef(null);
   const [listening, setListening] = useState(false);
+  const [kind, setKind] = useState(''); // '' = tudo
 
   const GAP = 8;
   const PAD = 16;
@@ -77,9 +69,11 @@ export default function BuscaScreen() {
     // carrega trending e gêneros em paralelo
     Promise.all([
       api.get('/movies?limit=9').catch(() => ({ data: [] })),
+      api.get('/series?limit=9').catch(() => ({ data: [] })),
       api.get('/genres').catch(() => ({ data: [] })),
-    ]).then(([trendRes, genresRes]) => {
+    ]).then(([trendRes, seriesRes, genresRes]) => {
       setTrending(Array.isArray(trendRes.data) ? trendRes.data : (trendRes.data?.data ?? []));
+      setTrendingSeries(Array.isArray(seriesRes.data) ? seriesRes.data : (seriesRes.data?.data ?? []));
       setGenres(Array.isArray(genresRes.data) ? genresRes.data : []);
     });
   }, []);
@@ -165,46 +159,49 @@ export default function BuscaScreen() {
   const iptvByGenre = !query.trim() && selectedGenre
     ? [['Filmes no IPTV', 'movie', iptvMovies], ['Séries no IPTV', 'series', iptvSeries]].filter(x => x[2].items.length) : [];
   const showGenreContent = !query.trim() && selectedGenre && (genreContent.length > 0 || iptvByGenre.length > 0);
-  const genreMovies = genreContent.filter(i => i._type === 'movie');
-  const genreSeries = genreContent.filter(i => i._type === 'series');
+  const genreMovies = genreContent.filter(i => i._type === 'movie' && kind !== 'series');
+  const genreSeries = genreContent.filter(i => i._type === 'series' && kind !== 'movie');
+  const found = [
+    ...(kind !== 'series' ? results.movies.map(item => ({ item, type: 'movie' })) : []),
+    ...(kind !== 'movie' ? results.series.map(item => ({ item, type: 'series' })) : []),
+  ];
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Barra de busca */}
+      <Text style={styles.label}>Buscar filmes, séries e episódios</Text>
       <View style={styles.searchBar}>
-        <Ionicons name="search" size={20} color="#888" style={{ marginRight: 10 }} />
         <TextInput
           ref={inputRef}
           style={styles.input}
-          placeholder="Buscar filmes, séries e episódios..."
-          placeholderTextColor="#555"
           value={query}
           onChangeText={(v) => { setQuery(v); search(v); }}
           returnKeyType="search"
           autoCapitalize="none"
+          accessibilityLabel="Buscar filmes, séries e episódios"
         />
         {query.length > 0 && (
-          <TouchableOpacity onPress={clear} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <Ionicons name="close-circle" size={20} color="#555" />
+          <TouchableOpacity accessibilityLabel="Limpar" onPress={clear} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Ionicons name="close-circle" size={20} color="#8B8691" />
           </TouchableOpacity>
         )}
-        <TouchableOpacity onPress={toggleVoice} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ marginLeft: 10 }}>
-          <Ionicons name={listening ? 'mic' : 'mic-outline'} size={22} color={listening ? '#E50914' : '#888'} />
+        <TouchableOpacity accessibilityLabel="Buscar por voz" onPress={toggleVoice} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ marginLeft: 10 }}>
+          <Ionicons name={listening ? 'mic' : 'mic-outline'} size={22} color={listening ? '#C81D2C' : '#8B8691'} />
         </TouchableOpacity>
       </View>
 
-      {/* Dropdown de categoria */}
-      {genres.length > 0 && (
-        <View style={styles.genreDropdownWrap}>
-          <TouchableOpacity style={styles.genreDropdownBtn} onPress={() => setGenreDropdownOpen(true)}>
-            <Ionicons name="options-outline" size={16} color={selectedGenre ? '#E50914' : '#888'} />
-            <Text style={[styles.genreDropdownText, selectedGenre && styles.genreDropdownTextActive]} numberOfLines={1}>
-              {selectedGenre || 'Todas as categorias'}
-            </Text>
-            <Ionicons name="chevron-down" size={16} color="#888" />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={styles.chips}>
+        {[['', query.trim() || selectedGenre ? 'Tudo' : 'Em alta'], ['movie', 'Filmes'], ['series', 'Séries']].map(([k, label]) => (
+          <TouchableOpacity key={k || 'all'} accessibilityState={{ selected: kind === k }} style={[styles.chip, kind === k && styles.chipOn]} onPress={() => setKind(k)}>
+            <Text style={[styles.chipTxt, kind === k && styles.chipTxtOn]}>{label}</Text>
           </TouchableOpacity>
-        </View>
-      )}
+        ))}
+        {genres.length > 0 && (
+          <TouchableOpacity style={[styles.chip, styles.chipDrop, !!selectedGenre && styles.chipOn]} onPress={() => setGenreDropdownOpen(true)}>
+            <Text style={[styles.chipTxt, !!selectedGenre && styles.chipTxtOn]}>{selectedGenre || 'Todas as categorias'}</Text>
+            <Ionicons name="chevron-down" size={14} color={selectedGenre ? '#111' : '#E5E5E5'} />
+          </TouchableOpacity>
+        )}
+      </ScrollView>
 
       <Modal visible={genreDropdownOpen} transparent animationType="fade" onRequestClose={() => setGenreDropdownOpen(false)}>
         <TouchableOpacity style={styles.genreModalOverlay} activeOpacity={1} onPress={() => setGenreDropdownOpen(false)}>
@@ -216,7 +213,7 @@ export default function BuscaScreen() {
                 onPress={() => { toggleGenre(null); setGenreDropdownOpen(false); }}
               >
                 <Text style={[styles.genreModalRowText, !selectedGenre && styles.genreModalRowTextActive]}>Todas as categorias</Text>
-                {!selectedGenre && <Ionicons name="checkmark" size={18} color="#E50914" />}
+                {!selectedGenre && <Ionicons name="checkmark" size={18} color="#C81D2C" />}
               </TouchableOpacity>
               {genres.map(g => (
                 <TouchableOpacity
@@ -225,7 +222,7 @@ export default function BuscaScreen() {
                   onPress={() => { toggleGenre(g); setGenreDropdownOpen(false); }}
                 >
                   <Text style={[styles.genreModalRowText, selectedGenre === g && styles.genreModalRowTextActive]}>{g}</Text>
-                  {selectedGenre === g && <Ionicons name="checkmark" size={18} color="#E50914" />}
+                  {selectedGenre === g && <Ionicons name="checkmark" size={18} color="#C81D2C" />}
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -234,15 +231,14 @@ export default function BuscaScreen() {
       </Modal>
 
       {loading || genreLoading ? (
-        <View style={styles.loader}><ActivityIndicator size="large" color="#E50914" /></View>
+        <View style={styles.loader}><ActivityIndicator size="large" color="#C81D2C" /></View>
 
       ) : query.length === 0 && !selectedGenre ? (
         /* Tela inicial — Em Alta */
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.emptyContent}>
-          <Text style={styles.sectionTitle}>Em Alta</Text>
           <View style={styles.grid}>
-            {trending.map(item => (
-              <MovieCard key={item.id} item={item} type="movie" cardWidth={cardW} />
+            {(kind === 'series' ? trendingSeries : trending).map(item => (
+              <MovieCard key={item.id} item={item} type={kind === 'series' ? 'series' : 'movie'} cardWidth={cardW} />
             ))}
           </View>
         </ScrollView>
@@ -273,15 +269,15 @@ export default function BuscaScreen() {
               </View>
             </View>
           )}
-          {iptvByGenre.map(([label, type, vod]) => (
+          {iptvByGenre.filter(x => !kind || x[1] === kind).map(([label, type, vod]) => (
             <View key={label} style={styles.section}>
               <View style={styles.sectionHeader}><Text style={styles.sectionLabel}>{label}</Text></View>
               <View style={styles.grid}>
                 {vod.items.map(item => <MovieCard key={`iptv-${item.id}`} item={item} type={type} cardWidth={cardW} />)}
               </View>
               {vod.hasMore && (
-                <TouchableOpacity onPress={vod.loadMore} style={{ paddingVertical: 14, alignItems: 'center' }}>
-                  <Text style={{ color: '#4ADE80', fontWeight: '800' }}>Ver mais do IPTV</Text>
+                <TouchableOpacity onPress={vod.loadMore} style={styles.more}>
+                  <Text style={styles.moreTxt}>Ver mais do IPTV</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -291,7 +287,7 @@ export default function BuscaScreen() {
       ) : !hasResults && query.length > 0 && !iptvMovies.loading && !iptvSeries.loading ? (
         /* Sem resultados */
         <View style={styles.noResults}>
-          <Ionicons name="search-outline" size={52} color="#222" />
+          <Ionicons name="search-outline" size={52} color="#26232B" />
           <Text style={styles.noResultsText}>Sem resultados para</Text>
           <Text style={styles.noResultsQuery}>"{query}"</Text>
         </View>
@@ -299,40 +295,21 @@ export default function BuscaScreen() {
       ) : (
         /* Resultados da busca */
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
-          {results.movies.length > 0 && (
+          {found.length > 0 && (
             <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionLabel}>Filmes</Text>
-                <View style={styles.countBadge}><Text style={styles.countText}>{results.movies.length}</Text></View>
-              </View>
+              <View style={styles.sectionHeader}><Text style={styles.sectionLabel}>Resultados</Text></View>
               <View style={styles.grid}>
-                {results.movies.map(item => <MovieCard key={item.id} item={item} type="movie" cardWidth={cardW} />)}
+                {found.map(({ item, type }) => <MovieCard key={`${type}-${item.id}`} item={item} type={type} cardWidth={cardW} />)}
               </View>
             </View>
           )}
-          {results.series.length > 0 && (
+          {kind !== 'movie' && results.episodes.length > 0 && (
             <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionLabel}>Séries</Text>
-                <View style={styles.countBadge}><Text style={styles.countText}>{results.series.length}</Text></View>
-              </View>
-              <View style={styles.grid}>
-                {results.series.map(item => <MovieCard key={item.id} item={item} type="series" cardWidth={cardW} />)}
-              </View>
+              <View style={styles.sectionHeader}><Text style={styles.sectionLabel}>Episódios</Text></View>
+              {results.episodes.map(item => <EpisodeRow key={item.id} item={item} />)}
             </View>
           )}
-          {results.episodes.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionLabel}>Episódios</Text>
-                <View style={styles.countBadge}><Text style={styles.countText}>{results.episodes.length}</Text></View>
-              </View>
-              <View style={styles.grid}>
-                {results.episodes.map(item => <EpisodeCard key={item.id} item={item} cardW={cardW} />)}
-              </View>
-            </View>
-          )}
-          {iptvSections.map(([label, type, vod]) => (
+          {iptvSections.filter(x => !kind || x[1] === kind).map(([label, type, vod]) => (
             <View key={label} style={styles.section}>
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionLabel}>{label}</Text>
@@ -341,13 +318,13 @@ export default function BuscaScreen() {
                 {vod.items.map(item => <MovieCard key={`iptv-${item.id}`} item={item} type={type} cardWidth={cardW} />)}
               </View>
               {vod.hasMore && (
-                <TouchableOpacity onPress={vod.loadMore} style={{ paddingVertical: 14, alignItems: 'center' }}>
-                  <Text style={{ color: '#4ADE80', fontWeight: '800' }}>Ver mais do IPTV</Text>
+                <TouchableOpacity onPress={vod.loadMore} style={styles.more}>
+                  <Text style={styles.moreTxt}>Ver mais do IPTV</Text>
                 </TouchableOpacity>
               )}
             </View>
           ))}
-          {(iptvMovies.loading || iptvSeries.loading) && <ActivityIndicator color="#E50914" style={{ marginVertical: 20 }} />}
+          {(iptvMovies.loading || iptvSeries.loading) && <ActivityIndicator color="#C81D2C" style={{ marginVertical: 20 }} />}
         </ScrollView>
       )}
     </View>
@@ -355,27 +332,14 @@ export default function BuscaScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
-  searchBar: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#1a1a1a', marginHorizontal: 16, marginTop: 8, marginBottom: 0,
-    paddingHorizontal: 14, paddingVertical: 13,
-    borderRadius: 12, borderWidth: 1, borderColor: '#252525',
-  },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
+  label: { color: '#8B8691', fontSize: 12.5, marginHorizontal: 16, marginTop: 10, marginBottom: 6 },
+  searchBar: { flexDirection: 'row', alignItems: 'center', height: 48, marginHorizontal: 16, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1C1A20', borderWidth: 1, borderColor: '#39353F' },
   input: { flex: 1, color: '#fff', fontSize: 16 },
-  genreDropdownWrap: { paddingHorizontal: 16, marginVertical: 10 },
-  genreDropdownBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    alignSelf: 'flex-start', maxWidth: '100%',
-    paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10,
-    backgroundColor: '#1a1a1a', borderWidth: 1, borderColor: '#2a2a2a',
-  },
-  genreDropdownText: { color: '#888', fontSize: 13.5, fontWeight: '500', flexShrink: 1 },
-  genreDropdownTextActive: { color: '#fff', fontWeight: '700' },
 
   genreModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24 },
   genreModalBox: {
-    backgroundColor: '#161616', borderRadius: 16, borderWidth: 1, borderColor: '#2a2a2a',
+    backgroundColor: '#18161B', borderRadius: 16, borderWidth: 1, borderColor: '#2D2A33',
     paddingTop: 16, paddingBottom: 8, maxHeight: '70%',
   },
   genreModalTitle: { color: '#fff', fontSize: 15, fontWeight: '700', paddingHorizontal: 20, marginBottom: 8 },
@@ -387,24 +351,23 @@ const styles = StyleSheet.create({
   genreModalRowTextActive: { color: '#fff', fontWeight: '700' },
   loader: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   emptyContent: { paddingHorizontal: 16, paddingBottom: 32, paddingTop: 4 },
-  sectionTitle: { color: '#fff', fontSize: 18, fontWeight: '700', marginBottom: 14 },
   section: { paddingHorizontal: 16, marginBottom: 8 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12, marginTop: 16 },
-  sectionLabel: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  countBadge: { backgroundColor: '#1f1f1f', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 20 },
-  countText: { color: '#888', fontSize: 12, fontWeight: '600' },
+  sectionLabel: { color: '#fff', fontSize: 17, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   noResults: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 8, padding: 32 },
   noResultsText: { color: '#555', fontSize: 15, textAlign: 'center' },
-  noResultsQuery: { color: '#333', fontSize: 14 },
-  epCard: { marginBottom: 4 },
-  epThumbPlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  epBadge: {
-    position: 'absolute', bottom: 5, left: 5,
-    backgroundColor: 'rgba(0,0,0,0.75)',
-    paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4,
-  },
-  epBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
-  epTitle: { color: '#ccc', fontSize: 11, marginTop: 5, lineHeight: 15 },
-  epSeries: { color: '#E50914', fontSize: 10, marginTop: 2 },
+  noResultsQuery: { color: '#39353F', fontSize: 14 },
+  chips: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  chip: { height: 34, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', justifyContent: 'center' },
+  chipDrop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chipOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  chipTxt: { color: '#E5E5E5', fontSize: 13, fontWeight: '600' },
+  chipTxtOn: { color: '#111' },
+  epRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
+  epThumb: { width: 112, height: 64, borderRadius: 10, overflow: 'hidden', backgroundColor: '#222027' },
+  epTitle: { color: '#fff', fontSize: 13.5, fontWeight: '800' },
+  epSub: { color: '#8B8691', fontSize: 12, marginTop: 3 },
+  more: { height: 48, marginTop: 14, borderRadius: 999, borderWidth: 1, borderColor: '#5A5560', alignItems: 'center', justifyContent: 'center' },
+  moreTxt: { color: '#fff', fontSize: 15, fontWeight: '800' },
 });

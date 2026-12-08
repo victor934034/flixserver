@@ -3,7 +3,7 @@ import { TouchableOpacity, Text, ActivityIndicator, Alert, StyleSheet } from 're
 import { Ionicons } from '@expo/vector-icons';
 import { useWatched } from '../lib/watched';
 
-export default function WatchedButton({ type, id }) {
+export default function WatchedButton({ type, id, pill }) {
   const { enabled, has, toggle } = useWatched();
   const [busy, setBusy] = useState(false);
   if (!enabled || !id) return null;
@@ -16,6 +16,14 @@ export default function WatchedButton({ type, id }) {
     setBusy(false);
   };
 
+  if (pill) {
+    return (
+      <TouchableOpacity style={s.pill} onPress={press} activeOpacity={0.8} accessibilityState={{ checked: on }}>
+        {busy ? <ActivityIndicator size="small" color="#fff" /> : <><Ionicons name={on ? 'checkmark-circle' : 'checkmark-circle-outline'} size={15} color={on ? '#4ade80' : '#fff'} /><Text style={[s.pillTxt, on && { color: '#4ade80' }]}>Visto</Text></>}
+      </TouchableOpacity>
+    );
+  }
+
   return (
     <TouchableOpacity style={[s.btn, on && s.btnOn]} onPress={press} activeOpacity={0.8} accessibilityState={{ checked: on }}>
       {busy
@@ -27,7 +35,9 @@ export default function WatchedButton({ type, id }) {
 }
 
 const s = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#1a1a1a', borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 8, paddingVertical: 12, marginBottom: 16 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#1C1A20', borderWidth: 1, borderColor: '#2D2A33', borderRadius: 8, paddingVertical: 12, marginBottom: 16 },
   btnOn: { borderColor: '#4ade80' },
   txt: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  pill: { flex: 1, height: 42, flexDirection: 'row', gap: 4, borderRadius: 999, backgroundColor: '#26232B', alignItems: 'center', justifyContent: 'center' },
+  pillTxt: { color: '#fff', fontSize: 12, fontWeight: '800' },
 });

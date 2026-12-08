@@ -8,6 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CachedImage from './CachedImage';
+import api from '../lib/api';
+import { useRequireLogin } from '../lib/guest';
 
 // Substitui qualidade "original" (~1920px) por w780 (~780px) para evitar
 // decode de JPEG enorme na thread JS — principal causa de queda de FPS na home.
@@ -18,8 +20,9 @@ function tmdbImg(url) {
 
 function HeroBanner({ items = [] }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const requireLogin = useRequireLogin();
+  const [saved, setSaved] = useState({});
+  const { width } = useWindowDimensions();
   const [activeIdx, setActiveIdx] = useState(0);
   const scrollRef = useRef(null);
   const timer = useRef(null);
@@ -32,7 +35,15 @@ function HeroBanner({ items = [] }) {
   const route = item.iptv ? `/iptv-titulo?kind=${item.kind}&id=${item.id}`
     : isMovie ? `/filme/${item.id}` : `/serie/${item.id}`;
   const name = item.title || item.name || '';
-  const bannerH = height * 0.54;
+  const bannerH = Math.round((width - 32) * 0.86);
+  const meta = [item.genres?.[0], item.year || item.year_start, item.age_rating, item.file_dubbing ? 'Dublado' : null].filter(Boolean).join(' · ');
+  const addToList = async () => {
+    if (!requireLogin('Entre para salvar na sua lista.')) return;
+    try {
+      await api.post('/watchlist', { content_type: isMovie ? 'movie' : 'series', content_id: item.id });
+      setSaved(v => ({ ...v, [item.id]: true }));
+    } catch {}
+  };
 
   useEffect(() => {
     if (list.length <= 1) return;
@@ -44,42 +55,30 @@ function HeroBanner({ items = [] }) {
   }, [list.length]);
 
   return (
-    <View style={{ width, height: bannerH }}>
+    <View style={[styles.card, { width: width - 32, height: bannerH }]}>
       <CachedImage
         source={{ uri: tmdbImg(item.backdrop_url) || tmdbImg(item.poster_url) }}
         style={StyleSheet.absoluteFill}
         resizeMode="cover"
       />
       <LinearGradient
-        colors={['rgba(10,10,10,0.05)', 'rgba(0,0,0,0.5)', '#0a0a0a']}
+        colors={['transparent', 'rgba(0,0,0,0.35)', 'rgba(0,0,0,0.88)']}
         locations={[0.2, 0.65, 1]}
         style={StyleSheet.absoluteFill}
       />
-      <View style={[styles.content, { paddingBottom: 32, paddingTop: insets.top + 8 }]}>
-        <View style={{ flex: 1 }} />
+      <View style={styles.content}>
         <Text style={styles.title} numberOfLines={2}>{name}</Text>
-        {item.synopsis ? (
-          <Text style={styles.synopsis} numberOfLines={2}>{item.synopsis}</Text>
-        ) : null}
+        {meta ? <Text style={styles.synopsis} numberOfLines={1}>{meta}</Text> : null}
         <View style={styles.buttons}>
-          <TouchableOpacity style={styles.playBtn} onPress={() => router.push(route)}>
-            <Ionicons name="play" size={16} color="#000" />
+          <TouchableOpacity accessibilityRole="button" style={styles.playBtn} onPress={() => router.push(route)}>
+            <Ionicons name="play" size={17} color="#111" />
             <Text style={styles.playText}>Assistir</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.infoBtn} onPress={() => router.push(route)}>
-            <Ionicons name="information-circle-outline" size={17} color="#fff" />
-            <Text style={styles.infoText}>Detalhes</Text>
+          <TouchableOpacity accessibilityRole="button" style={styles.infoBtn} onPress={item.iptv ? () => router.push(route) : addToList}>
+            <Ionicons name={item.iptv ? 'information-circle-outline' : saved[item.id] ? 'checkmark' : 'add'} size={18} color="#fff" />
+            <Text style={styles.infoText}>{item.iptv ? 'Detalhes' : saved[item.id] ? 'Na lista' : 'Lista'}</Text>
           </TouchableOpacity>
         </View>
-        {list.length > 1 && (
-          <View style={styles.dots}>
-            {list.map((_, i) => (
-              <TouchableOpacity key={i} onPress={() => setActiveIdx(i)}>
-                <View style={[styles.dot, i === activeIdx && styles.dotActive]} />
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
       </View>
     </View>
   );
@@ -88,29 +87,13 @@ function HeroBanner({ items = [] }) {
 export default memo(HeroBanner);
 
 const styles = StyleSheet.create({
-  content: {
-    ...StyleSheet.absoluteFillObject,
-    paddingHorizontal: 16,
-    justifyContent: 'flex-end',
-  },
-  title: {
-    fontSize: 28, fontWeight: '900', color: '#fff', marginBottom: 6,
-    textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4,
-  },
-  synopsis: { fontSize: 13, color: 'rgba(255,255,255,0.75)', lineHeight: 19, marginBottom: 16 },
-  buttons: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  playBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: '#fff', paddingVertical: 10, paddingHorizontal: 22, borderRadius: 6,
-  },
-  playText: { color: '#000', fontSize: 15, fontWeight: '700' },
-  infoBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.15)', paddingVertical: 10, paddingHorizontal: 18,
-    borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)',
-  },
-  infoText: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  dots: { flexDirection: 'row', gap: 6, marginBottom: 4 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)' },
-  dotActive: { backgroundColor: '#fff', width: 18 },
+  card: { marginHorizontal: 16, marginBottom: 18, borderRadius: 20, overflow: 'hidden', backgroundColor: '#1C1A20' },
+  content: { ...StyleSheet.absoluteFillObject, padding: 14, justifyContent: 'flex-end' },
+  title: { fontSize: 28, fontWeight: '900', color: '#fff', marginBottom: 6 },
+  synopsis: { fontSize: 12.5, color: 'rgba(255,255,255,0.8)', marginBottom: 10 },
+  buttons: { flexDirection: 'row', gap: 8 },
+  playBtn: { flexDirection: 'row', gap: 6, flex: 3, height: 44, borderRadius: 999, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  playText: { color: '#111', fontSize: 15, fontWeight: '800' },
+  infoBtn: { flexDirection: 'row', gap: 6, flex: 2, height: 44, borderRadius: 999, backgroundColor: 'rgba(40,37,46,0.92)', alignItems: 'center', justifyContent: 'center' },
+  infoText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });

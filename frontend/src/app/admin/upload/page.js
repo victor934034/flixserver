@@ -366,7 +366,7 @@ export default function UploadPage() {
             <span>{files.length} arquivo(s) — {doneCount} concluído(s)</span>
             {pendingCount > 0 && !uploading && (
               <button className={styles.btnStart} onClick={startAll}>
-                ▶ Iniciar Upload ({pendingCount})
+                Iniciar Upload ({pendingCount})
               </button>
             )}
             {uploading && <span className={styles.uploadingBadge}>Enviando...</span>}
@@ -411,7 +411,7 @@ export default function UploadPage() {
                     {item.status === 'paused' && (
                       <>
                         <span className={styles.badgePaused}>⏸ Pausado</span>
-                        <button className={styles.btnResume} onClick={() => resumeFile(item)}>▶ Continuar</button>
+                        <button className={styles.btnResume} onClick={() => resumeFile(item)}>Continuar</button>
                       </>
                     )}
 

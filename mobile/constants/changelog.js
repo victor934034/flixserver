@@ -5,6 +5,14 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
+    version: '1.10.0',
+    items: [
+      'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
+      'Busca, Minha Lista, Histórico, Cronologias, IPTV, planos e Assistir juntos foram redesenhados.',
+      'Na página de cada filme e série agora aparecem títulos parecidos.',
+    ],
+  },
+  {
     version: '1.9.1',
     items: [
       'Agora dá para comentar o que achou de cada filme e série, no fim da página do título. Comentários com palavrões pesados ou links ficam ocultos, e dá para denunciar. Perfis infantis não veem comentários.',

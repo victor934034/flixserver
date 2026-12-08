@@ -9,7 +9,7 @@ import api, { historyAPI, BASE_URL } from '../api/index.js';
 
 const SEEK_S             = 10;
 const HIDE_MS            = 5000;
-const ACCENT             = '#c91c2c';
+const ACCENT             = '#C81D2C';
 const INITIAL_BUFFER_S   = 2;  // segundos de buffer antes do primeiro play
 const MID_BUFFER_S       = 12; // segundos de buffer para retomar após stall mid-playback
 
@@ -34,12 +34,12 @@ function fmt(sec) {
 // ── Icons ─────────────────────────────────────────────────────────────────────
 const IC = {
   play: (
-    <svg width="32" height="32" viewBox="0 0 24 24" fill="#0a0a0a">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="#fff">
       <path d="M8 5v14l11-7z"/>
     </svg>
   ),
   pause: (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="#0a0a0a">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="#fff">
       <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
     </svg>
   ),
@@ -97,32 +97,16 @@ function CtrlBtn({ id, label, icon, focused, onClick, active }) {
     <button
       onClick={onClick}
       style={{
-        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-        background: 'none', border: 'none', cursor: 'pointer', padding: '4px 6px',
-        minWidth: 72,
+        display: 'flex', alignItems: 'center', gap: 10, height: 64, padding: '0 24px',
+        borderRadius: 999, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
+        background: active ? '#fff' : '#26232B',
+        color: active ? '#111' : '#fff',
+        border: '3px solid ' + (focused ? '#fff' : 'transparent'),
+        fontSize: 18, fontWeight: 700,
       }}
     >
-      <div style={{
-        width: 54, height: 54, borderRadius: '50%',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        border: focused
-          ? '2.5px solid #fff'
-          : active ? '2px solid ' + ACCENT : '2px solid rgba(255,255,255,0.22)',
-        background: focused
-          ? 'rgba(255,255,255,0.18)'
-          : active ? 'rgba(201,28,44,0.2)' : 'transparent',
-        color: active && !focused ? ACCENT : 'rgba(255,255,255,0.88)',
-        boxShadow: focused ? '0 0 18px rgba(255,255,255,0.25)' : 'none',
-      }}>
-        {icon}
-      </div>
-      <span style={{
-        fontSize: 12, fontWeight: 600,
-        color: focused ? '#fff' : 'rgba(255,255,255,0.45)',
-        whiteSpace: 'nowrap', letterSpacing: 0.3,
-      }}>
-        {label}
-      </span>
+      {icon}
+      <span>{label}</span>
     </button>
   );
 }
@@ -131,29 +115,14 @@ function PlayBtn({ paused, focused, onClick }) {
   return (
     <button
       onClick={onClick}
+      aria-label={paused ? 'Reproduzir' : 'Pausar'}
       style={{
-        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10,
-        background: 'none', border: 'none', cursor: 'pointer', padding: '0 4px',
+        width: 72, height: 72, borderRadius: '50%', flexShrink: 0, padding: 0, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: ACCENT, border: '3px solid ' + (focused ? '#fff' : 'transparent'),
       }}
     >
-      <div style={{
-        width: 88, height: 88, borderRadius: '50%',
-        background: focused ? '#fff' : 'rgba(255,255,255,0.88)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        boxShadow: focused
-          ? '0 0 0 6px rgba(255,255,255,0.28), 0 0 40px rgba(255,255,255,0.35), 0 8px 32px rgba(0,0,0,0.6)'
-          : '0 4px 24px rgba(0,0,0,0.6)',
-        flexShrink: 0,
-      }}>
-        {paused ? IC.play : IC.pause}
-      </div>
-      <span style={{
-        fontSize: 13, fontWeight: 700,
-        color: focused ? '#fff' : 'rgba(255,255,255,0.5)',
-        letterSpacing: 0.3,
-      }}>
-        {paused ? 'Reproduzir' : 'Pausar'}
-      </span>
+      {paused ? IC.play : IC.pause}
     </button>
   );
 }
@@ -810,7 +779,7 @@ function Player() {
     >
       {prompt && (
         <div onClick={runPrompt} style={{ position: 'absolute', right: 70, bottom: 300, zIndex: 60, cursor: 'pointer', textAlign: 'right' }}>
-          <div style={{ display: 'inline-block', background: '#fff', color: '#0a0a0a', borderRadius: 10, padding: '18px 34px', fontSize: 24, fontWeight: 900, boxShadow: '0 10px 40px rgba(0,0,0,0.6)' }}>
+          <div style={{ display: 'inline-block', background: '#fff', color: '#0F0E11', borderRadius: 10, padding: '18px 34px', fontSize: 24, fontWeight: 900, boxShadow: '0 10px 40px rgba(0,0,0,0.6)' }}>
             {prompt === 'intro' ? 'Pular abertura' : 'Próximo episódio'}  ⏭
           </div>
           <div style={{ marginTop: 10, color: '#fff', fontSize: 16, textShadow: '0 2px 6px #000' }}>
@@ -908,7 +877,7 @@ function Player() {
             <div style={{ display: 'flex' }}>
               {tg.members.slice(0, 4).map(function (m, i) {
                 return (
-                  <div key={m.id} style={{ width: 52, height: 52, borderRadius: 26, marginLeft: i ? -10 : 0, border: '3px solid ' + (m.voice ? '#22C55E' : '#0A0A0A'), background: ['#7c3aed', '#0ea5e9', '#f97316', '#e11d48'][i % 4], display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 20, color: '#fff', overflow: 'hidden' }}>
+                  <div key={m.id} style={{ width: 52, height: 52, borderRadius: 26, marginLeft: i ? -10 : 0, border: '3px solid ' + (m.voice ? '#22C55E' : '#0F0E11'), background: ['#7c3aed', '#0ea5e9', '#f97316', '#e11d48'][i % 4], display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 20, color: '#fff', overflow: 'hidden' }}>
                     {m.avatar ? <img src={m.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : String(m.name || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase()}
                   </div>
                 );
@@ -916,7 +885,7 @@ function Player() {
             </div>
           </div>
           {tg.toasts.map(function (t) {
-            return <div key={t.id} style={{ padding: '10px 22px', borderRadius: 999, background: 'rgba(31,31,31,0.95)', border: '1px solid #2A2A2A', fontSize: 24, color: '#E5E5E5' }}>{t.text}</div>;
+            return <div key={t.id} style={{ padding: '10px 22px', borderRadius: 999, background: 'rgba(31,31,31,0.95)', border: '1px solid #2D2A33', fontSize: 24, color: '#E5E5E5' }}>{t.text}</div>;
           })}
         </div>
       )}
@@ -1014,14 +983,14 @@ function Player() {
           </div>
 
           {/* Time + controls row */}
-          <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
             {/* Time left */}
-            <div ref={timeLeftRef} style={{ fontSize: 14, fontWeight: 700, color: 'rgba(255,255,255,0.85)', minWidth: 64, flexShrink: 0, paddingBottom: 6 }}>
+            <div ref={timeLeftRef} style={{ fontSize: 14, fontWeight: 700, color: 'rgba(255,255,255,0.85)', minWidth: 84, flexShrink: 0 }}>
               0:00
             </div>
 
             {/* Left buttons */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               {leftBtns.map((btn, i) => {
                 const focused = focusedBtn === i;
                 if (btn.id === 'play') {
@@ -1041,7 +1010,7 @@ function Player() {
             <div style={{ flex: 1 }} />
 
             {/* Right buttons */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               {rightBtns.map((btn, i) => {
                 const globalIdx = leftBtns.length + i;
                 const focused   = focusedBtn === globalIdx;
@@ -1053,7 +1022,7 @@ function Player() {
             </div>
 
             {/* Duration */}
-            <div ref={timeDurRef} style={{ fontSize: 14, fontWeight: 700, color: 'rgba(255,255,255,0.5)', minWidth: 64, flexShrink: 0, textAlign: 'right', paddingBottom: 6 }}>
+            <div ref={timeDurRef} style={{ fontSize: 14, fontWeight: 700, color: 'rgba(255,255,255,0.5)', minWidth: 84, flexShrink: 0, textAlign: 'right' }}>
               0:00
             </div>
           </div>

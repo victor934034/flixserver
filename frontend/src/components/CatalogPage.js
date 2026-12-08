@@ -137,7 +137,7 @@ function Content({ kind, title, base, genres }) {
       <input
         type="search" value={text} onChange={e => setText(e.target.value)}
         placeholder={kind === 'movies' ? 'Buscar filme' : 'Buscar série'} aria-label={kind === 'movies' ? 'Buscar filme' : 'Buscar série'}
-        style={{ width: '100%', maxWidth: 460, background: '#141414', color: '#fff', border: '1px solid #2a2a2a', borderRadius: 10, padding: '12px 16px', fontSize: 15, marginBottom: 14 }}
+        style={{ width: '100%', maxWidth: 460, background: '#18161B', color: '#fff', border: '1px solid #2D2A33', borderRadius: 10, padding: '12px 16px', fontSize: 15, marginBottom: 14 }}
       />
 
       <div className={s.chips}>

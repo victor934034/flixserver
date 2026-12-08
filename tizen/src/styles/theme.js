@@ -1,8 +1,8 @@
 export const theme = {
-  bg: '#141414',
-  card: '#1f1f1f',
-  accent: '#E50914',
-  accentDim: 'rgba(229,9,20,0.20)',
+  bg: '#18161B',
+  card: '#222027',
+  accent: '#C81D2C',
+  accentDim: 'rgba(200,29,44,0.20)',
   text: '#fff',
   textDim: 'rgba(255,255,255,0.55)',
   textMuted: '#888',

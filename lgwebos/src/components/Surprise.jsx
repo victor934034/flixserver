@@ -80,15 +80,15 @@ export default function Surprise({ onClose, onPick }) {
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 9970, background: 'rgba(0,0,0,0.88)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 1100, padding: 40, borderRadius: 20, background: '#141414', border: '1px solid #2a2a2a', color: '#fff' }}>
-        <div style={{ fontSize: 34, fontWeight: 900, marginBottom: 20 }}>🎲 Surpreenda-me</div>
+      <div style={{ width: 1100, padding: 40, borderRadius: 20, background: '#18161B', border: '1px solid #2D2A33', color: '#fff' }}>
+        <div style={{ fontSize: 34, fontWeight: 900, marginBottom: 20 }}>Surpreenda-me</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 24 }}>
           {GENRES.map((g, i) => (
             <div key={g || 'all'} onClick={() => pickGenre(i)} style={{
               padding: '10px 18px', borderRadius: 24, fontSize: 18, cursor: 'pointer',
               background: genreIdx === i ? '#fff' : 'rgba(255,255,255,0.06)', color: genreIdx === i ? '#000' : '#ccc',
               fontWeight: genreIdx === i ? 800 : 500,
-              border: '3px solid ' + (area === 'genres' && genreIdx === i ? '#e50914' : 'transparent'),
+              border: '3px solid ' + (area === 'genres' && genreIdx === i ? '#C81D2C' : 'transparent'),
             }}>{g || 'Qualquer um'}</div>
           ))}
         </div>
@@ -110,8 +110,8 @@ export default function Surprise({ onClose, onPick }) {
         <div style={{ display: 'flex', gap: 16 }}>
           {buttons.map((label, i) => (
             <div key={label} onClick={() => activate(label)} style={{
-              padding: '15px 38px', borderRadius: 10, fontSize: 21, fontWeight: 800, cursor: 'pointer',
-              background: i === 0 ? '#e50914' : 'rgba(255,255,255,0.1)',
+              padding: '15px 38px', borderRadius: 999, fontSize: 21, fontWeight: 800, cursor: 'pointer',
+              background: i === 0 ? '#C81D2C' : 'rgba(255,255,255,0.1)',
               border: '3px solid ' + (area === 'buttons' && btn === i ? '#fff' : 'transparent'),
             }}>{busy && label.indexOf('Sortear') === 0 ? 'Sorteando...' : label}</div>
           ))}

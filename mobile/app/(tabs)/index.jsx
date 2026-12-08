@@ -21,8 +21,8 @@ import { useProfile } from '../../contexts/ProfileContext';
 function ContinueCard({ item, onRemove }) {
   const router = useRouter();
   const [pressing, setPressing] = useState(false);
-  const W = 140;
-  const H = 80;
+  const W = 150;
+  const H = 90;
   const progress = item.duration > 0 ? Math.min(item.progress / item.duration, 1) : 0;
 
   const handlePress = async () => {
@@ -118,24 +118,23 @@ function ContinueCard({ item, onRemove }) {
         ) : (
           <View style={[styles.continuePlaceholder, { width: W, height: H }]} />
         )}
+        <View style={styles.continueShade} pointerEvents="none">
+          <Text numberOfLines={1} style={styles.continueTitle}>
+            {item.title || 'Sem título'}{item.episode_number ? ` · T${item.season_number}E${String(item.episode_number).padStart(2, '0')}` : ''}
+          </Text>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+          </View>
+        </View>
         <TouchableOpacity style={styles.continueRemove} onPress={() => onRemove(item)} hitSlop={10} accessibilityLabel="Tirar do Continuar assistindo">
           <Ionicons name="close" size={15} color="#fff" />
         </TouchableOpacity>
         {pressing && (
           <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center', borderRadius: 6 }]}>
-            <ActivityIndicator size="small" color="#E50914" />
+            <ActivityIndicator size="small" color="#C81D2C" />
           </View>
         )}
       </View>
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
-      </View>
-      <Text numberOfLines={1} style={styles.continueTitle}>{item.title || 'Sem título'}</Text>
-      {item.episode_number && (
-        <Text numberOfLines={1} style={styles.continueEp}>
-          T{item.season_number}E{String(item.episode_number).padStart(2, '0')}
-        </Text>
-      )}
     </TouchableOpacity>
   );
 }
@@ -275,7 +274,7 @@ export default function HomeScreen() {
   if (loading) {
     return (
       <View style={styles.loader}>
-        <ActivityIndicator size="large" color="#E50914" />
+        <ActivityIndicator size="large" color="#C81D2C" />
       </View>
     );
   }
@@ -289,12 +288,22 @@ export default function HomeScreen() {
       showsVerticalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never"
     >
+      <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
+        <Text style={styles.brand}>FLIX<Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
+        <SurpriseSheet compact />
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        {[['Tudo', null], ['Filmes', '/(tabs)/filmes'], ['Séries', '/(tabs)/series'], ['Cronologias', '/cronologia']].map(([label, to]) => (
+          <TouchableOpacity key={label} accessibilityRole="button" style={[styles.chip, !to && styles.chipOn]} onPress={() => to && router.push(to)}>
+            <Text style={[styles.chipTxt, !to && styles.chipTxtOn]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
       {hero && <HeroBanner items={featured.length ? featured : movies} />}
 
       <View style={styles.rows}>
         <IptvNotice />
         <ArrivedNotice />
-        <SurpriseSheet />
 
         {continueItems.length > 0 && (
           <View style={styles.continueSection}>
@@ -392,8 +401,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
-  loader: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0a0a0a' },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
+  loader: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0F0E11' },
   rows: { paddingBottom: 32 },
   continueSection: { marginBottom: 28 },
   sectionTitle: {
@@ -405,27 +414,32 @@ const styles = StyleSheet.create({
   continueRemove: { position: 'absolute', top: 4, right: 4, zIndex: 2, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.75)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' },
   collectionsRow: { paddingHorizontal: 16, gap: 12 },
   collectionCard: { width: 150 },
-  collectionCover: { width: 150, height: 90, borderRadius: 8, backgroundColor: '#1a1a1a' },
+  collectionCover: { width: 150, height: 90, borderRadius: 8, backgroundColor: '#1C1A20' },
   collectionCoverPlaceholder: { justifyContent: 'center', alignItems: 'center' },
   collectionCoverText: { color: '#444', fontSize: 24, fontWeight: '700' },
   collectionTitle: { color: '#ccc', fontSize: 12.5, fontWeight: '600', marginTop: 6 },
   recentEpCard: { width: 150 },
-  recentEpThumb: { width: 150, height: 90, borderRadius: 8, backgroundColor: '#1a1a1a' },
+  recentEpThumb: { width: 150, height: 90, borderRadius: 8, backgroundColor: '#1C1A20' },
   recentEpBadge: {
     position: 'absolute', bottom: 6, right: 6, backgroundColor: 'rgba(0,0,0,0.75)',
     borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2,
   },
   recentEpBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
   recentEpSub: { color: '#666', fontSize: 11, marginTop: 1 },
-  continuePlaceholder: { borderRadius: 6, backgroundColor: '#1a1a1a' },
-  progressTrack: {
-    height: 3, backgroundColor: '#333', borderRadius: 1.5,
-    marginTop: 5, width: 140,
-  },
-  progressFill: { height: '100%', backgroundColor: '#E50914', borderRadius: 1.5 },
-  continueTitle: { color: '#ccc', fontSize: 11, marginTop: 4, width: 140 },
+  continuePlaceholder: { borderRadius: 6, backgroundColor: '#1C1A20' },
+  progressTrack: { height: 3, backgroundColor: 'rgba(255,255,255,0.3)', borderRadius: 2, marginTop: 5, overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: '#C81D2C', borderRadius: 1.5 },
+  continueTitle: { color: '#fff', fontSize: 12, fontWeight: '800' },
   continueEp: { color: '#666', fontSize: 10, marginTop: 1 },
   empty: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },
   emptyTitle: { color: '#555', fontSize: 16, fontWeight: '600', marginBottom: 8 },
-  emptyDesc: { color: '#333', fontSize: 14, textAlign: 'center' },
+  emptyDesc: { color: '#39353F', fontSize: 14, textAlign: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12 },
+  brand: { color: '#fff', fontSize: 19, fontWeight: '900' },
+  chips: { paddingHorizontal: 16, gap: 8, paddingBottom: 14 },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', justifyContent: 'center' },
+  chipOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  chipTxt: { color: '#E5E5E5', fontSize: 13, fontWeight: '600' },
+  chipTxtOn: { color: '#111' },
+  continueShade: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 8, backgroundColor: 'rgba(0,0,0,0.55)' },
 });

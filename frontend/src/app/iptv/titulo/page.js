@@ -10,7 +10,7 @@ import { loadIptvRows, iptvListId } from '../../../lib/iptvEpisodes';
 import TogetherButton from '../../../components/TogetherButton';
 import { IptvEpisodes, IptvPlayerOverlay, prepareIptvPlay } from '../../../components/IptvVod';
 
-const button = { background: '#E50914', color: '#fff', border: 0, borderRadius: 8, padding: '12px 22px', fontWeight: 800, cursor: 'pointer', textDecoration: 'none', display: 'inline-block' };
+const button = { background: '#C81D2C', color: '#fff', border: 0, borderRadius: 8, padding: '12px 22px', fontWeight: 800, cursor: 'pointer', textDecoration: 'none', display: 'inline-block' };
 
 function Content() {
   const sp = useSearchParams();
@@ -88,7 +88,7 @@ function Content() {
   const first = (stopped && ordered.find(e => e.season_number === Number(stopped[1]) && e.episode_number === Number(stopped[2]))) || ordered[0] || null;
   const roomRef = kind === 'series' ? (first && `s:${id}:${first.season_number}x${first.episode_number}`) : `m:${id}`;
   const roomTitle = first ? `${data.title} · T${first.season_number}E${String(first.episode_number).padStart(2, '0')} · ${first.title}` : data.title;
-  const quiet = { ...button, background: '#1f1f1f', border: '1px solid #2a2a2a' };
+  const quiet = { ...button, background: '#222027', border: '1px solid #2D2A33' };
 
   return (
     <>
@@ -99,7 +99,7 @@ function Content() {
           <p style={{ color: '#999' }}>{[data.year, data.genre, data.duration].filter(Boolean).join(' · ')}</p>
           {data.synopsis && <p style={{ color: '#ccc', lineHeight: 1.6, margin: '14px 0', maxWidth: 720 }}>{data.synopsis}</p>}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            {kind === 'movies' && Object.keys(data.versions || {}).map(v => <button key={v} style={button} onClick={() => play(v)}>▶ {last && !last.completed && last.progress > 5 ? 'Continuar' : 'Assistir'} {v === 'subtitled' ? 'Legendado' : 'Dublado'}</button>)}
+            {kind === 'movies' && Object.keys(data.versions || {}).map(v => <button key={v} style={button} onClick={() => play(v)}>{last && !last.completed && last.progress > 5 ? 'Continuar' : 'Assistir'} {v === 'subtitled' ? 'Legendado' : 'Dublado'}</button>)}
             {kind === 'series' && data.our_id && <Link href={`/serie/${data.our_id}`} style={button}>Abrir no FlixHome</Link>}
             <button type="button" style={quiet} onClick={toggleList}>{listItem ? '✓ Na Minha Lista' : '+ Minha Lista'}</button>
             {roomRef && <TogetherButton contentType="iptv" contentId={roomRef} title={roomTitle} poster={data.poster_url} style={quiet} />}

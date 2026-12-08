@@ -7,7 +7,7 @@ const STATUS_LABEL = {
   pending:  { label: 'Pendente',  color: '#ff9800' },
   approved: { label: 'Aprovado',  color: '#4caf50' },
   rejected: { label: 'Rejeitado', color: '#f44336' },
-  added:    { label: 'Adicionado', color: '#2196f3' },
+  added:    { label: 'Adicionado', color: '#D01F30' },
 };
 
 const TYPE_LABEL = { movie: 'Filme', series: 'Série' };
@@ -74,7 +74,7 @@ export default function SugestoesPage() {
             style={{
               padding: '7px 18px', borderRadius: 20, border: 'none', cursor: 'pointer',
               fontWeight: 600, fontSize: 13,
-              background: filter === v ? '#E50914' : '#1a1a1a',
+              background: filter === v ? '#D01F30' : '#1A171C',
               color: filter === v ? '#fff' : '#aaa',
             }}>
             {label} {v && counts[v] != null ? `(${counts[v] || 0})` : `(${suggestions.length})`}
@@ -93,14 +93,14 @@ export default function SugestoesPage() {
             const st = STATUS_LABEL[s.status] || STATUS_LABEL.pending;
             return (
               <div key={s.id} style={{
-                background: '#1a1a1a', borderRadius: 12, padding: 16,
-                border: '1px solid #2a2a2a', display: 'flex', gap: 14, alignItems: 'flex-start',
+                background: '#1A171C', borderRadius: 12, padding: 16,
+                border: '1px solid #29252C', display: 'flex', gap: 14, alignItems: 'flex-start',
               }}>
                 {/* Poster */}
                 {s.poster_url ? (
                   <img src={s.poster_url} alt="" style={{ width: 52, height: 74, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
                 ) : (
-                  <div style={{ width: 52, height: 74, borderRadius: 6, background: '#111', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#333', fontSize: 22 }}>
+                  <div style={{ width: 52, height: 74, borderRadius: 6, background: '#121014', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#37323B', fontSize: 22 }}>
                     🎬
                   </div>
                 )}
@@ -110,7 +110,7 @@ export default function SugestoesPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 4 }}>
                     <span style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>{s.title}</span>
                     {s.year && <span style={{ color: '#666', fontSize: 13 }}>{s.year}</span>}
-                    <span style={{ background: '#111', color: '#888', fontSize: 11, padding: '2px 8px', borderRadius: 4 }}>
+                    <span style={{ background: '#121014', color: '#888', fontSize: 11, padding: '2px 8px', borderRadius: 4 }}>
                       {TYPE_LABEL[s.type] || s.type}
                     </span>
                     <span style={{ background: st.color + '22', color: st.color, fontSize: 11, fontWeight: 700, padding: '2px 10px', borderRadius: 10 }}>
@@ -125,7 +125,7 @@ export default function SugestoesPage() {
                   </div>
 
                   {s.message && (
-                    <div style={{ color: '#aaa', fontSize: 13, fontStyle: 'italic', background: '#111', padding: '8px 12px', borderRadius: 6, marginBottom: 8 }}>
+                    <div style={{ color: '#aaa', fontSize: 13, fontStyle: 'italic', background: '#121014', padding: '8px 12px', borderRadius: 6, marginBottom: 8 }}>
                       "{s.message}"
                     </div>
                   )}
@@ -133,10 +133,10 @@ export default function SugestoesPage() {
                   {/* Ações */}
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {s.status !== 'added' && (
-                      <ActionBtn label="✅ Adicionado" color="#2196f3" loading={updating === s.id + 'added'} onClick={() => setStatus(s.id, 'added')} />
+                      <ActionBtn label="✅ Adicionado" color="#D01F30" loading={updating === s.id + 'added'} onClick={() => setStatus(s.id, 'added')} />
                     )}
                     {s.status !== 'approved' && s.status !== 'added' && (
-                      <ActionBtn label="👍 Aprovar" color="#4caf50" loading={updating === s.id + 'approved'} onClick={() => setStatus(s.id, 'approved')} />
+                      <ActionBtn label="Aprovar" color="#4caf50" loading={updating === s.id + 'approved'} onClick={() => setStatus(s.id, 'approved')} />
                     )}
                     {s.status !== 'rejected' && (
                       <ActionBtn label="❌ Rejeitar" color="#f44336" loading={updating === s.id + 'rejected'} onClick={() => setStatus(s.id, 'rejected')} />
@@ -151,7 +151,7 @@ export default function SugestoesPage() {
                     )}
                     <button
                       onClick={() => remove(s.id)}
-                      style={{ padding: '5px 12px', borderRadius: 6, background: '#2a2a2a', border: 'none', color: '#555', fontSize: 12, cursor: 'pointer' }}>
+                      style={{ padding: '5px 12px', borderRadius: 6, background: '#29252C', border: 'none', color: '#555', fontSize: 12, cursor: 'pointer' }}>
                       Excluir
                     </button>
                   </div>

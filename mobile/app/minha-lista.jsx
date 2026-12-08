@@ -69,7 +69,6 @@ export default function MinhaListaScreen() {
 
   const renderItem = ({ item }) => {
     const title = item.title || item.name || 'Sem título';
-    const year = item.year || item.year_start;
     const isRemoving = removing === wid(item);
 
     return (
@@ -92,17 +91,13 @@ export default function MinhaListaScreen() {
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             {isRemoving
-              ? <ActivityIndicator size="small" color="#E50914" />
-              : <Ionicons name="heart" size={18} color="#E50914" />}
+              ? <ActivityIndicator size="small" color="#C81D2C" />
+              : <Ionicons name="heart" size={18} color="#C81D2C" />}
           </TouchableOpacity>
-          <View style={styles.typeBadge}>
-            <Text style={styles.typeText}>
-              {item.content_type === 'movie' ? 'Filme' : 'Série'}
-            </Text>
+          <View style={styles.nameShade}>
+            <Text style={styles.title} numberOfLines={2}>{title}</Text>
           </View>
         </View>
-        <Text style={styles.title} numberOfLines={2}>{title}</Text>
-        {year ? <Text style={styles.year}>{year}</Text> : null}
       </TouchableOpacity>
     );
   };
@@ -111,29 +106,31 @@ export default function MinhaListaScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Minha Lista</Text>
-        <Text style={styles.count}>{items.length} {items.length === 1 ? 'item' : 'itens'}</Text>
+        <Text style={styles.headerTitle}>Minha lista</Text>
+        <Text style={styles.count}>{items.length} {items.length === 1 ? 'título' : 'títulos'}</Text>
       </View>
       {items.length > 0 && (
-        <View style={styles.searchBox}>
-          <Ionicons name="search" size={16} color="#888" />
-          <TextInput style={styles.searchInput} value={q} onChangeText={setQ} placeholder="Buscar nos favoritos" placeholderTextColor="#666" returnKeyType="search" autoCorrect={false} />
-          {q ? <TouchableOpacity onPress={() => setQ('')}><Ionicons name="close-circle" size={18} color="#888" /></TouchableOpacity> : null}
-        </View>
+        <>
+          <Text style={styles.label}>Buscar nos favoritos</Text>
+          <View style={styles.searchBox}>
+            <TextInput style={styles.searchInput} value={q} onChangeText={setQ} accessibilityLabel="Buscar nos favoritos" returnKeyType="search" autoCorrect={false} />
+            {q ? <TouchableOpacity accessibilityLabel="Limpar" onPress={() => setQ('')}><Ionicons name="close-circle" size={18} color="#8B8691" /></TouchableOpacity> : null}
+          </View>
+        </>
       )}
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#E50914" />
+          <ActivityIndicator size="large" color="#C81D2C" />
         </View>
       ) : items.length === 0 ? (
         <View style={styles.center}>
-          <Ionicons name="heart-outline" size={48} color="#333" />
+          <Ionicons name="heart-outline" size={48} color="#39353F" />
           <Text style={styles.emptyText}>Sua lista está vazia</Text>
           <Text style={styles.emptyHint}>
-            Adicione filmes e séries tocando no ♡ na página deles
+            Adicione filmes e séries tocando em "Lista" na página deles
           </Text>
         </View>
       ) : (
@@ -154,23 +151,23 @@ export default function MinhaListaScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
   header: {
     flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 16, paddingBottom: 12, gap: 10,
   },
-  backBtn: { padding: 6 },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 20, fontWeight: '700', color: '#fff' },
   count: { color: '#888', fontSize: 13, fontWeight: '600', marginLeft: 'auto' },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 12, paddingHorizontal: 12, height: 42, borderRadius: 10, backgroundColor: '#141414', borderWidth: 1, borderColor: '#2a2a2a' },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 14, paddingHorizontal: 14, height: 48, borderRadius: 12, backgroundColor: '#1C1A20', borderWidth: 1, borderColor: '#39353F' },
   searchInput: { flex: 1, color: '#fff', fontSize: 14, padding: 0 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   emptyText: { color: '#555', fontSize: 16, fontWeight: '600', marginTop: 16 },
-  emptyHint: { color: '#333', fontSize: 13, textAlign: 'center', marginTop: 8, lineHeight: 20 },
+  emptyHint: { color: '#39353F', fontSize: 13, textAlign: 'center', marginTop: 8, lineHeight: 20 },
   list: { paddingHorizontal: H_PADDING, paddingBottom: 40 },
-  card: { marginBottom: 16 },
+  card: { marginBottom: 10 },
   posterWrap: {
-    width: '100%', borderRadius: 8, overflow: 'hidden', backgroundColor: '#1a1a1a',
+    width: '100%', borderRadius: 12, overflow: 'hidden', backgroundColor: '#1C1A20',
   },
   poster: { width: '100%', height: '100%' },
   posterPlaceholder: { justifyContent: 'center', alignItems: 'center' },
@@ -180,12 +177,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.65)',
     justifyContent: 'center', alignItems: 'center',
   },
-  typeBadge: {
-    position: 'absolute', left: 6, bottom: 6,
-    backgroundColor: 'rgba(229,9,20,0.9)',
-    paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4,
-  },
-  typeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
-  title: { color: '#fff', fontSize: 12, fontWeight: '600', marginTop: 6, lineHeight: 16 },
-  year: { color: '#666', fontSize: 11, marginTop: 2 },
+  title: { color: '#fff', fontSize: 12, fontWeight: '800', lineHeight: 15 },
+  label: { color: '#8B8691', fontSize: 12.5, marginHorizontal: 16, marginBottom: 6 },
+  nameShade: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 8, paddingVertical: 7, backgroundColor: 'rgba(0,0,0,0.55)' },
 });

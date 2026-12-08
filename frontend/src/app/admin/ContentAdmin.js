@@ -34,6 +34,8 @@ export default function ContentAdmin({ kind }) {
       .catch(() => {}).finally(() => setLoading(false));
   }, [kind, page, q, filter, sort]);
 
+  // o Dashboard abre a lista já filtrada (ex.: ?filtro=no_video)
+  useEffect(() => { const f = new URLSearchParams(window.location.search).get('filtro'); if (f) setFilter(f); }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { loadCounts(); }, [loadCounts]);
   useEffect(() => { setSel(new Set()); }, [kind, page, q, filter, sort]);

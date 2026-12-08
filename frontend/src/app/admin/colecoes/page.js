@@ -167,7 +167,7 @@ export default function AdminColecoes() {
               <span>Ativa</span>
             </label>
 
-            <div style={{ width: '100%', borderTop: '1px solid #2a2a2a', margin: '8px 0', paddingTop: 12 }}>
+            <div style={{ width: '100%', borderTop: '1px solid #29252C', margin: '8px 0', paddingTop: 12 }}>
               <p style={{ color: '#888', fontSize: 13, margin: '0 0 10px' }}>
                 Opcional: transforma esta coleção num "evento com contagem regressiva" — aparece com um
                 cronômetro embaixo do hero na Home enquanto a data não chega, e some sozinho depois

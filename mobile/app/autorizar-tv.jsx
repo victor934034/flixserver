@@ -49,13 +49,13 @@ export default function AutorizarTv() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.container, { paddingTop: insets.top + 12 }]}>
       <TouchableOpacity accessibilityRole="button" style={styles.back} onPress={back}>
-        <Ionicons name="arrow-back" size={22} color="#fff" />
+        <Ionicons name="chevron-back" size={22} color="#fff" />
         <Text style={styles.backText}>Voltar</Text>
       </TouchableOpacity>
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
         <Ionicons name={done ? 'checkmark-circle-outline' : 'tv-outline'} size={56}
-          color={done ? '#4ADE80' : '#E50914'} style={{ marginBottom: 20 }} />
+          color={done ? '#4ADE80' : '#C81D2C'} style={{ marginBottom: 20 }} />
         <Text accessibilityRole="header" style={styles.title}>{done ? 'TV autorizada' : 'Autorizar TV'}</Text>
         {done ? (
           <>
@@ -98,11 +98,8 @@ export default function AutorizarTv() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
-  back: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 20, paddingVertical: 12,
-  },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
   backText: { color: '#fff', fontSize: 16 },
   content: {
     flexGrow: 1, alignItems: 'center', justifyContent: 'center',
@@ -117,15 +114,15 @@ const styles = StyleSheet.create({
     lineHeight: 22, marginBottom: 24, maxWidth: 420,
   },
   input: {
-    width: '100%', maxWidth: 420, backgroundColor: '#111',
-    borderWidth: 2, borderColor: '#1f1f1f',
+    width: '100%', maxWidth: 420, backgroundColor: '#141317',
+    borderWidth: 2, borderColor: '#222027',
     borderRadius: 10, paddingHorizontal: 20, paddingVertical: 16,
     fontSize: 28, fontWeight: '700', color: '#fff',
     textAlign: 'center', letterSpacing: 8, marginBottom: 20,
   },
   btn: {
-    width: '100%', maxWidth: 420, backgroundColor: '#E50914',
-    borderRadius: 10, paddingVertical: 16, alignItems: 'center',
+    width: '100%', maxWidth: 420, backgroundColor: '#C81D2C',
+    borderRadius: 999, paddingVertical: 16, alignItems: 'center',
   },
   btnDisabled: { opacity: 0.4 },
   btnText: { color: '#fff', fontSize: 17, fontWeight: '700' },

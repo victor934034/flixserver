@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, TextInput, ActivityIndicator, StyleSheet,
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import api from '../lib/api';
 import { joinTogether } from '../lib/togetherNav';
 import Avatar from '../components/Avatar';
@@ -35,17 +36,29 @@ export default function JuntosScreen() {
   const host = (info?.host_name || '').split(' ')[0];
   return (
     <View style={s.root}>
-      <LinearGradient colors={['#4a0f12', '#1a0708', '#0A0A0A']} locations={[0, 0.4, 0.8]} style={StyleSheet.absoluteFill} />
-      <View style={{ flex: 1, alignItems: 'center', paddingTop: insets.top + 40, paddingHorizontal: 20 }}>
+      {info ? <LinearGradient colors={['#4a0f12', '#1a0708', '#0F0E11']} locations={[0, 0.4, 0.8]} style={StyleSheet.absoluteFill} /> : null}
+      <View style={{ flex: 1, alignItems: 'center', paddingTop: insets.top + (info ? 40 : 8), paddingHorizontal: 20 }}>
         {!info ? (
-          <>
-            <Text style={s.title}>Assistir juntos</Text>
+          <View style={{ alignSelf: 'stretch' }}>
+            <View style={s.top}>
+              <TouchableOpacity accessibilityLabel="Voltar" onPress={() => router.back()} style={s.back}><Ionicons name="chevron-back" size={22} color="#fff" /></TouchableOpacity>
+              <Text style={s.title}>Assistir juntos</Text>
+            </View>
             <Text style={s.sub}>Digite o código da sala ou abra um convite.</Text>
-            <TextInput value={code} onChangeText={t => setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} placeholder="CÓDIGO" placeholderTextColor="#555"
-              autoCapitalize="characters" style={s.input} maxLength={6} />
+            <View>
+              <View style={s.boxes}>
+                {[0, 1, 2, 3, 4, 5].map(i => (
+                  <View key={i} style={[s.box, i === Math.min(code.length, 5) && s.boxOn]}><Text style={s.boxTxt}>{code[i] || ''}</Text></View>
+                ))}
+              </View>
+              <TextInput value={code} onChangeText={t => setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+                autoCapitalize="characters" autoCorrect={false} autoFocus caretHidden style={s.hidden} maxLength={6} accessibilityLabel="Código da sala" />
+            </View>
             {error ? <Text style={s.err}>{error}</Text> : null}
-            <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 24 }}><Text style={s.muted}>Voltar</Text></TouchableOpacity>
-          </>
+            <TouchableOpacity style={[s.btn, { marginTop: 14 }, code.length < 6 && { opacity: 0.5 }]} disabled={code.length < 6} onPress={() => lookup(code)}>
+              <Text style={s.btnTxt}>Entrar</Text>
+            </TouchableOpacity>
+          </View>
         ) : (
           <>
             <View>
@@ -77,20 +90,26 @@ export default function JuntosScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0A0A0A' },
-  title: { color: '#fff', fontSize: 28, fontWeight: '900' },
-  sub: { color: '#A3A3A3', marginTop: 8, marginBottom: 24 },
-  input: { width: '100%', maxWidth: 320, backgroundColor: '#141414', borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 14, color: '#fff', fontSize: 28, letterSpacing: 8, textAlign: 'center', paddingVertical: 14 },
+  root: { flex: 1, backgroundColor: '#0F0E11' },
+  title: { color: '#fff', fontSize: 20, fontWeight: '800' },
+  sub: { color: '#8B8691', fontSize: 14, marginBottom: 14 },
   err: { color: '#F87171', marginTop: 12, textAlign: 'center' },
-  poster: { width: 190, height: 285, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(229,9,20,0.35)' },
-  hostBadge: { position: 'absolute', right: -22, top: -22, borderRadius: 40, borderWidth: 4, borderColor: '#0A0A0A', backgroundColor: '#0A0A0A' },
+  poster: { width: 190, height: 285, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(200,29,44,0.35)' },
+  hostBadge: { position: 'absolute', right: -22, top: -22, borderRadius: 40, borderWidth: 4, borderColor: '#0F0E11', backgroundColor: '#0F0E11' },
   invText: { color: '#A3A3A3', fontSize: 16, marginTop: 28 },
   cTitle: { color: '#fff', fontSize: 30, fontWeight: '900', textAlign: 'center', marginTop: 6 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#1F1F1F', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, marginTop: 18 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#222027', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10, marginTop: 18 },
   pillTxt: { color: '#E5E5E5', fontWeight: '800', fontSize: 15 },
-  btn: { alignSelf: 'stretch', height: 58, borderRadius: 14, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
-  btnTxt: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  ghost: { alignSelf: 'stretch', height: 54, borderRadius: 14, borderWidth: 1, borderColor: '#333', alignItems: 'center', justifyContent: 'center', marginTop: 12 },
+  btn: { alignSelf: 'stretch', height: 48, borderRadius: 999, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center' },
+  btnTxt: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  ghost: { alignSelf: 'stretch', height: 48, borderRadius: 999, borderWidth: 1, borderColor: '#5A5560', alignItems: 'center', justifyContent: 'center', marginTop: 12 },
   ghostTxt: { color: '#fff', fontWeight: '800', fontSize: 16 },
   muted: { color: '#888', fontSize: 14, textAlign: 'center' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
+  boxes: { flexDirection: 'row', gap: 8 },
+  box: { flex: 1, height: 58, borderRadius: 12, borderWidth: 1.5, borderColor: '#39353F', backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
+  boxOn: { borderColor: '#C81D2C' },
+  boxTxt: { color: '#fff', fontSize: 22, fontWeight: '800' },
+  hidden: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: 0.01, color: 'transparent' },
 });

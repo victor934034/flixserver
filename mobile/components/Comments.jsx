@@ -91,7 +91,7 @@ export default function Comments({ type, id }) {
           style={s.input}
           value={text}
           onChangeText={setText}
-          placeholder="O que você achou? Conte sem spoilers 😉"
+          placeholder="O que você achou? Conte sem spoilers"
           placeholderTextColor="#666"
           multiline
           maxLength={MAX}
@@ -112,7 +112,7 @@ export default function Comments({ type, id }) {
         </View>
       )}
 
-      {loading ? <ActivityIndicator color="#E50914" style={{ marginTop: 16 }} />
+      {loading ? <ActivityIndicator color="#C81D2C" style={{ marginTop: 16 }} />
         : items.length === 0 ? <Text style={s.empty}>Ninguém comentou ainda. Seja a primeira pessoa!</Text>
         : items.map(c => (
           <View key={c.id} style={[s.item, c.hidden && s.itemHidden]}>
@@ -139,11 +139,11 @@ export default function Comments({ type, id }) {
 const s = StyleSheet.create({
   box: { marginTop: 28, marginBottom: 12 },
   title: { color: '#fff', fontSize: 17, fontWeight: '800', marginBottom: 12 },
-  inputWrap: { backgroundColor: '#161616', borderRadius: 12, borderWidth: 1, borderColor: '#262626', padding: 12 },
+  inputWrap: { backgroundColor: '#18161B', borderRadius: 12, borderWidth: 1, borderColor: '#2D2A33', padding: 12 },
   input: { color: '#fff', fontSize: 14.5, minHeight: 56, maxHeight: 140, textAlignVertical: 'top', padding: 0 },
   inputFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   count: { color: '#555', fontSize: 11.5 },
-  send: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#E50914', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, minWidth: 96, justifyContent: 'center' },
+  send: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#C81D2C', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, minWidth: 96, justifyContent: 'center' },
   sendText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   note: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 10, padding: 10, borderRadius: 8 },
   noteWarn: { backgroundColor: 'rgba(245,166,35,0.12)' },

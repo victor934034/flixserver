@@ -36,7 +36,7 @@ export default function ExcluirContaPage() {
     return (
       <div className={styles.page}>
         <div className={styles.card}>
-          <h1 className={styles.logo}>FLIXHOME</h1>
+          <h1 className={styles.logo}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></h1>
           <h2 className={styles.title}>Conta excluída</h2>
           <p style={{ color: 'rgba(255,255,255,0.75)', fontSize: '0.9rem', lineHeight: 1.5 }}>
             Sua conta e todos os dados associados (histórico, lista, perfis) foram removidos
@@ -50,7 +50,7 @@ export default function ExcluirContaPage() {
   return (
     <div className={styles.page}>
       <div className={styles.card}>
-        <h1 className={styles.logo}>FLIXHOME</h1>
+        <h1 className={styles.logo}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></h1>
         <h2 className={styles.title}>Excluir conta</h2>
         <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.85rem', lineHeight: 1.5, marginBottom: '1rem' }}>
           Entre com seu email e senha do FlixHome para confirmar a exclusão. Isso apaga
@@ -79,7 +79,7 @@ export default function ExcluirContaPage() {
             Entendo que essa ação é permanente e não pode ser desfeita.
           </label>
           {error && <p className={styles.error}>{error}</p>}
-          <button type="submit" className={styles.btn} disabled={loading} style={{ background: '#E50914' }}>
+          <button type="submit" className={styles.btn} disabled={loading} style={{ background: '#C81D2C' }}>
             {loading ? 'Excluindo...' : 'Excluir minha conta permanentemente'}
           </button>
         </form>

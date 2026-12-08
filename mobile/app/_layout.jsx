@@ -44,7 +44,7 @@ async function setupAndroidChannel() {
     name: 'Geral',
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#E50914',
+    lightColor: '#C81D2C',
   });
 }
 
@@ -271,7 +271,7 @@ function RootLayout() {
               <ParentalProvider>
                 <AppGate />
                 <StatusBar style="light" />
-                <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#0a0a0a' } }}>
+                <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#0F0E11' } }}>
                   <Stack.Screen name="(auth)" />
                   <Stack.Screen name="(auth)/forgot-password" />
                   <Stack.Screen name="(tabs)" />

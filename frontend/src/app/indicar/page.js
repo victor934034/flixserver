@@ -59,14 +59,14 @@ export default function IndicarPage() {
       <Navbar />
       <main className={s.page}>
         <div className={s.panel}>
-          <h1>🎁 Indique um amigo</h1>
+          <h1>Indique um amigo</h1>
           {!info && <p>Carregando...</p>}
           {info && !info.enabled && <p>As indicações ainda não estão disponíveis.</p>}
           {info?.enabled && (
             <>
               {info.iptv?.enabled && (
                 <div className={s.counters} style={{ display: 'block', textAlign: 'left', marginBottom: 12 }}>
-                  <h2 style={{ margin: '0 0 6px' }}>📺 IPTV grátis</h2>
+                  <h2 style={{ margin: '0 0 6px' }}>IPTV grátis</h2>
                   <p>
                     Convide <b>{info.iptv.needed} amigos</b> que assinem o IPTV e ganhe <b>{info.iptv.months} {info.iptv.months > 1 ? 'meses' : 'mês'} grátis</b>.
                     Vale de novo a cada {info.iptv.needed} amigos! Com o IPTV são <b>mais de 60 mil conteúdos</b>.

@@ -223,7 +223,7 @@ function Checkout() {
 
   return (
     <main className={styles.main}>
-      <Link href="/" className={styles.logo}>FLIXHOME</Link>
+      <Link href="/" className={styles.logo}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></Link>
 
       <ol className={styles.steps}>
         {STEPS.map((s, i) => (
@@ -246,7 +246,7 @@ function Checkout() {
                 <>
                   <h1 className={styles.h1}>Pagamento pelo Mercado Pago</h1>
                   <p className={styles.muted}>Na próxima etapa você será encaminhado ao ambiente seguro do Mercado Pago para escolher PIX, cartão ou boleto.</p>
-                  <p className={styles.secure}>🔒 O FlixHome não recebe nem armazena os dados do seu cartão.</p>
+                  <p className={styles.secure}>O FlixHome não recebe nem armazena os dados do seu cartão.</p>
                   <button className={styles.btn} onClick={() => go(1)}>Continuar</button>
                 </>
               ) : (
@@ -365,7 +365,7 @@ function Checkout() {
           <div className={styles.muted}>{item.sub}</div>
           {item.old && <div className={styles.old}>{brl(item.old)}</div>}
           <div className={styles.total}><span>Total</span><b>{brl(item.price)}</b></div>
-          <p className={styles.secure}>🔒 Pagamento seguro · PIX, cartão e boleto</p>
+          <p className={styles.secure}>Pagamento seguro · PIX, cartão e boleto</p>
         </aside>
       </div>
     </main>

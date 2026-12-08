@@ -37,7 +37,7 @@ export default function ArrivedNotice({ profileId, onOpen }) {
         <View style={s.card}>
           {!!item.poster_url && <Image source={{ uri: item.poster_url }} style={s.poster} />}
           <View style={{ flex: 1 }}>
-            <Text style={s.title}>🎉 Seu pedido chegou!</Text>
+            <Text style={s.title}>Seu pedido chegou!</Text>
             <Text style={s.name} numberOfLines={2}>{item.title}</Text>
             <View style={s.actions}>
               <Pressable hasTVPreferredFocus style={({ focused }) => [s.btn, s.primary, focused && s.focus]}
@@ -57,13 +57,13 @@ export default function ArrivedNotice({ profileId, onOpen }) {
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', alignItems: 'center', justifyContent: 'center' },
-  card: { width: '50%', flexDirection: 'row', gap: dp(20), backgroundColor: '#141414', borderRadius: dp(16), borderWidth: 1, borderColor: '#2a2a2a', padding: dp(24) },
-  poster: { width: dp(100), height: dp(150), borderRadius: dp(8), backgroundColor: '#1a1a1a' },
+  card: { width: '50%', flexDirection: 'row', gap: dp(20), backgroundColor: '#18161B', borderRadius: dp(16), borderWidth: 1, borderColor: '#2D2A33', padding: dp(24) },
+  poster: { width: dp(100), height: dp(150), borderRadius: dp(8), backgroundColor: '#1C1A20' },
   title: { color: '#fff', fontSize: dp(22), fontWeight: '900' },
   name: { color: '#ddd', fontSize: dp(16), marginTop: dp(10) },
   actions: { flexDirection: 'row', gap: dp(12), marginTop: dp(22) },
-  btn: { borderRadius: dp(10), paddingHorizontal: dp(24), paddingVertical: dp(11), backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 3, borderColor: 'transparent' },
-  primary: { backgroundColor: '#E50914' },
+  btn: { borderRadius: 999, paddingHorizontal: dp(24), paddingVertical: dp(11), backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 3, borderColor: 'transparent' },
+  primary: { backgroundColor: '#C81D2C' },
   focus: { borderColor: '#fff' },
   btnTxt: { color: '#fff', fontSize: dp(14), fontWeight: '800' },
 });

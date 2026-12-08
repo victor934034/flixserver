@@ -10,7 +10,7 @@ import * as Clipboard from 'expo-clipboard';
 import api from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 
-const ACCENT = '#E50914';
+const ACCENT = '#C81D2C';
 const brl = v => `R$ ${Number(v).toFixed(2).replace('.', ',')}`;
 const digits = v => String(v || '').replace(/\D/g, '');
 
@@ -268,9 +268,9 @@ export default function Checkout() {
       <View style={[s.root, { paddingTop: insets.top, paddingBottom: insets.bottom + 16 }]}>
         <Animated.View style={{ flex: 1, opacity: fade, alignItems: 'center', paddingHorizontal: 20 }}>
           <Confetti />
-          <View style={s.okOuter}><View style={s.okIcon}><Ionicons name="checkmark" size={44} color="#0a0a0a" /></View></View>
+          <View style={s.okOuter}><View style={s.okIcon}><Ionicons name="checkmark" size={44} color="#0F0E11" /></View></View>
           <Text style={s.bigTitle}>{kind === 'donate' ? 'Obrigado pelo apoio!' : kind === 'iptv' ? 'Pedido recebido!' : 'Plano ativado!'}</Text>
-          <Text style={s.mutedC}>{kind === 'donate' ? 'Seu apoio ajuda a manter o FlixHome no ar. Muito obrigado! 💛' : kind === 'iptv' ? 'Pagamento confirmado. Vamos ativar seu IPTV em até 30 minutos.' : 'Pagamento confirmado. Aproveite o FlixHome sem limites.'}</Text>
+          <Text style={s.mutedC}>{kind === 'donate' ? 'Seu apoio ajuda a manter o FlixHome no ar. Muito obrigado!' : kind === 'iptv' ? 'Pagamento confirmado. Vamos ativar seu IPTV em até 30 minutos.' : 'Pagamento confirmado. Aproveite o FlixHome sem limites.'}</Text>
           <View style={[s.card, { alignSelf: 'stretch', marginTop: 24 }]}>
             <Row k="Plano" v={item.name} />
             {until && kind !== 'iptv' ? <Row k="Válido até" v={fmtDate(until)} /> : null}
@@ -388,7 +388,7 @@ export default function Checkout() {
               {pay.boleto?.line ? <Text style={s.line} selectable>{pay.boleto.line}</Text> : null}
               {pay.boleto?.line ? (
                 <TouchableOpacity style={[s.whiteBtn, copied && { backgroundColor: '#22C55E' }]} onPress={() => copy(pay.boleto.line)}>
-                  <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color="#111" /><Text style={s.whiteTxt}>{copied ? 'Copiado!' : 'Copiar linha digitável'}</Text>
+                  <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color="#141317" /><Text style={s.whiteTxt}>{copied ? 'Copiado!' : 'Copiar linha digitável'}</Text>
                 </TouchableOpacity>
               ) : null}
               {pay.boleto?.url ? <TouchableOpacity style={s.ghostBtn} onPress={() => Linking.openURL(pay.boleto.url)}><Text style={s.ghostTxt}>Abrir boleto (PDF)</Text></TouchableOpacity> : null}
@@ -535,44 +535,44 @@ function Row({ k, v, green }) {
   return <View style={s.kv}><Text style={s.kvK}>{k}</Text><Text style={[s.kvV, green && { color: '#22C55E' }]}>{v}</Text></View>;
 }
 function Confetti() {
-  const pieces = [['#E50914', 20, 30], ['#FBBF24', 60, 70], ['#22C55E', 110, 40], ['#fff', 170, 90], ['#0ea5e9', 230, 50], ['#E50914', 280, 100], ['#FBBF24', 330, 60], ['#22C55E', 40, 130], ['#fff', 300, 140]];
+  const pieces = [['#C81D2C', 20, 30], ['#FBBF24', 60, 70], ['#22C55E', 110, 40], ['#fff', 170, 90], ['#0ea5e9', 230, 50], ['#C81D2C', 280, 100], ['#FBBF24', 330, 60], ['#22C55E', 40, 130], ['#fff', 300, 140]];
   return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 180 }}>
     {pieces.map(([c, x, y], i) => <View key={i} style={{ position: 'absolute', left: x, top: y, width: 8, height: 14, borderRadius: 2, backgroundColor: c, transform: [{ rotate: `${(i * 37) % 90 - 40}deg` }] }} />)}
   </View>;
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0A0A0A' },
+  root: { flex: 1, backgroundColor: '#0F0E11' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, color: '#fff', fontSize: 24, fontWeight: '800' },
   secure: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   secureTxt: { color: '#22C55E', fontWeight: '700', fontSize: 13 },
   steps: { flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingBottom: 6 },
-  bar: { height: 3, borderRadius: 2, backgroundColor: '#2A2A2A' },
+  bar: { height: 3, borderRadius: 2, backgroundColor: '#2D2A33' },
   stepTxt: { color: '#888', fontSize: 12, fontWeight: '700' },
-  card: { backgroundColor: '#141414', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#1F1F1F', gap: 10 },
+  card: { backgroundColor: '#18161B', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#222027', gap: 10 },
   sumHead: { flexDirection: 'row', alignItems: 'flex-start' },
   kicker: { color: '#888', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   sName: { color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 4 },
   alterar: { color: '#fff', textDecorationLine: 'underline', fontWeight: '700', fontSize: 14 },
   kv: { flexDirection: 'row', justifyContent: 'space-between' },
   kvK: { color: '#A3A3A3', fontSize: 15 }, kvV: { color: '#E5E5E5', fontSize: 15, fontWeight: '700' },
-  hr: { height: 1, backgroundColor: '#262626' },
+  hr: { height: 1, backgroundColor: '#2D2A33' },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   totalK: { color: '#fff', fontSize: 18, fontWeight: '800' }, totalV: { color: '#fff', fontSize: 22, fontWeight: '900' },
   h2: { color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 6 },
   row: { flexDirection: 'row', gap: 10 },
-  ro: { backgroundColor: '#141414', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: '#1F1F1F' },
+  ro: { backgroundColor: '#18161B', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: '#222027' },
   roK: { color: '#888', fontSize: 12 }, roV: { color: '#E5E5E5', fontSize: 15, fontWeight: '700', marginTop: 2 },
   label: { color: '#E5E5E5', fontSize: 14, fontWeight: '700' },
-  input: { height: 54, borderRadius: 12, backgroundColor: '#141414', borderWidth: 1.5, borderColor: '#2A2A2A', color: '#fff', paddingHorizontal: 16, fontSize: 17 },
+  input: { height: 54, borderRadius: 12, backgroundColor: '#18161B', borderWidth: 1.5, borderColor: '#2D2A33', color: '#fff', paddingHorizontal: 16, fontSize: 17 },
   inputOk: { borderColor: '#22C55E' }, inputBad: { borderColor: '#F87171' },
   okTxt: { color: '#22C55E', fontSize: 13, fontWeight: '600' }, warnTxt: { color: '#FBBF24', fontSize: 13 },
   err: { color: '#F87171', fontSize: 13 },
-  method: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: '#141414', borderWidth: 2, borderColor: '#1F1F1F' },
+  method: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: '#18161B', borderWidth: 2, borderColor: '#222027' },
   methodOn: { borderColor: ACCENT, backgroundColor: '#150d0d' },
-  mIcon: { width: 44, height: 44, borderRadius: 10, backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
+  mIcon: { width: 44, height: 44, borderRadius: 10, backgroundColor: '#2D2A33', alignItems: 'center', justifyContent: 'center' },
   mAbbr: { color: '#E5E5E5', fontWeight: '900', fontSize: 13 },
   mTitle: { color: '#fff', fontSize: 17, fontWeight: '800' }, mSub: { color: '#A3A3A3', fontSize: 13, marginTop: 2 },
   tag: { backgroundColor: 'rgba(34,197,94,0.14)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
@@ -586,14 +586,14 @@ const s = StyleSheet.create({
   cardNum: { color: '#fff', fontSize: 21, fontWeight: '800', letterSpacing: 3 },
   cardBot: { flexDirection: 'row', justifyContent: 'space-between' },
   cardK: { color: 'rgba(255,255,255,0.7)', fontSize: 12 }, cardV: { color: '#fff', fontWeight: '800', fontSize: 15, marginTop: 2, maxWidth: 190 },
-  cta: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(10,10,10,0.97)', borderTopWidth: 1, borderTopColor: '#1F1F1F', gap: 8 },
-  btn: { height: 56, borderRadius: 14, backgroundColor: ACCENT, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 },
+  cta: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(10,10,10,0.97)', borderTopWidth: 1, borderTopColor: '#222027', gap: 8 },
+  btn: { height: 56, borderRadius: 999, backgroundColor: ACCENT, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 },
   btnTxt: { color: '#fff', fontSize: 17, fontWeight: '800' },
   safeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, safeTxt: { color: '#777', fontSize: 12 },
-  ghostBtn: { height: 50, borderRadius: 12, borderWidth: 1, borderColor: '#333', alignItems: 'center', justifyContent: 'center' },
+  ghostBtn: { height: 50, borderRadius: 12, borderWidth: 1, borderColor: '#39353F', alignItems: 'center', justifyContent: 'center' },
   ghostTxt: { color: '#fff', fontWeight: '700', fontSize: 15 },
   whiteBtn: { height: 50, borderRadius: 12, backgroundColor: '#E5E5E5', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  whiteTxt: { color: '#111', fontWeight: '800', fontSize: 15 },
+  whiteTxt: { color: '#141317', fontWeight: '800', fontSize: 15 },
   greenBtn: { height: 56, borderRadius: 14, backgroundColor: '#22C55E', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   link: { color: '#fff', textDecorationLine: 'underline', fontWeight: '600', fontSize: 14 },
   muted: { color: '#A3A3A3', fontSize: 14 },
@@ -605,12 +605,12 @@ const s = StyleSheet.create({
   bigPrice: { color: '#fff', fontSize: 40, fontWeight: '900', marginVertical: 8 },
   qr: { width: 230, height: 230, borderRadius: 14, backgroundColor: '#fff', marginVertical: 10 },
   expire: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  codeBox: { borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#333', padding: 14, backgroundColor: '#101010' },
+  codeBox: { borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#39353F', padding: 14, backgroundColor: '#101010' },
   codeTxt: { color: '#E5E5E5', fontSize: 13, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-  how: { backgroundColor: '#141414', borderRadius: 16, padding: 18, gap: 16, borderWidth: 1, borderColor: '#1F1F1F' },
+  how: { backgroundColor: '#18161B', borderRadius: 16, padding: 18, gap: 16, borderWidth: 1, borderColor: '#222027' },
   howH: { color: '#fff', fontSize: 17, fontWeight: '800' },
   howRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  howNum: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
+  howNum: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#2D2A33', alignItems: 'center', justifyContent: 'center' },
   howNumTxt: { color: '#fff', fontWeight: '800' }, howT: { flex: 1, color: '#E5E5E5', fontSize: 15, lineHeight: 21 },
   okOuter: { marginTop: 90, width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(34,197,94,0.15)', alignItems: 'center', justifyContent: 'center' },
   okIcon: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' },

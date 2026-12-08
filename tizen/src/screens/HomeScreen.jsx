@@ -13,7 +13,7 @@ import { KEY, useKeyDown } from '../hooks/useNav.js';
 import { useTvCatalog, searchIptv } from '../lib/iptvCatalog.js';
 
 const NAV       = ['home', 'movies', 'series', 'minha-lista', 'search', 'iptv'];
-const ACCENT    = '#c91c2c';
+const ACCENT    = '#C81D2C';
 
 // Card sizes (from DC design spec)
 const PORT_W    = 196;  // portrait card width
@@ -105,11 +105,11 @@ const PortraitCard = React.memo(function PortraitCard({ item, focused, onClick, 
       {/* Image */}
       <div style={isHighlit ? {
         width: W, height: H, position: 'relative',
-        borderRadius: 12, background: '#0a0a0a', overflow: 'hidden',
+        borderRadius: 12, background: '#0F0E11', overflow: 'hidden',
         boxShadow: '0 0 0 3px #fff, 0 0 26px rgba(255,255,255,0.28), 0 14px 34px rgba(0,0,0,0.6)',
       } : {
         width: W, height: H, position: 'relative',
-        borderRadius: 12, background: '#0a0a0a', overflow: 'hidden',
+        borderRadius: 12, background: '#0F0E11', overflow: 'hidden',
       }}>
         {img ? (
           <img
@@ -125,7 +125,7 @@ const PortraitCard = React.memo(function PortraitCard({ item, focused, onClick, 
         ) : (
           <div style={{
             width: '100%', height: '100%',
-            background: 'linear-gradient(135deg,#1c1c1c,#2a2a2a)',
+            background: 'linear-gradient(135deg,#1c1c1c,#2D2A33)',
           }} />
         )}
 
@@ -176,7 +176,7 @@ const PortraitCard = React.memo(function PortraitCard({ item, focused, onClick, 
               <div style={{
                 width: 0, height: 0, borderStyle: 'solid',
                 borderWidth: '10px 0 10px 18px',
-                borderColor: 'transparent transparent transparent #111',
+                borderColor: 'transparent transparent transparent #141317',
                 marginLeft: 4,
               }} />
             </div>
@@ -322,7 +322,7 @@ function HeroBanner({ item, focusedBtn, onWatch, onDetail, onSurprise }) {
   return (
     <div style={{
       position: 'relative', height: 540, flexShrink: 0, overflow: 'hidden',
-      background: '#0a0a0a',
+      background: '#0F0E11',
     }}>
       {/* Backdrop — igual ao TV Android: imagem cheia com leve blur, sem
           painel de pôster separado do lado direito. */}
@@ -340,7 +340,7 @@ function HeroBanner({ item, focusedBtn, onWatch, onDetail, onSurprise }) {
 
       {/* Gradient overlays */}
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to right, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.1) 60%)' }} />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, #0a0a0a 0%, transparent 55%)' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, #0F0E11 0%, transparent 55%)' }} />
 
       {/* Left side info */}
       <div style={{
@@ -401,11 +401,9 @@ function HeroBanner({ item, focusedBtn, onWatch, onDetail, onSurprise }) {
             onClick={onWatch}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 10,
-              background: '#fff', color: '#0a0a0a',
-              border: 'none', borderRadius: 8, padding: '15px 38px',
+              background: '#C81D2C', color: '#fff',
+              border: '3px solid ' + (focusedBtn === 0 ? '#fff' : 'transparent'), borderRadius: 999, padding: '13px 34px',
               fontSize: 17, fontWeight: 800, cursor: 'pointer',
-              outline: focusedBtn === 0 ? '3px solid rgba(255,255,255,0.7)' : 'none',
-              outlineOffset: '3px',
               boxShadow: 'none',
             }}
           >
@@ -420,21 +418,17 @@ function HeroBanner({ item, focusedBtn, onWatch, onDetail, onSurprise }) {
             onClick={onDetail}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 10,
-              background: 'rgba(255,255,255,0.12)', color: '#fff',
-              border: focusedBtn === 1
-                ? '2px solid rgba(255,255,255,0.85)'
-                : '2px solid rgba(255,255,255,0.2)',
-              borderRadius: 8, padding: '14px 28px',
+              background: '#26232B', color: '#fff',
+              border: '3px solid ' + (focusedBtn === 1 ? '#fff' : 'transparent'),
+              borderRadius: 999, padding: '13px 28px',
               fontSize: 17, fontWeight: 700, cursor: 'pointer',
-              outline: focusedBtn === 1 ? '3px solid rgba(255,255,255,0.7)' : 'none',
-              outlineOffset: '3px',
               boxShadow: 'none',
             }}
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
             </svg>
-            Mais Info
+            Mais info
           </button>
 
           {/* Surpreenda-me */}
@@ -442,18 +436,14 @@ function HeroBanner({ item, focusedBtn, onWatch, onDetail, onSurprise }) {
             onClick={onSurprise}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 10,
-              background: 'rgba(255,255,255,0.12)', color: '#fff',
-              border: focusedBtn === 2
-                ? '2px solid rgba(255,255,255,0.85)'
-                : '2px solid rgba(255,255,255,0.2)',
-              borderRadius: 8, padding: '14px 28px',
+              background: '#26232B', color: '#fff',
+              border: '3px solid ' + (focusedBtn === 2 ? '#fff' : 'transparent'),
+              borderRadius: 999, padding: '13px 28px',
               fontSize: 17, fontWeight: 700, cursor: 'pointer',
-              outline: focusedBtn === 2 ? '3px solid rgba(255,255,255,0.7)' : 'none',
-              outlineOffset: '3px',
               boxShadow: 'none',
             }}
           >
-            🎲 Surpreenda-me
+            Surpreenda-me
           </button>
         </div>
       </div>
@@ -605,7 +595,7 @@ function SearchPanel({ onSelect, onBack, typeFilter }) {
   });
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'radial-gradient(ellipse at 20% 0%, rgba(201,28,44,0.08) 0%, transparent 45%), #0a0a0a' }}>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'radial-gradient(ellipse at 20% 0%, rgba(200,29,44,0.08) 0%, transparent 45%), #0F0E11' }}>
       {/* Header — campo de busca com destaque visual */}
       <div style={{ padding: '30px ' + PAD_L + 'px 22px' }}>
         <div style={{
@@ -654,10 +644,9 @@ function SearchPanel({ onSelect, onBack, typeFilter }) {
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         borderRadius: 9, cursor: 'pointer',
                         fontSize: 15, fontWeight: 700,
-                        color: isFoc ? '#fff' : 'rgba(255,255,255,0.7)',
-                        background: isFoc ? ACCENT : 'rgba(255,255,255,0.06)',
-                        border: '2px solid ' + (isFoc ? '#fff' : 'transparent'),
-                        boxShadow: isFoc ? '0 4px 14px rgba(201,28,44,0.5)' : 'none',
+                        color: isFoc ? '#111' : 'rgba(255,255,255,0.85)',
+                        background: isFoc ? '#fff' : '#26232B',
+                        border: '2px solid transparent',
                         textTransform: key === 'SPC' ? 'uppercase' : 'none',
                         letterSpacing: key === 'SPC' ? 1 : 0,
                       }}
@@ -749,18 +738,18 @@ function SearchPanel({ onSelect, onBack, typeFilter }) {
                   }}
                 >
                   <div style={{
-                    width: '100%', aspectRatio: '2/3', background: '#0a0a0a', overflow: 'hidden', position: 'relative',
+                    width: '100%', aspectRatio: '2/3', background: '#0F0E11', overflow: 'hidden', position: 'relative',
                     borderRadius: 12,
                     boxShadow: isFoc ? '0 0 0 3px #fff, 0 0 22px rgba(255,255,255,0.28), 0 12px 28px rgba(0,0,0,0.6)' : 'none',
                   }}>
                     {img
                       ? <img src={img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                      : <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,#1c1c1c,#2a2a2a)' }} />
+                      : <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,#1c1c1c,#2D2A33)' }} />
                     }
                     {isFoc && (
                       <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.28)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <div style={{ width: 46, height: 46, borderRadius: '50%', background: 'rgba(255,255,255,0.93)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <div style={{ width: 0, height: 0, borderStyle: 'solid', borderWidth: '10px 0 10px 17px', borderColor: 'transparent transparent transparent #111', marginLeft: 3 }} />
+                          <div style={{ width: 0, height: 0, borderStyle: 'solid', borderWidth: '10px 0 10px 17px', borderColor: 'transparent transparent transparent #141317', marginLeft: 3 }} />
                         </div>
                       </div>
                     )}
@@ -1284,7 +1273,7 @@ export default function HomeScreen() {
   });
 
   return (
-    <div style={{ width: '100%', height: '100%', display: 'flex', background: '#0a0a0a' }}>
+    <div style={{ width: '100%', height: '100%', display: 'flex', background: '#0F0E11' }}>
       {surprise && <Surprise onClose={() => setSurprise(false)} onPick={openDetail} />}
       <Sidebar
         activeNav={activeNav}
@@ -1356,9 +1345,9 @@ export default function HomeScreen() {
                         onClick={() => { setToolbarIdx(toolbarItems.indexOf(key)); if (isOpen) setGenreZone('button'); else openMenuFor(key); }}
                         style={{
                           display: 'inline-flex', alignItems: 'center', gap: 10,
-                          padding: '10px 20px', borderRadius: 8, cursor: 'pointer',
+                          padding: '10px 20px', borderRadius: 999, cursor: 'pointer',
                           fontSize: 14, fontWeight: 700, color: '#fff',
-                          background: menuActive(key) ? 'rgba(201,28,44,0.22)' : 'rgba(255,255,255,0.08)',
+                          background: menuActive(key) ? 'rgba(200,29,44,0.22)' : 'rgba(255,255,255,0.08)',
                           border: '2px solid ' + (isFoc ? '#fff' : 'rgba(255,255,255,0.14)'),
                         }}
                       >
@@ -1413,7 +1402,7 @@ export default function HomeScreen() {
                   }}
                   style={{
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    width: 40, height: 40, borderRadius: 8, cursor: 'pointer',
+                    width: 40, height: 40, borderRadius: 999, cursor: 'pointer',
                     background: 'rgba(255,255,255,0.08)',
                     border: '2px solid ' + (genreZone === 'button' && toolbarIdx === toolbarItems.length - 1 ? '#fff' : 'rgba(255,255,255,0.14)'),
                   }}
@@ -1438,7 +1427,7 @@ export default function HomeScreen() {
             )}
 
             {/* Sections */}
-            <div style={{ background: '#0a0a0a', paddingBottom: 64, paddingTop: activeNav === 'minha-lista' ? 48 : 0 }}>
+            <div style={{ background: '#0F0E11', paddingBottom: 64, paddingTop: activeNav === 'minha-lista' ? 48 : 0 }}>
               {sections.map((sec, si) => {
                 const ri        = activeNav === 'minha-lista' ? si : si + 1;
                 const isActive  = focusArea === 'content' && rowFocus === ri;

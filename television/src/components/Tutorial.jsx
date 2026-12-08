@@ -30,7 +30,7 @@ function TVButton({ label, onPress, primary, preferred, pill }) {
   return (
     <Pressable hasTVPreferredFocus={preferred} onPress={onPress} onFocus={() => focus(true)} onBlur={() => focus(false)}>
       <Animated.View style={[s.btn, pill && s.pill, primary && s.btnPri, light && s.btnLight, focused && s.btnFocus, { transform: [{ scale: grow }] }]}>
-        <Txt style={[s.btnTxt, pill && s.pillTxt, primary && { color: '#fff' }, light && { color: '#0A0A0A' }]}>{label}</Txt>
+        <Txt style={[s.btnTxt, pill && s.pillTxt, primary && { color: '#fff' }, light && { color: '#0F0E11' }]}>{label}</Txt>
       </Animated.View>
     </Pressable>
   );
@@ -129,11 +129,11 @@ export default function Tutorial({ name, onClose }) {
     <Modal visible transparent={false} animationType="fade" onRequestClose={() => { if (cur === 0) onClose('skip'); else go(cur - 1); }}>
       <View style={s.screen}>
         <View style={s.top}>
-          <Txt style={s.logo}>FLIXHOME</Txt>
+          <Txt style={s.logo}><Txt style={{ color: '#fff' }}>FLIX</Txt><Txt style={{ color: '#FF7A85' }}>HOME</Txt></Txt>
           <View style={s.mid}>
             <Txt style={s.counter}>{cur + 1} de {LAST + 1}</Txt>
             <View style={s.segments}>
-              {STEPS.map((step, i) => <View key={step.k} style={[s.segment, i <= cur && { backgroundColor: '#E50914' }]} />)}
+              {STEPS.map((step, i) => <View key={step.k} style={[s.segment, i <= cur && { backgroundColor: '#C81D2C' }]} />)}
             </View>
           </View>
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
@@ -176,22 +176,22 @@ export function TutorialToast({ onReopen, onDone }) {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0A0A0A' },
+  screen: { flex: 1, backgroundColor: '#0F0E11' },
   top: { position: 'absolute', left: u(96), right: u(96), top: u(54), height: u(72), flexDirection: 'row', alignItems: 'center', gap: u(32), zIndex: 2 },
-  logo: { flex: 1, color: '#E50914', fontSize: u(32), fontWeight: '900', letterSpacing: u(2.5) },
+  logo: { flex: 1, color: '#C81D2C', fontSize: u(32), fontWeight: '900', letterSpacing: u(2.5) },
   mid: { width: u(640), alignItems: 'center', gap: u(12) },
   counter: { color: '#888', fontSize: u(26), fontWeight: '700' },
   segments: { alignSelf: 'stretch', flexDirection: 'row', gap: u(6) },
-  segment: { flex: 1, height: u(6), borderRadius: 999, backgroundColor: '#2A2A2A' },
+  segment: { flex: 1, height: u(6), borderRadius: 999, backgroundColor: '#2D2A33' },
   step: { position: 'absolute', left: u(96), right: u(96), top: u(150), bottom: u(126), flexDirection: 'row', alignItems: 'center' },
   title: { color: '#fff', fontSize: u(64), lineHeight: u(72), fontWeight: '900' },
   body: { marginTop: u(24), color: '#888', fontSize: u(32), lineHeight: u(44) },
   highlight: { flexDirection: 'row', alignItems: 'center', gap: u(20) },
-  highlightIcon: { width: u(56), height: u(56), borderRadius: u(28), backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center' },
+  highlightIcon: { width: u(56), height: u(56), borderRadius: u(28), backgroundColor: '#222027', alignItems: 'center', justifyContent: 'center' },
   highlightTxt: { flex: 1, color: '#E5E5E5', fontSize: u(28), lineHeight: u(36), fontWeight: '500' },
   btns: { marginTop: u(48), minHeight: u(80), flexDirection: 'row', flexWrap: 'wrap', gap: u(24) },
-  btn: { height: u(80), paddingHorizontal: u(40), borderRadius: u(16), borderWidth: u(3), borderColor: 'transparent', backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center' },
-  btnPri: { backgroundColor: '#E50914' },
+  btn: { height: u(80), paddingHorizontal: u(40), borderRadius: u(16), borderWidth: u(3), borderColor: 'transparent', backgroundColor: '#222027', alignItems: 'center', justifyContent: 'center' },
+  btnPri: { backgroundColor: '#C81D2C' },
   btnLight: { backgroundColor: '#E5E5E5' },
   btnFocus: { borderColor: '#fff' },
   btnTxt: { color: '#E5E5E5', fontSize: u(28), fontWeight: '800' },
@@ -199,9 +199,9 @@ const s = StyleSheet.create({
   pillTxt: { fontSize: u(26) },
   hints: { position: 'absolute', left: u(96), bottom: u(54), flexDirection: 'row', alignItems: 'center', gap: u(16) },
   hintTxt: { color: '#888', fontSize: u(24), fontWeight: '600' },
-  key: { minWidth: u(52), height: u(44), paddingHorizontal: u(12), borderRadius: u(10), borderWidth: u(2), borderBottomWidth: u(5), borderColor: '#3A3A3A', backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center' },
+  key: { minWidth: u(52), height: u(44), paddingHorizontal: u(12), borderRadius: u(10), borderWidth: u(2), borderBottomWidth: u(5), borderColor: '#413D47', backgroundColor: '#222027', alignItems: 'center', justifyContent: 'center' },
   keyTxt: { color: '#E5E5E5', fontSize: u(24), fontWeight: '800' },
   toastWrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: u(72) },
-  toast: { width: u(1040), paddingVertical: u(20), paddingLeft: u(32), paddingRight: u(28), borderRadius: u(16), backgroundColor: '#1F1F1F', flexDirection: 'row', alignItems: 'center', gap: u(24) },
+  toast: { width: u(1040), paddingVertical: u(20), paddingLeft: u(32), paddingRight: u(28), borderRadius: u(16), backgroundColor: '#222027', flexDirection: 'row', alignItems: 'center', gap: u(24) },
   toastTxt: { flex: 1, color: '#E5E5E5', fontSize: u(28), lineHeight: u(36), fontWeight: '600' },
 });

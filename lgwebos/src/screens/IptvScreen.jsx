@@ -4,7 +4,7 @@ import { iptvAPI } from '../api/index.js';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
 import { iptvFav, isFavorite } from '../lib/iptvFav.js';
 
-const ACCENT = '#E50914';
+const ACCENT = '#C81D2C';
 const COLS = 4;
 const FAV = '__fav';
 const RECENT = '__recent';
@@ -18,13 +18,13 @@ const COLORS = ['#1F4D32', '#7A2E14', '#2A4A7A', '#4A2A5A', '#2F6F85', '#4F7A1F'
 const colorOf = (s) => COLORS[[...String(s || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 
 function Center({ children }) {
-  return <div style={{ width: '100%', height: '100%', background: '#0A0A0A', color: '#E5E5E5', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>{children}</div>;
+  return <div style={{ width: '100%', height: '100%', background: '#0F0E11', color: '#E5E5E5', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>{children}</div>;
 }
 function Btn({ label, focused, red, onClick }) {
   return (
     <div onClick={onClick} style={{
-      padding: '18px 40px', borderRadius: 14, fontSize: 26, fontWeight: 800, color: '#fff', cursor: 'pointer',
-      background: red ? ACCENT : '#1F1F1F', border: '3px solid ' + (focused ? '#fff' : (red ? ACCENT : '#2A2A2A')),
+      padding: '18px 40px', borderRadius: 999, fontSize: 26, fontWeight: 800, color: '#fff', cursor: 'pointer',
+      background: red ? ACCENT : '#222027', border: '3px solid ' + (focused ? '#fff' : (red ? ACCENT : '#2D2A33')),
       transform: focused ? 'scale(1.06)' : 'none', transition: 'transform 0.2s',
     }}>{label}</div>
   );
@@ -192,7 +192,7 @@ export default function IptvScreen() {
 
   if (status === 'none') return (
     <Center>
-      <div style={{ width: 130, height: 130, borderRadius: 32, background: '#1F1F1F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, marginBottom: 26 }}>📺</div>
+      <div style={{ width: 130, height: 130, borderRadius: 32, background: '#222027', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, marginBottom: 26 }}>📺</div>
       <div style={{ fontSize: 56, fontWeight: 900, marginBottom: 12 }}>Canais ao vivo, 24h</div>
       <div style={{ fontSize: 28, color: '#A3A3A3', maxWidth: 820, lineHeight: 1.5, marginBottom: 44 }}>Esportes, notícias, filmes e infantis no mesmo app. Até 2 telas.</div>
       {trial && trial.used && <div style={{ fontSize: 24, color: '#A3A3A3', marginBottom: 24 }}>Seu teste grátis acabou. Assine para continuar assistindo.</div>}
@@ -211,7 +211,7 @@ export default function IptvScreen() {
       <div style={{ fontSize: 22, color: '#FBBF24', fontWeight: 900, letterSpacing: 4, marginBottom: 14 }}>AGUARDANDO ATIVAÇÃO</div>
       <div style={{ fontSize: 56, fontWeight: 900, marginBottom: 12 }}>Estamos ligando seu acesso</div>
       <div style={{ fontSize: 28, color: '#A3A3A3', maxWidth: 820, lineHeight: 1.5, marginBottom: 36 }}>Pagamento recebido. Normalmente leva até 30 minutos — a TV atualiza sozinha.</div>
-      <div style={{ textAlign: 'left', padding: '26px 36px', borderRadius: 20, background: '#141414', border: '1px solid #1F1F1F', fontSize: 28, lineHeight: 2, marginBottom: 40 }}>
+      <div style={{ textAlign: 'left', padding: '26px 36px', borderRadius: 20, background: '#18161B', border: '1px solid #222027', fontSize: 28, lineHeight: 2, marginBottom: 40 }}>
         <div style={{ color: '#4ADE80', fontWeight: 800 }}>✓ Pagamento confirmado</div>
         <div style={{ color: '#FBBF24', fontWeight: 800 }}>◔ Ativando</div>
         <div style={{ color: '#777', fontWeight: 800 }}>○ Pronto para assistir</div>
@@ -221,18 +221,18 @@ export default function IptvScreen() {
   );
 
   return (
-    <div style={{ width: '100%', height: '100%', background: '#0A0A0A', color: '#E5E5E5', display: 'flex', overflow: 'hidden' }}>
-      <div style={{ width: 300, background: '#0F0F0F', borderRight: '1px solid #1A1A1A', padding: '40px 24px', boxSizing: 'border-box', overflowY: 'auto' }}>
-        <div style={{ fontSize: 20, fontWeight: 900, color: ACCENT, letterSpacing: 8, marginBottom: 34 }}>FLIXHOME</div>
+    <div style={{ width: '100%', height: '100%', background: '#0F0E11', color: '#E5E5E5', display: 'flex', overflow: 'hidden' }}>
+      <div style={{ width: 300, background: '#121115', borderRight: '1px solid #1C1A20', padding: '40px 24px', boxSizing: 'border-box', overflowY: 'auto' }}>
+        <div style={{ fontSize: 20, fontWeight: 900, color: ACCENT, letterSpacing: 8, marginBottom: 34 }}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></div>
         {list.map(function (c, i) {
           const on = i === catIdx;
           const foc = on && area === 'side';
           const n = c.category_id === FAV ? favs.length : c.category_id === RECENT ? recents.length : (_chCache[c.category_id] ? _chCache[c.category_id].length : '');
           return (
             <div key={c.category_id} style={{
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', marginBottom: 6, borderRadius: 12, fontSize: 26,
-              fontWeight: on ? 800 : 600, color: on ? '#fff' : '#A3A3A3', background: on ? 'rgba(229,9,20,0.12)' : 'transparent',
-              border: '3px solid ' + (foc ? '#fff' : 'transparent'), transform: foc ? 'scale(1.03)' : 'none', transition: 'transform 0.2s',
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', marginBottom: 6, borderRadius: 999, fontSize: 26,
+              fontWeight: on ? 800 : 600, color: on ? '#111' : '#A3A3A3', background: on ? '#fff' : 'transparent',
+              border: '3px solid ' + (foc ? ACCENT : 'transparent'), transform: foc ? 'scale(1.03)' : 'none', transition: 'transform 0.2s',
             }}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.category_id === FAV ? '★ ' : c.category_id === RECENT ? '↺ ' : ''}{c.category_name}</span>
               <span style={{ fontSize: 22, color: '#777' }}>{n}</span>
@@ -254,7 +254,7 @@ export default function IptvScreen() {
             const fav = isFavorite(favs, ch.stream_id);
             return (
               <div key={ch.stream_id} onClick={() => openChannel(ch)} style={{
-                padding: '20px 22px', borderRadius: 18, background: foc ? '#262626' : '#141414', minHeight: 150, boxSizing: 'border-box',
+                padding: '20px 22px', borderRadius: 18, background: foc ? '#2D2A33' : '#18161B', minHeight: 150, boxSizing: 'border-box',
                 border: '3px solid ' + (foc ? '#fff' : 'transparent'), transform: foc ? 'scale(1.06)' : 'none', transition: 'transform 0.2s ease-out', position: 'relative', zIndex: foc ? 2 : 1,
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>

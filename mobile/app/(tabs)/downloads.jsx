@@ -59,7 +59,7 @@ export default function DownloadsScreen() {
     return (
       <View key={id} style={s.activeCard}>
         <View style={s.activeInfo}>
-          <ActivityIndicator size="small" color="#E50914" style={{ marginRight: 10 }} />
+          <ActivityIndicator size="small" color="#C81D2C" style={{ marginRight: 10 }} />
           <View style={{ flex: 1 }}>
             <Text style={s.activeTitle} numberOfLines={1}>
               {VERSION_LABELS[version] || version} · {fmtBytes(act.bytesWritten)} / {fmtBytes(act.bytesTotal)}
@@ -77,7 +77,7 @@ export default function DownloadsScreen() {
             cancelDownload(cId, ver);
           }}
         >
-          <Ionicons name="close-circle" size={22} color="#E50914" />
+          <Ionicons name="close-circle" size={22} color="#C81D2C" />
         </TouchableOpacity>
       </View>
     );
@@ -90,7 +90,7 @@ export default function DownloadsScreen() {
           <Image source={{ uri: dl.thumbnailUrl || dl.posterUrl }} style={s.thumb} />
         ) : (
           <View style={[s.thumb, s.thumbPlaceholder]}>
-            <Ionicons name="film-outline" size={28} color="#333" />
+            <Ionicons name="film-outline" size={28} color="#39353F" />
           </View>
         )}
         <View style={s.playOverlay}>
@@ -116,8 +116,8 @@ export default function DownloadsScreen() {
         disabled={deleting === dl.id}
       >
         {deleting === dl.id
-          ? <ActivityIndicator size="small" color="#E50914" />
-          : <Ionicons name="trash-outline" size={20} color="#E50914" />}
+          ? <ActivityIndicator size="small" color="#C81D2C" />
+          : <Ionicons name="trash-outline" size={20} color="#C81D2C" />}
       </TouchableOpacity>
     </TouchableOpacity>
   );
@@ -140,7 +140,7 @@ export default function DownloadsScreen() {
 
       {downloads.length === 0 && activeList.length === 0 ? (
         <View style={s.empty}>
-          <Ionicons name="cloud-download-outline" size={56} color="#2a2a2a" />
+          <Ionicons name="cloud-download-outline" size={56} color="#2D2A33" />
           <Text style={s.emptyTitle}>Nenhum download</Text>
           <Text style={s.emptySub}>
             Baixe filmes e episódios para assistir sem internet.{'\n'}
@@ -166,45 +166,38 @@ export default function DownloadsScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
   header: { paddingHorizontal: 16, paddingBottom: 8 },
-  headerTitle: { fontSize: 24, fontWeight: '800', color: '#fff' },
+  headerTitle: { fontSize: 26, fontWeight: '900', color: '#fff' },
   headerSub: { fontSize: 12, color: '#555', marginTop: 2 },
 
   section: { paddingHorizontal: 12, marginBottom: 8 },
-  sectionLabel: { color: '#555', fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 10, paddingLeft: 4, paddingTop: 8 },
+  sectionLabel: { color: '#fff', fontSize: 16, fontWeight: '800', marginBottom: 10, paddingTop: 10 },
 
-  activeCard: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#111', borderRadius: 12, padding: 14, marginBottom: 8,
-    borderWidth: 1, borderColor: '#1f1f1f',
-  },
+  activeCard: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   activeInfo: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   activeTitle: { color: '#fff', fontSize: 13, marginBottom: 6 },
-  progressBar: { height: 3, backgroundColor: '#2a2a2a', borderRadius: 2, overflow: 'hidden', marginBottom: 4 },
-  progressFill: { height: '100%', backgroundColor: '#E50914', borderRadius: 2 },
+  progressBar: { height: 3, backgroundColor: '#2D2A33', borderRadius: 2, overflow: 'hidden', marginBottom: 4 },
+  progressFill: { height: '100%', backgroundColor: '#C81D2C', borderRadius: 2 },
   progressPct: { color: '#555', fontSize: 11 },
   cancelBtn: { padding: 6 },
 
-  card: {
-    flexDirection: 'row', backgroundColor: '#111', borderRadius: 12,
-    overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: '#1a1a1a',
-  },
-  cardThumb: { width: 120, height: 76, position: 'relative' },
+  card: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  cardThumb: { width: 104, height: 60, borderRadius: 10, overflow: 'hidden', position: 'relative' },
   thumb: { width: '100%', height: '100%' },
-  thumbPlaceholder: { backgroundColor: '#1a1a1a', justifyContent: 'center', alignItems: 'center' },
+  thumbPlaceholder: { backgroundColor: '#1C1A20', justifyContent: 'center', alignItems: 'center' },
   playOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.3)' },
-  cardInfo: { flex: 1, padding: 10, justifyContent: 'center' },
+  cardInfo: { flex: 1, paddingHorizontal: 12, justifyContent: 'center' },
   cardTitle: { color: '#fff', fontSize: 14, fontWeight: '700', marginBottom: 2 },
   cardEp: { color: '#aaa', fontSize: 12, marginBottom: 6 },
   cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  badge: { backgroundColor: '#1f1f1f', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: '#2a2a2a' },
+  badge: { backgroundColor: '#222027', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: '#2D2A33' },
   badgeText: { color: '#bbb', fontSize: 11, fontWeight: '600' },
   cardSize: { color: '#555', fontSize: 12 },
   cardDate: { color: '#444', fontSize: 11 },
   deleteBtn: { justifyContent: 'center', paddingHorizontal: 16 },
 
   empty: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, gap: 14 },
-  emptyTitle: { color: '#333', fontSize: 18, fontWeight: '700' },
-  emptySub: { color: '#333', fontSize: 14, textAlign: 'center', lineHeight: 22 },
+  emptyTitle: { color: '#39353F', fontSize: 18, fontWeight: '700' },
+  emptySub: { color: '#39353F', fontSize: 14, textAlign: 'center', lineHeight: 22 },
 });

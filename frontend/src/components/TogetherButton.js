@@ -6,7 +6,7 @@ import api from '../lib/api';
 import s from './Dialog.module.css';
 
 // "Assistir juntos": a pessoa escolhe entre criar uma sala deste título ou entrar numa pelo código.
-export default function TogetherButton({ contentType, contentId, title, poster, className, style, label = '👥 Assistir juntos' }) {
+export default function TogetherButton({ contentType, contentId, title, poster, className, style, label = 'Assistir juntos' }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');

@@ -1,6 +1,6 @@
 .main { min-height: 100vh; background: #0b0b0f; color: #f2f2f2; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; padding: 0 20px 40px; }
 .header { max-width: 960px; margin: 0 auto; padding: 22px 0; }
-.brand { color: #e50914; font-weight: 800; letter-spacing: 1px; font-size: 22px; text-decoration: none; }
+.brand { color: #C81D2C; font-weight: 800; letter-spacing: 1px; font-size: 22px; text-decoration: none; }
 .hero { max-width: 760px; margin: 40px auto 48px; text-align: center; }
 .title { font-size: clamp(32px, 6vw, 52px); margin: 0 0 14px; line-height: 1.1; }
 .sub { color: #b8b8c0; font-size: 18px; line-height: 1.6; margin: 0 0 28px; }

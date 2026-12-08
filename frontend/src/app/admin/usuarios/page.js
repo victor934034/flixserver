@@ -30,7 +30,7 @@ function planColor(planId, daysLeft) {
   if (daysLeft <= 0) return '#f44336';
   if (daysLeft <= 7) return '#ff9800';
   if (planId.startsWith('yearly')) return '#9c27b0';
-  if (planId.startsWith('quarterly')) return '#2196f3';
+  if (planId.startsWith('quarterly')) return '#D01F30';
   return '#4caf50';
 }
 
@@ -148,8 +148,8 @@ export default function AdminUsuarios() {
 
             return (
               <div key={u.id} style={{
-                background: '#1a1a1a', borderRadius: 12,
-                border: '1px solid #2a2a2a', overflow: 'hidden',
+                background: '#1A171C', borderRadius: 12,
+                border: '1px solid #29252C', overflow: 'hidden',
               }}>
                 {/* ── Row ── */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto auto auto', gap: 16, alignItems: 'center', padding: '14px 20px' }}>
@@ -197,7 +197,7 @@ export default function AdminUsuarios() {
                     title="Clique para alternar admin"
                     style={{
                       padding: '3px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 12,
-                      background: u.is_admin ? '#1b5e2044' : '#2a2a2a',
+                      background: u.is_admin ? '#1b5e2044' : '#29252C',
                       color: u.is_admin ? '#4caf50' : '#555',
                       fontWeight: 700,
                     }}>
@@ -209,7 +209,7 @@ export default function AdminUsuarios() {
                     onClick={() => isOpen ? setManaging(null) : openManage(u)}
                     style={{
                       padding: '6px 16px', borderRadius: 8, border: 'none', cursor: 'pointer',
-                      background: isOpen ? '#333' : '#E50914', color: '#fff', fontSize: 13, fontWeight: 600,
+                      background: isOpen ? '#37323B' : '#D01F30', color: '#fff', fontSize: 13, fontWeight: 600,
                     }}>
                     {isOpen ? 'Fechar' : 'Gerenciar'}
                   </button>
@@ -217,7 +217,7 @@ export default function AdminUsuarios() {
 
                 {/* ── Painel de gerenciamento ── */}
                 {isOpen && (
-                  <div style={{ borderTop: '1px solid #2a2a2a', padding: '20px 20px 20px', background: '#111' }}>
+                  <div style={{ borderTop: '1px solid #29252C', padding: '20px 20px 20px', background: '#121014' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 12, alignItems: 'flex-end', marginBottom: 16 }}>
                       <label style={{ color: '#888', fontSize: 13 }}>
                         Plano
@@ -241,7 +241,7 @@ export default function AdminUsuarios() {
                           onChange={e => setForm(f => ({ ...f, expires: e.target.value }))}
                           style={{
                             display: 'block', marginTop: 6, width: '100%', padding: '8px 10px',
-                            background: '#1a1a1a', border: '1px solid #333', borderRadius: 6,
+                            background: '#1A171C', border: '1px solid #37323B', borderRadius: 6,
                             color: '#fff', fontSize: 14,
                           }}
                         />
@@ -268,7 +268,7 @@ export default function AdminUsuarios() {
                           onClick={() => addDays(u.id, d)}
                           disabled={!!saving}
                           style={{
-                            padding: '5px 14px', borderRadius: 6, border: '1px solid #333',
+                            padding: '5px 14px', borderRadius: 6, border: '1px solid #37323B',
                             background: 'none', color: '#aaa', fontSize: 13, cursor: 'pointer',
                             opacity: saving === `${u.id}_add${d}` ? 0.5 : 1,
                           }}>

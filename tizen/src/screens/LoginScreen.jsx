@@ -8,7 +8,7 @@ import { KEY, useKeyDown } from '../hooks/useNav.js';
 function Spinner({ size = 36 }) {
   return (
     <div style={{
-      width: size, height: size, border: '4px solid rgba(255,255,255,0.08)', borderTopColor: '#E50914',
+      width: size, height: size, border: '4px solid rgba(255,255,255,0.08)', borderTopColor: '#C81D2C',
       borderRadius: '50%', animation: 'spin 0.8s linear infinite',
     }} />
   );
@@ -77,23 +77,23 @@ export default function LoginScreen() {
     ['Confirme o código da TV abaixo', ''],
   ];
   const btn = (i) => ({
-    padding: '18px 34px', borderRadius: 12, fontSize: 26, fontWeight: 800, color: '#fff', background: '#1F1F1F',
-    border: '3px solid ' + (focus === i ? '#fff' : '#2A2A2A'), transform: focus === i ? 'scale(1.06)' : 'none', transition: 'transform 0.2s',
+    padding: '18px 40px', borderRadius: 999, fontSize: 26, fontWeight: 800, color: '#fff', background: i === 0 ? '#C81D2C' : '#26232B',
+    border: '3px solid ' + (focus === i ? '#fff' : 'transparent'), transform: focus === i ? 'scale(1.06)' : 'none', transition: 'transform 0.2s',
   });
 
   return (
     <div style={{
       width: '100%', height: '100%', boxSizing: 'border-box', padding: '70px 90px', color: '#E5E5E5',
-      background: 'radial-gradient(ellipse at 85% 45%, rgba(229,9,20,0.16) 0%, #0A0A0A 55%)',
+      background: 'radial-gradient(ellipse at 85% 45%, rgba(200,29,44,0.16) 0%, #0F0E11 55%)',
       display: 'flex', gap: 60,
     }}>
       <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 22, fontWeight: 900, color: '#E50914', letterSpacing: 10, marginBottom: 40 }}>FLIXHOME</div>
+        <div style={{ fontSize: 22, fontWeight: 900, color: '#C81D2C', letterSpacing: 10, marginBottom: 40 }}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></div>
         <div style={{ fontSize: 64, fontWeight: 900, letterSpacing: -1, marginBottom: 30 }}>Entre com o celular</div>
         {steps.map(function (s, i) {
           return (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 16, fontSize: 28, color: '#CFCFCF' }}>
-              <div style={{ width: 40, height: 40, borderRadius: 20, background: '#2A2A2A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 22, flexShrink: 0 }}>{i + 1}</div>
+              <div style={{ width: 40, height: 40, borderRadius: 20, background: '#2D2A33', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 22, flexShrink: 0 }}>{i + 1}</div>
               <span>{s[0]}{s[1] && <b style={{ color: '#fff' }}>{s[1]}</b>}</span>
             </div>
           );
@@ -101,7 +101,7 @@ export default function LoginScreen() {
 
         <div style={{ display: 'flex', gap: 14, margin: '26px 0' }}>
           {status === 'loading' ? <Spinner /> : (code || '------').split('').map(function (c, i) {
-            return <div key={i} style={{ width: 88, height: 96, borderRadius: 14, background: '#1F1F1F', border: '1px solid #2A2A2A', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 56, fontWeight: 900 }}>{c}</div>;
+            return <div key={i} style={{ width: 88, height: 96, borderRadius: 14, background: '#222027', border: '1px solid #2D2A33', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 56, fontWeight: 900 }}>{c}</div>;
           })}
         </div>
 

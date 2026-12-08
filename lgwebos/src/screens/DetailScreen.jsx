@@ -10,14 +10,14 @@ import { prefetchCache } from '../App.jsx';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 
-const ACCENT = '#E50914';
+const ACCENT = '#C81D2C';
 
 const VERSION_META = {
-  dubbing:   { label: 'Dublado',   sub: 'Áudio português', icon: '🔊' },
+  dubbing:   { label: 'Dublado',   sub: 'Áudio português' },
   subtitled: { label: 'Legendado', sub: 'Áudio original',  icon: '💬' },
   cinema:    { label: 'Cinema',    sub: null,              icon: '🎬' },
   '4k':      { label: '4K HDR',    sub: 'Ultra HD',        icon: '💎' },
-  color:     { label: 'Colorido',  sub: 'Versão colorida', icon: '🎨' },
+  color:     { label: 'Colorido',  sub: 'Versão colorida' },
   bw:        { label: 'P&B',       sub: 'Preto e branco',  icon: '⚫' },
 };
 
@@ -40,39 +40,28 @@ function BackBtn({ onClick }) {
 }
 
 // ── Action button (stacked pill, left panel) ────────────────────────────────
-function ActionBtn({ label, sublabel, icon, focused, primary, danger, onClick }) {
+const PATHS = {
+  play: 'M8 5v14l11-7z',
+  like: 'M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.3l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z',
+  dislike: 'M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z',
+};
+const glyph = name => <svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={PATHS[name]} /></svg>;
+
+// Botão em pílula: principal vermelho, os outros escuros; o foco é o anel branco
+function ActionBtn({ label, icon, focused, primary, active, onClick }) {
   return (
     <div
       onClick={onClick}
       style={{
-        borderRadius: 10, padding: '10px 16px',
-        border: '2px solid ' + (focused ? '#fff' : 'transparent'),
-        background: focused
-          ? (danger ? '#c0392b' : primary ? '#fff' : 'rgba(255,255,255,0.15)')
-          : (danger ? 'rgba(229,9,20,0.15)' : primary ? '#fff' : 'rgba(60,60,60,0.85)'),
-        cursor: 'pointer', marginBottom: 6,
-        display: 'flex', alignItems: 'center', gap: 12,
+        display: 'inline-flex', alignItems: 'center', gap: 8, height: 46, padding: '0 22px',
+        borderRadius: 999, cursor: 'pointer', marginRight: 10, marginBottom: 10,
+        border: '3px solid ' + (focused ? '#fff' : 'transparent'),
+        background: primary ? ACCENT : '#26232B',
+        color: active ? '#4ADE80' : '#fff', fontSize: 15, fontWeight: 800, whiteSpace: 'nowrap',
       }}
     >
-      <div style={{
-        width: 32, height: 32, borderRadius: 16, flexShrink: 0,
-        // Fundo do botao primario fica branco tanto focado quanto nao -
-        // a cor do circulo/texto tem que seguir so o `primary`, nunca o
-        // `focused` isolado, senao (focado + primario) virava texto branco
-        // em cima de fundo branco = "some" a escrita.
-        background: primary ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.15)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15,
-      }}>
-        {icon}
-      </div>
-      <div>
-        <div style={{ fontSize: 16, fontWeight: 800, color: primary ? '#000' : '#fff' }}>{label}</div>
-        {!!sublabel && (
-          <div style={{ fontSize: 12, color: primary ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.55)', marginTop: 1 }}>
-            {sublabel}
-          </div>
-        )}
-      </div>
+      {icon}
+      {label}
     </div>
   );
 }
@@ -145,12 +134,12 @@ function EpisodeItem({ ep, focused, onClick, mark, seen, isLast, innerRef }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10 }}>
         <div style={{
           width: 200, height: 113, borderRadius: 6, overflow: 'hidden', flexShrink: 0,
-          background: '#161616', position: 'relative',
+          background: '#18161B', position: 'relative',
           border: '2px solid ' + (focused ? 'rgba(255,255,255,0.3)' : 'transparent'),
         }}>
           {ep.thumbnail_url
             ? <img src={ep.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2a2a2a', fontSize: 28, fontWeight: 900 }}>{ep.episode_number}</div>
+            : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2D2A33', fontSize: 28, fontWeight: 900 }}>{ep.episode_number}</div>
           }
           {pct > 0 && (
             <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, background: 'rgba(0,0,0,0.4)' }}>
@@ -189,7 +178,7 @@ function EpisodeItem({ ep, focused, onClick, mark, seen, isLast, innerRef }) {
               {ep.synopsis}
             </div>
           )}
-          {!hasFile && <div style={{ color: '#3a3a3a', fontSize: 12, fontStyle: 'italic', marginTop: 4 }}>Não disponível</div>}
+          {!hasFile && <div style={{ color: '#413D47', fontSize: 12, fontStyle: 'italic', marginTop: 4 }}>Não disponível</div>}
         </div>
 
         <div style={{
@@ -392,25 +381,24 @@ export default function DetailScreen() {
     if (isSeries) {
       if (firstEp) {
         acts.push({
-          id: 'play', label: 'Assistir', primary: true, icon: '▶',
-          sublabel: 'T' + firstEp.season_number + ' · EP ' + String(firstEp.episode_number).padStart(2,'0') + (firstEp.title ? ' — ' + firstEp.title : ''),
+          id: 'play', label: 'Assistir T' + firstEp.season_number + 'E' + String(firstEp.episode_number).padStart(2,'0'), primary: true, icon: glyph('play'),
         });
       }
     } else {
       versions.forEach((vk, i) => {
         const vm = VERSION_META[vk] || {};
-        acts.push({ id: 'play_' + vk, label: vm.label || vk, sublabel: vm.sub, icon: vm.icon || '▶', primary: i === 0 });
+        acts.push({ id: 'play_' + vk, label: i === 0 ? 'Assistir · ' + (vm.label || vk) : (vm.label || vk), icon: i === 0 ? glyph('play') : null, primary: i === 0 });
       });
     }
-    if (!(isSeries && firstEp && firstEp.iptv)) acts.push({ id: 'together', label: '👥 Assistir juntos' });
-    if (continueId) acts.push({ id: 'remove_continue', label: 'Tirar do Continuar assistindo', icon: '✕' });
+    if (!(isSeries && firstEp && firstEp.iptv)) acts.push({ id: 'together', label: 'Assistir juntos' });
+    if (continueId) acts.push({ id: 'remove_continue', label: 'Tirar do Continuar assistindo' });
     if (watched.enabled) {
       const seen = watched.has(isSeries ? 'series' : 'movie', id);
-      acts.push({ id: 'watched', label: seen ? 'Já assisti' : 'Marcar como assistido', icon: seen ? '✓' : '○' });
+      acts.push({ id: 'watched', label: seen ? 'Visto' : 'Marcar visto', active: seen });
     }
-    acts.push({ id: 'watchlist', label: wlItem ? 'Na Minha Lista' : 'Minha Lista', icon: wlItem ? '✓' : '+' });
-    acts.push({ id: 'like',    label: 'Gostei' + (likeData.likes > 0 ? ' · ' + likeData.likes : ''), icon: '👍', active: likeData.userVote === 'like' });
-    acts.push({ id: 'dislike', label: 'Não gostei' + (likeData.dislikes > 0 ? ' · ' + likeData.dislikes : ''), icon: '👎', active: likeData.userVote === 'dislike', danger: likeData.userVote === 'dislike' });
+    acts.push({ id: 'watchlist', label: wlItem ? 'Na Minha Lista' : 'Minha Lista', active: !!wlItem });
+    acts.push({ id: 'like',    label: 'Gostei' + (likeData.likes > 0 ? ' · ' + likeData.likes : ''), icon: glyph('like'), active: likeData.userVote === 'like' });
+    acts.push({ id: 'dislike', label: 'Não gostei' + (likeData.dislikes > 0 ? ' · ' + likeData.dislikes : ''), icon: glyph('dislike'), active: likeData.userVote === 'dislike' });
     return acts;
   }
 
@@ -529,12 +517,14 @@ export default function DetailScreen() {
     if (k === KEY.BACK || k === KEY.BACKSPACE) { e.preventDefault(); navigate(-1); return; }
 
     if (section === 'actions') {
-      if (k === KEY.UP)   { e.preventDefault(); setSecIdx(i => Math.max(0, i - 1)); }
-      if (k === KEY.DOWN) { e.preventDefault(); setSecIdx(i => Math.min(actions.length - 1, i + 1)); }
-      if (k === KEY.RIGHT && isSeries) {
+      if (k === KEY.UP || k === KEY.LEFT) { e.preventDefault(); setSecIdx(i => Math.max(0, i - 1)); }
+      if (k === KEY.DOWN || k === KEY.RIGHT) {
         e.preventDefault();
-        if (seasons.length > 1) { setSection('seasons'); setSecIdx(-2); }
-        else if (currentEps.length > 0) { setSection('episodes'); setSecIdx(0); }
+        if (secIdx < actions.length - 1) setSecIdx(secIdx + 1);
+        else if (k === KEY.RIGHT && isSeries) {
+          if (seasons.length > 1) { setSection('seasons'); setSecIdx(-2); }
+          else if (currentEps.length > 0) { setSection('episodes'); setSecIdx(0); }
+        }
       }
       if (k === KEY.ENTER) { e.preventDefault(); activateAction(actions[secIdx]); }
       return;
@@ -631,7 +621,7 @@ export default function DetailScreen() {
       <div style={{ position: 'relative', height: '100%', display: 'flex' }}>
         {/* Left: info */}
         <div style={{
-          width: '44%', paddingTop: 68, paddingLeft: 44, paddingRight: 44, paddingBottom: 28,
+          width: isSeries ? '52%' : '60%', paddingTop: 68, paddingLeft: 44, paddingRight: 44, paddingBottom: 28,
           display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflow: 'hidden',
         }}>
           <div>
@@ -678,15 +668,14 @@ export default function DetailScreen() {
             )}
           </div>
 
-          <div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
             {actions.map((act, i) => (
               <ActionBtn
                 key={act.id}
                 label={act.label}
-                sublabel={act.sublabel}
                 icon={act.icon}
                 primary={act.primary}
-                danger={act.danger}
+                active={act.active}
                 focused={section === 'actions' && secIdx === i}
                 onClick={() => activateAction(act)}
               />

@@ -106,12 +106,12 @@ export default function OTPScreen() {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.topRow}>
         <TouchableOpacity style={styles.backSq} onPress={() => router.back()}><Ionicons name="chevron-back" size={20} color="#fff" /></TouchableOpacity>
-        <Text style={styles.logo}>FLIXHOME</Text>
+        <Text style={styles.logo}><Text style={{ color: '#fff' }}>FLIX</Text><Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
         <View style={{ width: 48 }} />
       </View>
 
       <View style={styles.content}>
-        <View style={styles.mailTile}><Ionicons name="mail-outline" size={28} color="#E50914" /></View>
+        <View style={styles.mailTile}><Ionicons name="mail-outline" size={28} color="#C81D2C" /></View>
         <Text style={styles.title}>Verifique seu e-mail</Text>
         <Text style={styles.subtitle}>Enviamos um código de 6 dígitos para</Text>
         <Text style={styles.email}>{email}</Text>
@@ -158,26 +158,26 @@ export default function OTPScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0A0A0A', paddingTop: 48 },
+  container: { flex: 1, backgroundColor: '#0F0E11', paddingTop: 48 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
-  backSq: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center' },
-  logo: { fontSize: 18, fontWeight: '900', color: '#E50914', letterSpacing: 6 },
+  backSq: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#222027', alignItems: 'center', justifyContent: 'center' },
+  logo: { fontSize: 18, fontWeight: '900', color: '#C81D2C', letterSpacing: 6 },
   content: { flex: 1, padding: 24, paddingTop: 28 },
-  mailTile: { width: 64, height: 64, borderRadius: 18, backgroundColor: 'rgba(229,9,20,0.10)', borderWidth: 1, borderColor: 'rgba(229,9,20,0.4)', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
+  mailTile: { width: 64, height: 64, borderRadius: 18, backgroundColor: 'rgba(200,29,44,0.10)', borderWidth: 1, borderColor: 'rgba(200,29,44,0.4)', alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
   title: { fontSize: 32, fontWeight: '900', color: '#E5E5E5', marginBottom: 10 },
   subtitle: { fontSize: 16, color: '#A3A3A3' },
   email: { color: '#fff', fontWeight: '800', fontSize: 16, marginTop: 2 },
   boxRow: { flexDirection: 'row', gap: 10, marginTop: 28, marginBottom: 22 },
-  box: { flex: 1, height: 64, borderRadius: 14, backgroundColor: '#1F1F1F', borderWidth: 1.5, borderColor: '#2A2A2A', color: '#fff', fontSize: 26, fontWeight: '800', textAlign: 'center' },
-  boxFocus: { borderColor: '#E50914' },
+  box: { flex: 1, height: 64, borderRadius: 14, backgroundColor: '#222027', borderWidth: 1.5, borderColor: '#2D2A33', color: '#fff', fontSize: 26, fontWeight: '800', textAlign: 'center' },
+  boxFocus: { borderColor: '#C81D2C' },
   callout: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(251,191,36,0.08)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.3)', borderRadius: 14, padding: 16 },
   calloutTxt: { flex: 1, color: '#FDE68A', fontSize: 15, lineHeight: 21 },
   resendRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22 },
-  resendText: { color: '#E50914', fontSize: 15, fontWeight: '800' },
+  resendText: { color: '#C81D2C', fontSize: 15, fontWeight: '800' },
   resendDisabled: { color: '#666' },
   cool: { color: '#A3A3A3', fontSize: 15 },
   footer: { paddingHorizontal: 24, paddingBottom: 34 },
-  button: { height: 58, borderRadius: 14, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
+  button: { height: 58, borderRadius: 999, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center' },
   buttonDisabled: { opacity: 0.45 },
   buttonText: { color: '#fff', fontSize: 18, fontWeight: '800' },
   backBtn: { padding: 16, alignItems: 'center' },

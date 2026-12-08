@@ -67,8 +67,8 @@
 
 .actions { display: flex; gap: 0.5rem; }
 
-.btnEdit { color: #0071eb; font-size: 0.8rem; padding: 3px 8px; border: 1px solid rgba(0,113,235,0.3); border-radius: 3px; }
-.btnDelete { color: var(--accent); font-size: 0.8rem; padding: 3px 8px; border: 1px solid rgba(229,9,20,0.3); border-radius: 3px; background: none; cursor: pointer; }
+.btnEdit { color: #D01F30; font-size: 0.8rem; padding: 3px 8px; border: 1px solid rgba(0,113,235,0.3); border-radius: 3px; }
+.btnDelete { color: var(--accent); font-size: 0.8rem; padding: 3px 8px; border: 1px solid rgba(208,31,48,0.3); border-radius: 3px; background: none; cursor: pointer; }
 
 .pagination { display: flex; align-items: center; gap: 1rem; margin-top: 1.5rem; }
 .pagination button { background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-primary); padding: 6px 14px; border-radius: 4px; cursor: pointer; }

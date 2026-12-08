@@ -24,7 +24,7 @@ function List({ title, items }) {
       <Text style={styles.cardTitle}>{title}</Text>
       {items.map(([icon, text]) => (
         <View key={text} style={styles.row}>
-          <Ionicons name={icon} size={20} color="#E50914" />
+          <Ionicons name={icon} size={20} color="#C81D2C" />
           <Text style={styles.rowText}>{text}</Text>
         </View>
       ))}
@@ -55,13 +55,13 @@ export default function GuestProfile() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0a0a0a' },
+  root: { flex: 1, backgroundColor: '#0F0E11' },
   title: { color: '#fff', fontSize: 26, fontWeight: '900' },
   sub: { color: '#A3A3A3', fontSize: 15, lineHeight: 21 },
-  primary: { height: 52, borderRadius: 12, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
+  primary: { height: 52, borderRadius: 12, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center' },
   outline: { height: 52, borderRadius: 12, borderWidth: 1, borderColor: '#444', alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  card: { backgroundColor: '#141414', borderRadius: 14, padding: 16, gap: 12 },
+  card: { backgroundColor: '#18161B', borderRadius: 14, padding: 16, gap: 12 },
   cardTitle: { color: '#fff', fontSize: 16, fontWeight: '800' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowText: { color: '#ccc', fontSize: 14, flex: 1 },

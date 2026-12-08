@@ -59,25 +59,20 @@ function BackBtn({ onPress }) {
 }
 
 // ─── Action button ────────────────────────────────────────────────────────────
-function ActionBtn({ label, sublabel, icon, onPress, primary, hasTVPreferredFocus, nextFocusRight }) {
+// Pílula: principal vermelho, os outros escuros; o foco é o anel branco
+function ActionBtn({ label, icon, onPress, primary, hasTVPreferredFocus }) {
   const [foc, setFoc] = useState(false);
   return (
     <TVPressable
       hasTVPreferredFocus={hasTVPreferredFocus}
-      nextFocusRight={nextFocusRight}
       onPress={onPress}
       onFocus={() => setFoc(true)}
       onBlur={() => setFoc(false)}
       style={[s.actionBtn, primary ? s.actionBtnPri : s.actionBtnSec, foc && s.actionBtnFoc]}
     >
       <View style={s.actionBtnRow}>
-        <View style={[s.actionBtnIcon, primary && !foc && s.actionBtnIconDark]}>
-          <Ionicons name={icon} size={r(18)} color={primary && !foc ? '#000' : '#fff'} />
-        </View>
-        <View>
-          <Text style={[s.actionBtnTxt, primary && !foc && { color: '#000' }]}>{label}</Text>
-          {!!sublabel && <Text style={[s.actionBtnSub, primary && !foc && { color: 'rgba(0,0,0,0.55)' }]}>{sublabel}</Text>}
-        </View>
+        <Ionicons name={icon} size={r(17)} color="#fff" />
+        <Text style={s.actionBtnTxt}>{label}</Text>
       </View>
     </TVPressable>
   );
@@ -125,7 +120,7 @@ function SeasonDropdown({ seasons, season, onSelect }) {
               <Text style={[s.seasonItemTxt, sv === season && s.seasonItemTxtActive]}>
                 Temporada {sv}
               </Text>
-              {sv === season && <Ionicons name="checkmark" size={r(16)} color="#E50914" />}
+              {sv === season && <Ionicons name="checkmark" size={r(16)} color="#C81D2C" />}
             </TVPressable>
           ))}
         </View>
@@ -574,9 +569,8 @@ export default function DetailScreen({ navigation, route }) {
                 {versions.map((v, i) => (
                   <ActionBtn
                     key={v.key}
-                    label={v.label}
-                    sublabel={v.sub}
-                    icon={v.icon}
+                    label={i === 0 ? `Assistir · ${v.label}` : v.label}
+                    icon={i === 0 ? 'play' : v.icon}
                     primary={i === 0}
                     hasTVPreferredFocus={i === 0}
                     onPress={() => playMovie(v.key)}
@@ -590,7 +584,7 @@ export default function DetailScreen({ navigation, route }) {
                 {!!continueId && <ActionBtn label="Tirar do Continuar assistindo" icon="close" onPress={removeContinue} />}
                 {watched.enabled && (
                   <ActionBtn
-                    label={watched.has(watchedType(), item.id) ? 'Já assisti' : 'Marcar como assistido'}
+                    label={watched.has(watchedType(), item.id) ? 'Visto' : 'Marcar visto'}
                     icon={watched.has(watchedType(), item.id) ? 'checkmark-circle' : 'checkmark-circle-outline'}
                     onPress={toggleWatched}
                   />
@@ -607,12 +601,10 @@ export default function DetailScreen({ navigation, route }) {
             {isSeries && !!firstEp && (
               <View style={s.seriesStack}>
                 <ActionBtn
-                  label="Assistir"
-                  sublabel={`T${firstEp.season_number} · EP ${String(firstEp.episode_number).padStart(2, '0')}${firstEp.title ? ` — ${firstEp.title}` : ''}`}
+                  label={`Assistir T${firstEp.season_number}E${String(firstEp.episode_number).padStart(2, '0')}`}
                   icon="play"
                   primary
                   hasTVPreferredFocus
-                  nextFocusRight={firstEpHandle}
                   onPress={() => playEpisode(firstEp)}
                 />
                 {!firstEp.iptv && (
@@ -625,7 +617,7 @@ export default function DetailScreen({ navigation, route }) {
                 {!!continueId && <ActionBtn label="Tirar do Continuar assistindo" icon="close" onPress={removeContinue} />}
                 {watched.enabled && (
                   <ActionBtn
-                    label={watched.has(watchedType(), item.id) ? 'Já assisti' : 'Marcar como assistido'}
+                    label={watched.has(watchedType(), item.id) ? 'Visto' : 'Marcar visto'}
                     icon={watched.has(watchedType(), item.id) ? 'checkmark-circle' : 'checkmark-circle-outline'}
                     onPress={toggleWatched}
                   />
@@ -664,7 +656,7 @@ export default function DetailScreen({ navigation, route }) {
 
             {loading ? (
               <View style={s.epLoading}>
-                <ActivityIndicator color="#E50914" size="large" />
+                <ActivityIndicator color="#C81D2C" size="large" />
               </View>
             ) : (
               <FlatList
@@ -697,10 +689,10 @@ export default function DetailScreen({ navigation, route }) {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
   epBar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: r(6), backgroundColor: 'rgba(255,255,255,0.3)' },
-  epBarFill: { height: '100%', backgroundColor: '#E50914' },
+  epBarFill: { height: '100%', backgroundColor: '#C81D2C' },
   epSeenBadge: { position: 'absolute', top: r(6), left: r(6), backgroundColor: '#16A34A', borderRadius: r(4), paddingHorizontal: r(8), paddingVertical: r(3), zIndex: 2 },
   epSeenTxt: { color: '#fff', fontSize: r(15), fontWeight: '800' },
-  epLast: { color: '#E50914', fontSize: r(15), fontWeight: '800', letterSpacing: 1, marginBottom: r(2) },
+  epLast: { color: '#C81D2C', fontSize: r(15), fontWeight: '800', letterSpacing: 1, marginBottom: r(2) },
   root: { flex: 1, backgroundColor: '#000' },
   layout: { flex: 1, flexDirection: 'row' },
 
@@ -728,7 +720,7 @@ const s = StyleSheet.create({
 
   badgeRow: { flexDirection: 'row', gap: r(8), marginBottom: r(14), flexWrap: 'wrap' },
   ageBadge: {
-    backgroundColor: '#E50914', borderRadius: r(4),
+    backgroundColor: '#C81D2C', borderRadius: r(4),
     paddingHorizontal: r(8), paddingVertical: r(3),
   },
   ageBadgeTxt: { color: '#fff', fontSize: r(12), fontWeight: '900' },
@@ -776,28 +768,23 @@ const s = StyleSheet.create({
   infoBottom: { marginTop: r(4) },
 
   // Action buttons
-  actions: { gap: r(6), marginBottom: r(8) },
-  actionBtn: {
-    borderRadius: r(10), paddingVertical: r(10), paddingHorizontal: r(16),
-    borderWidth: r(2), borderColor: 'transparent',
-  },
-  actionBtnPri: { backgroundColor: '#fff' },
-  actionBtnSec: { backgroundColor: 'rgba(60,60,60,0.85)' },
-  actionBtnFoc: { borderColor: '#fff', backgroundColor: 'rgba(255,255,255,0.15)' },
-  actionBtnRow: { flexDirection: 'row', alignItems: 'center', gap: r(12) },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: r(8), marginBottom: r(8) },
+  actionBtn: { height: r(44), paddingHorizontal: r(20), justifyContent: 'center', borderRadius: 999, borderWidth: r(3), borderColor: 'transparent' },
+  actionBtnPri: { backgroundColor: '#C81D2C' },
+  actionBtnSec: { backgroundColor: '#26232B' },
+  actionBtnFoc: { borderColor: '#fff' },
+  actionBtnRow: { flexDirection: 'row', alignItems: 'center', gap: r(8) },
   actionBtnIcon: {
     width: r(32), height: r(32), borderRadius: r(16),
     backgroundColor: 'rgba(255,255,255,0.15)',
     justifyContent: 'center', alignItems: 'center',
   },
   actionBtnIconDark: { backgroundColor: 'rgba(0,0,0,0.12)' },
-  actionBtnTxt: { fontSize: r(16), fontWeight: '800', color: '#fff' },
+  actionBtnTxt: { fontSize: r(15), fontWeight: '800', color: '#fff' },
   actionBtnSub: { fontSize: r(12), color: 'rgba(255,255,255,0.55)', marginTop: r(1) },
 
   // Series stacked: Assistir then season selector below
-  seriesStack: {
-    gap: r(8),
-  },
+  seriesStack: { flexDirection: 'row', flexWrap: 'wrap', gap: r(8), marginBottom: r(8) },
 
   // Season dropdown
   seasonDropBtn: {
@@ -861,7 +848,7 @@ const s = StyleSheet.create({
   epItemOff: { opacity: 0.35 },
   epAccent: {
     position: 'absolute', left: 0, top: r(10), bottom: r(10),
-    width: r(3), backgroundColor: '#E50914', borderRadius: r(2),
+    width: r(3), backgroundColor: '#C81D2C', borderRadius: r(2),
     zIndex: 1,
   },
   epInner: {
@@ -872,12 +859,12 @@ const s = StyleSheet.create({
   epThumb: {
     width: EP_W, height: EP_H,
     borderRadius: r(6), overflow: 'hidden',
-    backgroundColor: '#161616', flexShrink: 0,
+    backgroundColor: '#18161B', flexShrink: 0,
     borderWidth: 2, borderColor: 'transparent',
   },
   epThumbFoc: { borderColor: 'rgba(255,255,255,0.3)' },
   epThumbPh: { justifyContent: 'center', alignItems: 'center' },
-  epThumbNum: { color: '#2a2a2a', fontSize: r(28), fontWeight: '900' },
+  epThumbNum: { color: '#2D2A33', fontSize: r(28), fontWeight: '900' },
   epThumbOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.5)',
@@ -895,11 +882,11 @@ const s = StyleSheet.create({
   epTitle: { color: '#bbb', fontSize: r(14), fontWeight: '600', marginBottom: r(4), lineHeight: r(18) },
   epTitleFoc: { color: '#fff', fontWeight: '800' },
   epSynopsis: { color: '#555', fontSize: r(12), lineHeight: r(17) },
-  epUnavail: { color: '#3a3a3a', fontSize: r(12), fontStyle: 'italic', marginTop: r(4) },
+  epUnavail: { color: '#413D47', fontSize: r(12), fontStyle: 'italic', marginTop: r(4) },
 
   epArrow: {
     width: r(28), height: r(28), borderRadius: r(14),
-    backgroundColor: '#E50914',
+    backgroundColor: '#C81D2C',
     justifyContent: 'center', alignItems: 'center', flexShrink: 0,
   },
 });

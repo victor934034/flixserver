@@ -27,7 +27,7 @@ export default function IptvWhatsPage() {
   return (
     <main className={styles.main}>
       <header className={styles.header}>
-        <Link href="/" className={styles.brand}>FLIXHOME</Link>
+        <Link href="/" className={styles.brand}><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></Link>
       </header>
 
       <section className={styles.hero}>

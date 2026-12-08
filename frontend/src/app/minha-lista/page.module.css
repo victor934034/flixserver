@@ -40,15 +40,20 @@
   transition: opacity 0.2s;
 }
 .card:hover .removeBtn { opacity: 1; }
-.removeBtn:hover { background: #e50914; }
+.removeBtn:hover { background: #C81D2C; }
 
 .empty { text-align: center; margin-top: 5rem; color: var(--text-secondary); }
 .empty p { font-size: 1.1rem; margin-bottom: 1.5rem; }
 .browseBtn {
-  background: #e50914; color: #fff; padding: 0.7rem 2rem;
-  border-radius: 4px; font-size: 0.95rem; font-weight: 600;
+  background: #C81D2C; color: #fff; padding: 0.7rem 2rem;
+  border-radius: 999px; font-size: 0.95rem; font-weight: 600;
   text-decoration: none; display: inline-block;
 }
-.browseBtn:hover { background: #b20710; }
+.browseBtn:hover { background: #A31623; }
 
 .loading { color: var(--text-secondary); margin-top: 4rem; text-align: center; }
+
+@media (max-width: 700px) {
+  .main { padding: 7.5rem 1rem 3rem; }
+  .grid { grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+}

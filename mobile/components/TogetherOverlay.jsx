@@ -102,7 +102,7 @@ export default function TogetherOverlay({ tg, visible = true, onLeave }) {
               <>
                 <FlatList ref={listRef} data={tg.messages} keyExtractor={m => m.id} style={{ flex: 1 }} contentContainerStyle={{ gap: 6, padding: 12 }}
                   onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-                  ListEmptyComponent={<Text style={s.empty}>Diga oi pra galera 👋</Text>}
+                  ListEmptyComponent={<Text style={s.empty}>Diga oi pra galera</Text>}
                   renderItem={({ item }) => {
                     const mine = item.from === tg.you?.id;
                     return (
@@ -114,7 +114,7 @@ export default function TogetherOverlay({ tg, visible = true, onLeave }) {
                   }} />
                 <View style={s.inputRow}>
                   <TextInput value={text} onChangeText={setText} placeholder="Mensagem…" placeholderTextColor="#666" style={s.input} maxLength={500} onSubmitEditing={send} returnKeyType="send" />
-                  <TouchableOpacity onPress={send} style={[s.sendBtn, !text.trim() && { backgroundColor: '#1f1f1f' }]}><Ionicons name="send" size={18} color="#fff" /></TouchableOpacity>
+                  <TouchableOpacity onPress={send} style={[s.sendBtn, !text.trim() && { backgroundColor: '#222027' }]}><Ionicons name="send" size={18} color="#fff" /></TouchableOpacity>
                 </View>
               </>
             ) : (
@@ -164,7 +164,7 @@ export default function TogetherOverlay({ tg, visible = true, onLeave }) {
 const s = StyleSheet.create({
   topRight: { position: 'absolute', top: 12, right: 14, flexDirection: 'row', alignItems: 'center', gap: 10, zIndex: 50 },
   avRow: { flexDirection: 'row', alignItems: 'center' },
-  toast: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(31,31,31,0.95)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: '#2A2A2A' },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(31,31,31,0.95)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: '#2D2A33' },
   recent: { position: 'absolute', left: 16, bottom: 78, gap: 6, zIndex: 40 },
   recentMsg: { alignSelf: 'flex-start', backgroundColor: 'rgba(31,31,31,0.9)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   recentTxt: { color: '#E5E5E5', fontSize: 13 },
@@ -180,24 +180,24 @@ const s = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4 }, chipTxt: { fontSize: 12, fontWeight: '700' },
   toast: { backgroundColor: 'rgba(31,31,31,0.95)', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   toastTxt: { color: '#fff', fontSize: 12.5 },
-  fab: { position: 'absolute', right: 16, bottom: 90, width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(229,9,20,0.92)', alignItems: 'center', justifyContent: 'center', zIndex: 50 },
+  fab: { position: 'absolute', right: 16, bottom: 90, width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(200,29,44,0.92)', alignItems: 'center', justifyContent: 'center', zIndex: 50 },
   badge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  badgeTxt: { color: '#E50914', fontSize: 11, fontWeight: '800' },
+  badgeTxt: { color: '#C81D2C', fontSize: 11, fontWeight: '800' },
   sheetWrap: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '46%', minWidth: 300, zIndex: 60 },
-  sheet: { flex: 1, backgroundColor: 'rgba(20,20,20,0.97)', borderLeftWidth: 1, borderLeftColor: '#1f1f1f' },
-  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderBottomColor: '#1f1f1f' },
-  tab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#1a1a1a' }, tabOn: { backgroundColor: '#E50914' }, tabTxt: { color: '#b3b3b3', fontWeight: '700', fontSize: 13 },
+  sheet: { flex: 1, backgroundColor: 'rgba(20,20,20,0.97)', borderLeftWidth: 1, borderLeftColor: '#222027' },
+  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderBottomColor: '#222027' },
+  tab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#1C1A20' }, tabOn: { backgroundColor: '#C81D2C' }, tabTxt: { color: '#b3b3b3', fontWeight: '700', fontSize: 13 },
   empty: { color: '#666', textAlign: 'center', marginTop: 24 },
-  msg: { alignSelf: 'flex-start', backgroundColor: '#1f1f1f', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, maxWidth: '88%' },
-  mine: { alignSelf: 'flex-end', backgroundColor: '#E50914' },
+  msg: { alignSelf: 'flex-start', backgroundColor: '#222027', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, maxWidth: '88%' },
+  mine: { alignSelf: 'flex-end', backgroundColor: '#C81D2C' },
   msgName: { color: '#c4b5fd', fontSize: 11, fontWeight: '700' }, msgTxt: { color: '#fff', fontSize: 14 },
-  inputRow: { flexDirection: 'row', gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: '#1f1f1f' },
-  input: { flex: 1, backgroundColor: '#0a0a0a', borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, color: '#fff' },
-  sendBtn: { width: 40, borderRadius: 10, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
+  inputRow: { flexDirection: 'row', gap: 8, padding: 10, borderTopWidth: 1, borderTopColor: '#222027' },
+  input: { flex: 1, backgroundColor: '#0F0E11', borderWidth: 1, borderColor: '#2D2A33', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, color: '#fff' },
+  sendBtn: { width: 40, borderRadius: 999, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }, avatarTxt: { color: '#fff', fontWeight: '800' },
   avName: { color: '#b3b3b3', fontSize: 11, marginTop: 3, maxWidth: 60 },
   label: { color: '#888', fontSize: 13 },
-  btn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E50914', borderRadius: 10, paddingVertical: 11 }, btnTxt: { color: '#fff', fontWeight: '700' },
+  btn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#C81D2C', borderRadius: 999, paddingVertical: 11 }, btnTxt: { color: '#fff', fontWeight: '700' },
   userRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  smallBtn: { backgroundColor: '#1f1f1f', borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
+  smallBtn: { backgroundColor: '#222027', borderWidth: 1, borderColor: '#2D2A33', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
 });

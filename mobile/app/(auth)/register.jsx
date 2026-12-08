@@ -43,7 +43,7 @@ export default function RegisterScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.logo}>FLIXHOME</Text>
+        <Text style={styles.logo}><Text style={{ color: '#fff' }}>FLIX</Text><Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
         <Text style={styles.title}>Criar conta</Text>
         <Text style={styles.subtitle}>
           Preencha os dados abaixo. Enviaremos um código para confirmar seu email (se não chegar, olhe a caixa de spam).
@@ -98,22 +98,19 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
   content: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  logo: {
-    fontSize: 36, fontWeight: '900', color: '#E50914',
-    textAlign: 'center', letterSpacing: 6, marginBottom: 8,
-  },
-  title: { fontSize: 20, fontWeight: '700', color: '#fff', textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: 13, color: '#555', textAlign: 'center', lineHeight: 20, marginBottom: 28 },
+  logo: { fontSize: 18, fontWeight: '900', marginBottom: 24 },
+  title: { fontSize: 20, fontWeight: '700', color: '#fff', marginBottom: 8 },
+  subtitle: { fontSize: 13, color: '#555', lineHeight: 20, marginBottom: 28 },
   input: {
-    backgroundColor: '#1f1f1f', color: '#fff', padding: 16,
-    borderRadius: 8, marginBottom: 14, fontSize: 16,
-    borderWidth: 1, borderColor: '#2a2a2a',
+    backgroundColor: '#222027', color: '#fff', padding: 16,
+    borderRadius: 12, marginBottom: 14, fontSize: 16,
+    borderWidth: 1, borderColor: '#2D2A33',
   },
   button: {
-    backgroundColor: '#E50914', padding: 16,
-    borderRadius: 8, alignItems: 'center', marginBottom: 16,
+    backgroundColor: '#C81D2C', padding: 16,
+    borderRadius: 999, alignItems: 'center', marginBottom: 16,
   },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   backBtn: { alignItems: 'center', padding: 10 },

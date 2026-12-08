@@ -12,6 +12,7 @@ import { startTogether } from '../../lib/togetherNav';
 import TogetherChooser from '../../components/TogetherChooser';
 import WatchedButton from '../../components/WatchedButton';
 import Comments from '../../components/Comments';
+import SimilarRow from '../../components/SimilarRow';
 import { useDownloads } from '../../contexts/DownloadContext';
 import { useParental } from '../../contexts/ParentalContext';
 import { useProfile } from '../../contexts/ProfileContext';
@@ -28,7 +29,7 @@ export default function FilmeDetail() {
   const { id, startAt } = useLocalSearchParams();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const [movie, setMovie] = useState(null);
   const [loading, setLoading] = useState(true);
   const [listItem, setListItem] = useState(null);
@@ -41,6 +42,7 @@ export default function FilmeDetail() {
   const requireLogin = useRequireLogin();
   const [movieProgress, setMovieProgress] = useState(0);
   const [togetherOpen, setTogetherOpen] = useState(false);
+  const [picked, setPicked] = useState(null);
 
   useEffect(() => {
     api.get(`/movies/${id}`)
@@ -188,7 +190,7 @@ export default function FilmeDetail() {
 
   if (loading) return (
     <View style={styles.center}>
-      <ActivityIndicator size="large" color="#E50914" />
+      <ActivityIndicator size="large" color="#C81D2C" />
     </View>
   );
   if (!movie) return (
@@ -197,81 +199,53 @@ export default function FilmeDetail() {
     </View>
   );
 
-  const hasAny = movie.file_dubbing || movie.file_subtitled || movie.file_cinema || movie.file_4k;
-  const firstVersion = getFirstVersion();
+  const versions = [
+    { key: 'dubbing', url: movie.file_dubbing, label: 'Dublado' },
+    { key: 'subtitled', url: movie.file_subtitled, label: 'Legendado' },
+    { key: 'cinema', url: movie.file_cinema, label: 'Original' },
+    { key: '4k', url: movie.file_4k, label: '4K' },
+  ].filter(v => v.url);
+  const current = versions.find(v => v.key === picked) || versions.find(v => v.key === getFirstVersion());
+  const dl = current ? getStatus(movie.id, current.key) : { state: 'none' };
+  const dlLabel = dl.state === 'downloading' ? `${Math.round((dl.progress || 0) * 100)}%` : dl.state === 'done' ? 'Baixado' : 'Baixar';
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <View style={{ height: height * 0.44 }}>
-        <Image
-          source={{ uri: movie.backdrop_url || movie.poster_url }}
-          style={StyleSheet.absoluteFill}
-          resizeMode="cover"
-        />
-        <LinearGradient
-          colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.4)', '#0a0a0a']}
-          locations={[0.2, 0.65, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-        <TouchableOpacity style={[styles.back, { top: insets.top + 8 }]} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={22} color="#fff" />
+      <View style={[styles.hero, { marginTop: insets.top + 8, height: Math.round((width - 24) * 0.86) }]}>
+        <Image source={{ uri: movie.backdrop_url || movie.poster_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <LinearGradient colors={['transparent', 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0.88)']} style={StyleSheet.absoluteFill} />
+        <TouchableOpacity accessibilityLabel="Voltar" style={styles.back} onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </TouchableOpacity>
+        <View style={styles.heroText}>
+          <Text style={styles.heroTitle} numberOfLines={3}>{movie.title}</Text>
+          <Text style={styles.heroMeta}>{[movie.year, movie.rating > 0 ? `★ ${Number(movie.rating).toFixed(1)}` : null, movie.age_rating, movie.duration ? `${Math.floor(movie.duration / 60)}h${String(movie.duration % 60).padStart(2, '0')}` : null].filter(Boolean).join(' · ')}</Text>
+        </View>
       </View>
 
       <View style={styles.body}>
-        <View style={styles.topRow}>
-          {movie.poster_url && (
-            <Image source={{ uri: movie.poster_url }} style={styles.poster} />
-          )}
-          <View style={styles.meta}>
-            <Text style={styles.title}>{movie.title}</Text>
-            <View style={styles.tags}>
-              {movie.year && <Text style={styles.tag}>{movie.year}</Text>}
-              {movie.duration && (
-                <Text style={styles.tag}>
-                  {Math.floor(movie.duration / 60)}h {movie.duration % 60}min
-                </Text>
-              )}
-              {movie.age_rating && (
-                <View style={styles.ageBox}>
-                  <Text style={styles.ageText}>{movie.age_rating}</Text>
-                </View>
-              )}
-            </View>
-            {movie.rating > 0 && (
-              <Text style={styles.rating}>★ {Number(movie.rating).toFixed(1)}</Text>
-            )}
-          </View>
-        </View>
+        {!!current && (
+          <TouchableOpacity accessibilityRole="button" style={styles.btnPlay} onPress={() => play(current.key)}>
+            <Ionicons name="play" size={17} color="#111" />
+            <Text style={styles.btnPlayText}>{(movieProgress > 5 || Number(startAt) > 5) ? 'Continuar assistindo' : 'Assistir'}</Text>
+          </TouchableOpacity>
+        )}
 
         <View style={styles.actionRow}>
-          {hasAny && firstVersion && (
-            <TouchableOpacity style={styles.btnPlay} onPress={() => play(firstVersion)}>
-              <Ionicons name="play" size={18} color="#000" />
-              <Text style={styles.btnPlayText}>
-                {(movieProgress > 5 || Number(startAt) > 5) ? 'Continuar assistindo' : 'Assistir'}
-              </Text>
+          <TouchableOpacity style={styles.action} onPress={toggleList} disabled={listLoading}>
+            {listLoading ? <ActivityIndicator size="small" color="#fff" /> : <><Ionicons name={listItem ? 'checkmark' : 'add'} size={15} color="#fff" /><Text style={styles.actionTxt}>{listItem ? 'Na lista' : 'Lista'}</Text></>}
+          </TouchableOpacity>
+          {!!current && (
+            <TouchableOpacity style={styles.action} onPress={() => handleDownload(current.key, current.url)}>
+              <Ionicons name={dl.state === 'done' ? 'checkmark-circle' : 'download-outline'} size={15} color="#fff" />
+              <Text style={styles.actionTxt}>{dlLabel}</Text>
             </TouchableOpacity>
           )}
-          {!!movie.trailer_url && (
-            <TouchableOpacity style={styles.btnList} onPress={() => Linking.openURL(movie.trailer_url).catch(() => Alert.alert('Trailer', 'Não foi possível abrir o trailer.'))}>
-              <Ionicons name="logo-youtube" size={22} color="#fff" />
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity style={styles.btnList} onPress={async () => { if (requireLogin('Entre para assistir junto com os amigos.') && await checkAccess(movie)) setTogetherOpen(true); }}>
-            <Ionicons name="people" size={22} color="#fff" />
+          <TouchableOpacity style={styles.action} onPress={async () => { if (requireLogin('Entre para assistir junto com os amigos.') && await checkAccess(movie)) setTogetherOpen(true); }}>
+            <Ionicons name="people-outline" size={15} color="#fff" /><Text style={styles.actionTxt}>Juntos</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.btnList} onPress={toggleList} disabled={listLoading}>
-            {listLoading
-              ? <ActivityIndicator size="small" color="#E50914" />
-              : <Ionicons name={listItem ? 'heart' : 'heart-outline'} size={22} color={listItem ? '#E50914' : '#fff'} />}
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.btnList} onPress={shareMovie}>
-            <Ionicons name="share-social-outline" size={22} color="#fff" />
-          </TouchableOpacity>
+          <WatchedButton type="movie" id={movie.id} pill />
         </View>
-
-        <WatchedButton type="movie" id={movie.id} />
 
         <TogetherChooser
           visible={togetherOpen}
@@ -280,82 +254,41 @@ export default function FilmeDetail() {
           onCreate={() => startTogether(router, { type: 'movie', content: movie, title: movie.title })}
         />
 
-        <View style={styles.likeRow}>
-          <TouchableOpacity
-            style={[styles.likeBtn, likeData.userVote === 'like' && styles.likeBtnActive]}
-            onPress={() => handleVote('like')} disabled={likeLoading}
-          >
-            <Ionicons name={likeData.userVote === 'like' ? 'thumbs-up' : 'thumbs-up-outline'} size={20} color={likeData.userVote === 'like' ? '#46d369' : '#888'} />
-            <Text style={[styles.likeCount, likeData.userVote === 'like' && { color: '#46d369' }]}>
-              {likeData.likes > 0 ? likeData.likes : 'Gostei'}
-            </Text>
-          </TouchableOpacity>
-          <View style={styles.likeSep} />
-          <TouchableOpacity
-            style={[styles.likeBtn, likeData.userVote === 'dislike' && styles.dislikeBtnActive]}
-            onPress={() => handleVote('dislike')} disabled={likeLoading}
-          >
-            <Ionicons name={likeData.userVote === 'dislike' ? 'thumbs-down' : 'thumbs-down-outline'} size={20} color={likeData.userVote === 'dislike' ? '#E50914' : '#888'} />
-            <Text style={[styles.likeCount, likeData.userVote === 'dislike' && { color: '#E50914' }]}>
-              {likeData.dislikes > 0 ? likeData.dislikes : 'Não gostei'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {movie.genres?.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.genresRow}>
-            {movie.genres.map(g => (
-              <View key={g} style={styles.genre}>
-                <Text style={styles.genreText}>{g}</Text>
-              </View>
+        {versions.length > 0 && (
+          <View style={styles.chipsRow}>
+            {versions.map(v => (
+              <TouchableOpacity key={v.key} accessibilityState={{ selected: v.key === current?.key }} style={[styles.chip, v.key === current?.key && styles.chipOn]} onPress={() => setPicked(v.key)}>
+                <Text style={[styles.chipTxt, v.key === current?.key && styles.chipTxtOn]}>{v.label}</Text>
+              </TouchableOpacity>
             ))}
-          </ScrollView>
-        )}
-
-        {movie.synopsis && (
-          <Text style={styles.synopsis}>{movie.synopsis}</Text>
-        )}
-
-        {hasAny && (
-          <View style={styles.versions}>
-            <Text style={styles.versionsLabel}>Versões disponíveis</Text>
-            {[
-              { key: 'dubbing',   url: movie.file_dubbing,   icon: 'musical-notes',  label: 'Dublado' },
-              { key: 'subtitled', url: movie.file_subtitled, icon: 'text',           label: 'Legendado' },
-              { key: 'cinema',    url: movie.file_cinema,    icon: 'film-outline',   label: 'Original' },
-              { key: '4k',        url: movie.file_4k,        icon: 'sparkles-outline', label: '4K' },
-            ].filter(v => v.url).map(v => {
-              const st = getStatus(movie.id, v.key);
-              return (
-                <View key={v.key} style={styles.versionRow}>
-                  <TouchableOpacity style={styles.versionBtn} onPress={() => play(v.key)}>
-                    <Ionicons name={v.icon} size={14} color="#fff" />
-                    <Text style={styles.versionBtnText}>{v.label}</Text>
-                    {st.state === 'done' && (
-                      <Ionicons name="checkmark-circle" size={14} color="#4CAF50" />
-                    )}
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.dlBtn}
-                    onPress={() => handleDownload(v.key, v.url)}
-                  >
-                    {st.state === 'downloading' ? (
-                      <View style={styles.dlProgress}>
-                        <ActivityIndicator size="small" color="#E50914" />
-                        <Text style={styles.dlPct}>{Math.round((st.progress || 0) * 100)}%</Text>
-                      </View>
-                    ) : st.state === 'done' ? (
-                      <Ionicons name="trash-outline" size={16} color="#E50914" />
-                    ) : (
-                      <Ionicons name="download-outline" size={16} color="#aaa" />
-                    )}
-                  </TouchableOpacity>
-                </View>
-              );
-            })}
           </View>
         )}
 
+        {!!movie.synopsis && <Text style={styles.synopsis}>{movie.synopsis}</Text>}
+        {movie.genres?.length > 0 && <Text style={styles.genreText}>{movie.genres.join(' · ')}</Text>}
+
+        <View style={styles.extras}>
+          <TouchableOpacity style={styles.extra} onPress={() => handleVote('like')} disabled={likeLoading}>
+            <Ionicons name={likeData.userVote === 'like' ? 'thumbs-up' : 'thumbs-up-outline'} size={22} color={likeData.userVote === 'like' ? '#4ade80' : '#C9C5CE'} />
+            <Text style={styles.extraTxt}>{likeData.likes > 0 ? likeData.likes : 'Gostei'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.extra} onPress={() => handleVote('dislike')} disabled={likeLoading}>
+            <Ionicons name={likeData.userVote === 'dislike' ? 'thumbs-down' : 'thumbs-down-outline'} size={22} color={likeData.userVote === 'dislike' ? '#FF7A85' : '#C9C5CE'} />
+            <Text style={styles.extraTxt}>{likeData.dislikes > 0 ? likeData.dislikes : 'Não gostei'}</Text>
+          </TouchableOpacity>
+          {!!movie.trailer_url && (
+            <TouchableOpacity style={styles.extra} onPress={() => Linking.openURL(movie.trailer_url).catch(() => Alert.alert('Trailer', 'Não foi possível abrir o trailer.'))}>
+              <Ionicons name="film-outline" size={22} color="#C9C5CE" />
+              <Text style={styles.extraTxt}>Trailer</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity style={styles.extra} onPress={shareMovie}>
+            <Ionicons name="share-social-outline" size={22} color="#C9C5CE" />
+            <Text style={styles.extraTxt}>Compartilhar</Text>
+          </TouchableOpacity>
+        </View>
+
+        <SimilarRow type="movie" id={movie.id} genres={movie.genres} />
         <Comments type="movie" id={String(movie.id)} />
       </View>
     </ScrollView>
@@ -363,67 +296,28 @@ export default function FilmeDetail() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
-  center: { flex: 1, backgroundColor: '#0a0a0a', justifyContent: 'center', alignItems: 'center' },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
+  center: { flex: 1, backgroundColor: '#0F0E11', justifyContent: 'center', alignItems: 'center' },
   notFound: { color: '#666', fontSize: 16 },
-  back: {
-    position: 'absolute', left: 16,
-    backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 20, padding: 8,
-  },
   body: { paddingHorizontal: 16, paddingBottom: 48 },
-  topRow: { flexDirection: 'row', marginBottom: 18, marginTop: -30 },
-  poster: { width: 88, height: 132, borderRadius: 8, marginRight: 14 },
-  meta: { flex: 1, justifyContent: 'flex-end', paddingBottom: 4 },
-  title: { fontSize: 21, fontWeight: '800', color: '#fff', marginBottom: 8, lineHeight: 26 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6, alignItems: 'center' },
-  tag: { color: '#b3b3b3', fontSize: 13 },
-  ageBox: { borderWidth: 1, borderColor: '#555', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 3 },
-  ageText: { color: '#b3b3b3', fontSize: 12 },
-  rating: { color: '#ffa500', fontSize: 14, fontWeight: '600' },
-  actionRow: { flexDirection: 'row', gap: 10, marginBottom: 16, alignItems: 'center' },
-  btnPlay: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#fff', paddingVertical: 14, borderRadius: 8, gap: 8,
-  },
-  btnPlayText: { color: '#000', fontSize: 16, fontWeight: '700' },
-  btnList: {
-    width: 50, height: 50, borderRadius: 8,
-    backgroundColor: '#1a1a1a', justifyContent: 'center', alignItems: 'center',
-    borderWidth: 1, borderColor: '#2a2a2a',
-  },
-  likeRow: {
-    flexDirection: 'row', backgroundColor: '#111', borderRadius: 10,
-    marginBottom: 16, overflow: 'hidden',
-  },
-  likeBtn: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    paddingVertical: 13, gap: 8,
-  },
-  likeBtnActive: { backgroundColor: '#0d2a0d' },
-  dislikeBtnActive: { backgroundColor: '#2a0d0d' },
-  likeSep: { width: 1, backgroundColor: '#1e1e1e', marginVertical: 8 },
-  likeCount: { color: '#888', fontSize: 14, fontWeight: '600' },
-  genresRow: { marginBottom: 14 },
-  genre: {
-    backgroundColor: '#1f1f1f', paddingHorizontal: 14, paddingVertical: 5,
-    borderRadius: 20, marginRight: 8,
-  },
-  genreText: { color: '#b3b3b3', fontSize: 12 },
-  synopsis: { color: '#ccc', fontSize: 14, lineHeight: 22, marginBottom: 24 },
-  versions: { marginTop: 8 },
-  versionsLabel: { color: '#666', fontSize: 12, fontWeight: '600', letterSpacing: 0.8, marginBottom: 10, textTransform: 'uppercase' },
-  versionRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10, gap: 8 },
-  versionBtn: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: '#1f1f1f', paddingHorizontal: 16, paddingVertical: 12,
-    borderRadius: 8, borderWidth: 1, borderColor: '#2a2a2a',
-  },
-  versionBtnText: { color: '#fff', fontSize: 13, fontWeight: '600', flex: 1 },
-  dlBtn: {
-    width: 44, height: 44, borderRadius: 8,
-    backgroundColor: '#1a1a1a', justifyContent: 'center', alignItems: 'center',
-    borderWidth: 1, borderColor: '#2a2a2a',
-  },
-  dlProgress: { alignItems: 'center', gap: 2 },
-  dlPct: { color: '#E50914', fontSize: 9, fontWeight: '700' },
+  hero: { marginHorizontal: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: '#222027', justifyContent: 'flex-end' },
+  heroText: { padding: 14 },
+  heroTitle: { color: '#fff', fontSize: 28, fontWeight: '900', marginBottom: 6 },
+  heroMeta: { color: 'rgba(255,255,255,0.8)', fontSize: 12.5 },
+  back: { position: 'absolute', left: 14, top: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  btnPlay: { height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 999, marginTop: 12 },
+  btnPlayText: { color: '#111', fontSize: 15, fontWeight: '800' },
+  actionRow: { flexDirection: 'row', gap: 6, marginTop: 12, marginBottom: 12 },
+  action: { flex: 1, height: 42, flexDirection: 'row', gap: 4, borderRadius: 999, backgroundColor: '#26232B', alignItems: 'center', justifyContent: 'center' },
+  actionTxt: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  chip: { height: 34, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', justifyContent: 'center' },
+  chipOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  chipTxt: { color: '#E5E5E5', fontSize: 13, fontWeight: '600' },
+  chipTxtOn: { color: '#111' },
+  extras: { flexDirection: 'row', marginTop: 4, marginBottom: 18, paddingVertical: 4, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#222027' },
+  extra: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10 },
+  extraTxt: { color: '#8B8691', fontSize: 11.5, fontWeight: '700' },
+  synopsis: { color: '#E5E5E5', fontSize: 14, lineHeight: 21, marginBottom: 8 },
+  genreText: { color: '#8B8691', fontSize: 12, marginBottom: 14 },
 });

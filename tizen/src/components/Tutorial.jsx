@@ -13,43 +13,43 @@ const LAST = STEPS.length - 1;
 const SEEN_KEY = 'lastSeenChangelogVersion';
 
 const CSS = `
-.fht{position:absolute;top:0;left:0;width:1920px;height:1080px;z-index:9995;overflow:hidden;background:#0A0A0A;color:#E5E5E5;font-family:Inter,'Outfit',system-ui,sans-serif;text-align:left}
+.fht{position:absolute;top:0;left:0;width:1920px;height:1080px;z-index:9995;overflow:hidden;background:#0F0E11;color:#E5E5E5;font-family:Inter,'Outfit',system-ui,sans-serif;text-align:left}
 .fht *{box-sizing:border-box;margin:0;padding:0}
 .fht .top{position:absolute;left:96px;right:96px;top:54px;height:72px;display:flex;align-items:center}
-.fht .logo{flex:1;font-size:32px;font-weight:900;letter-spacing:.08em;color:#E50914}
+.fht .logo{flex:1;font-size:32px;font-weight:900;letter-spacing:.08em;color:#C81D2C}
 .fht .mid{width:640px;margin:0 32px;display:flex;flex-direction:column;align-items:center}
 .fht .count{font-size:26px;font-weight:700;color:#888;line-height:32px;margin-bottom:12px}
 .fht .segs{display:flex;width:100%}
-.fht .segs>div{flex:1;height:6px;border-radius:999px;background:#2A2A2A;overflow:hidden;margin-left:6px}
+.fht .segs>div{flex:1;height:6px;border-radius:999px;background:#2D2A33;overflow:hidden;margin-left:6px}
 .fht .segs>div:first-child{margin-left:0}
-.fht .segs i{display:block;height:100%;background:#E50914;transform-origin:left center;transition:transform 300ms cubic-bezier(.2,.8,.2,1)}
+.fht .segs i{display:block;height:100%;background:#C81D2C;transform-origin:left center;transition:transform 300ms cubic-bezier(.2,.8,.2,1)}
 .fht .end{flex:1;display:flex;justify-content:flex-end}
-.fht .tb,.fht-toast .tb{height:80px;padding:0 40px;border-radius:16px;border:3px solid transparent;background:#1F1F1F;color:#E5E5E5;font-family:inherit;font-size:28px;font-weight:800;transition:transform 200ms ease-out;cursor:pointer}
-.fht .tb.pri{background:#E50914;color:#fff}
+.fht .tb,.fht-toast .tb{height:80px;padding:0 40px;border-radius:16px;border:3px solid transparent;background:#222027;color:#E5E5E5;font-family:inherit;font-size:28px;font-weight:800;transition:transform 200ms ease-out;cursor:pointer}
+.fht .tb.pri{background:#C81D2C;color:#fff}
 .fht .tb.focus,.fht-toast .tb.focus{border-color:#fff;transform:scale(1.06)}
-.fht .tb.focus:not(.pri),.fht-toast .tb.focus{background:#E5E5E5;color:#0A0A0A}
+.fht .tb.focus:not(.pri),.fht-toast .tb.focus{background:#E5E5E5;color:#0F0E11}
 .fht .tb.skip{height:72px;padding:0 32px;border-radius:999px;font-size:26px}
 .fht .step{position:absolute;left:96px;right:96px;top:150px;bottom:126px;display:flex;align-items:center}
 .fht .art{flex:0 0 auto;margin-right:96px}
-.fht .stage{width:312px;height:280px;position:relative;overflow:hidden;border-radius:16px;background:#141414;zoom:2.1;font-size:16px;line-height:normal}
+.fht .stage{width:312px;height:280px;position:relative;overflow:hidden;border-radius:16px;background:#18161B;zoom:2.1;font-size:16px;line-height:normal}
 .fht .col{flex:1;min-width:0}
 .fht h2{font-size:64px;line-height:72px;font-weight:900;letter-spacing:-.02em;color:#fff}
 .fht p{margin-top:24px;font-size:32px;line-height:44px;color:#888}
 .fht ul{list-style:none;margin-top:32px}
 .fht li{display:flex;align-items:center;font-size:28px;line-height:36px;font-weight:500;margin-top:20px}
 .fht li:first-child{margin-top:0}
-.fht li span{width:56px;height:56px;border-radius:50%;background:#1F1F1F;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-right:20px}
+.fht li span{width:56px;height:56px;border-radius:50%;background:#222027;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-right:20px}
 .fht .btns{margin-top:48px;display:flex;flex-wrap:wrap}
 .fht .btns .tb{margin-right:24px}
 .fht .keys{position:absolute;left:96px;bottom:54px;display:flex;align-items:center;font-size:24px;font-weight:600;color:#888}
 .fht .keys>*{margin-right:16px}
 .fht .keys .sp{width:24px}
-.fht .tk{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:44px;padding:0 12px;border-radius:10px;border:2px solid #3A3A3A;border-bottom-width:5px;background:#1F1F1F;color:#E5E5E5;font-size:24px;font-weight:800}
+.fht .tk{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:44px;padding:0 12px;border-radius:10px;border:2px solid #413D47;border-bottom-width:5px;background:#222027;color:#E5E5E5;font-size:24px;font-weight:800}
 .fht .in{animation:fhIn 320ms cubic-bezier(.2,.8,.2,1) both}
 .fht .d1{animation-delay:60ms}.fht .d2{animation-delay:120ms}.fht .d3{animation-delay:180ms}
 .fht .out{animation:fhOut 220ms cubic-bezier(.4,0,1,1) forwards}
 .fht-toast{position:absolute;z-index:9995;left:440px;bottom:72px;width:1040px;color:#E5E5E5;font-family:Inter,'Outfit',system-ui,sans-serif}
-.fht-toast>div{padding:20px 20px 20px 32px;border-radius:16px;background:#1F1F1F;display:flex;align-items:center;box-shadow:0 16px 48px rgba(0,0,0,.7);animation:fhToast 250ms cubic-bezier(.2,.8,.2,1) both;transition:opacity 200ms}
+.fht-toast>div{padding:20px 20px 20px 32px;border-radius:16px;background:#222027;display:flex;align-items:center;box-shadow:0 16px 48px rgba(0,0,0,.7);animation:fhToast 250ms cubic-bezier(.2,.8,.2,1) both;transition:opacity 200ms}
 .fht-toast.bye>div{animation:none;opacity:0}
 .fht-toast span{flex:1;margin:0 24px;font-size:28px;line-height:36px;font-weight:600}
 .fht-toast .tb{height:72px;padding:0 32px;border-radius:12px;font-size:26px}
@@ -145,7 +145,7 @@ function TutorialScreen({ name, onClose }) {
     <div className="fht" role="dialog" aria-label="Como usar o FlixHome" style={{ '--dx': dir > 0 ? '40px' : '-40px', '--dxo': dir > 0 ? '-40px' : '40px' }}>
       <style dangerouslySetInnerHTML={{ __html: SCENE_CSS + CSS }} />
       <div className="top">
-        <div className="logo">FLIXHOME</div>
+        <div className="logo"><span style={{ color: '#fff' }}>FLIX</span><span style={{ color: '#FF7A85' }}>HOME</span></div>
         <div className="mid">
           <div className="count">{cur + 1} de {LAST + 1}</div>
           <div className="segs">{STEPS.map((s, i) => <div key={s.k}><i style={{ transform: i <= cur ? 'scaleX(1)' : 'scaleX(0)' }} /></div>)}</div>

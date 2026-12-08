@@ -64,7 +64,7 @@ export default function WhatsNewModal() {
       <View style={styles.overlay}>
         <View style={styles.card}>
           <View style={styles.header}>
-            <Ionicons name="sparkles" size={22} color="#E50914" />
+            <Ionicons name="sparkles" size={22} color="#C81D2C" />
             <Text style={styles.title}>Novidades</Text>
           </View>
           <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
@@ -96,17 +96,17 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', alignItems: 'center', padding: 24 },
   card: {
     width: '100%', maxWidth: 420, maxHeight: '75%',
-    backgroundColor: '#161616', borderRadius: 16, padding: 22,
-    borderWidth: 1, borderColor: '#2a2a2a',
+    backgroundColor: '#18161B', borderRadius: 16, padding: 22,
+    borderWidth: 1, borderColor: '#2D2A33',
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
   title: { color: '#fff', fontSize: 19, fontWeight: '800' },
   body: { marginBottom: 18 },
   section: { marginBottom: 14 },
-  version: { color: '#E50914', fontSize: 12, fontWeight: '800', letterSpacing: 1, marginBottom: 10, textTransform: 'uppercase' },
+  version: { color: '#C81D2C', fontSize: 12, fontWeight: '800', letterSpacing: 1, marginBottom: 10, textTransform: 'uppercase' },
   itemRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 10 },
-  bullet: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#E50914', marginTop: 6, flexShrink: 0 },
+  bullet: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#C81D2C', marginTop: 6, flexShrink: 0 },
   itemText: { color: '#ccc', fontSize: 14, lineHeight: 20, flex: 1 },
-  btn: { backgroundColor: '#E50914', borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
+  btn: { backgroundColor: '#C81D2C', borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
   btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });

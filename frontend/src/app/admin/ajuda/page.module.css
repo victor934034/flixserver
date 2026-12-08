@@ -33,7 +33,7 @@
   color: var(--text-primary); padding: 0.5rem 0.75rem; border-radius: 4px;
   font-size: 0.88rem; outline: none;
 }
-.select option { background: #1a1a2e; }
+.select option { background: #1A171C; }
 
 .checkField { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--text-secondary); }
 
@@ -56,9 +56,9 @@
 .no { color: var(--text-muted); }
 
 .actions { display: flex; gap: 0.5rem; }
-.btnEdit { color: #0071eb; font-size: 0.8rem; padding: 3px 10px; border: 1px solid rgba(0,113,235,0.3); border-radius: 3px; background: none; cursor: pointer; }
+.btnEdit { color: #D01F30; font-size: 0.8rem; padding: 3px 10px; border: 1px solid rgba(0,113,235,0.3); border-radius: 3px; background: none; cursor: pointer; }
 .btnEdit:disabled { opacity: 0.35; cursor: default; }
-.btnDelete { color: var(--accent); font-size: 0.8rem; padding: 3px 10px; border: 1px solid rgba(229,9,20,0.3); border-radius: 3px; background: none; cursor: pointer; }
+.btnDelete { color: var(--accent); font-size: 0.8rem; padding: 3px 10px; border: 1px solid rgba(208,31,48,0.3); border-radius: 3px; background: none; cursor: pointer; }
 .btnItems { color: var(--success); font-size: 0.8rem; padding: 3px 10px; border: 1px solid rgba(0,200,120,0.3); border-radius: 3px; background: none; cursor: pointer; }
 
 .loading { color: var(--text-muted); margin-top: 1rem; font-size: 0.9rem; }
@@ -79,3 +79,11 @@
   padding: 0.5rem 0.75rem; font-size: 0.85rem; cursor: pointer;
 }
 .resultItem:hover { background: var(--bg-hover); }
+
+/* design novo: tabela dentro de um painel e ações com contorno */
+.tableWrap { background: #151316; border: 1px solid #29252C; border-radius: 16px; padding: 6px 14px; }
+.table tr:last-child td { border-bottom: 0; }
+.btnNew { border-radius: 10px; }
+.btnEdit { color: #fff; border: 1px solid #39353F; border-radius: 8px; padding: 6px 14px; font-weight: 600; }
+.btnDelete { color: #FF7A85; border: 1px solid rgba(208,31,48,0.45); border-radius: 8px; padding: 6px 14px; font-weight: 600; }
+.input, .select { border-radius: 10px; }

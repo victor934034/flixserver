@@ -43,7 +43,7 @@ function MovieCard({ item, type, compact = false, cardWidth, progress }) {
       onPress={() => router.push(route)}
       activeOpacity={0.75}
     >
-      <View style={{ width: w, height: h, borderRadius: 7, overflow: 'hidden' }}>
+      <View style={{ width: w, height: h, borderRadius: 12, overflow: 'hidden' }}>
         {item.poster_url ? (
           <CachedImage
             source={{ uri: item.poster_url }}
@@ -51,16 +51,12 @@ function MovieCard({ item, type, compact = false, cardWidth, progress }) {
             resizeMode="cover"
           />
         ) : (
-          <View style={[styles.placeholder, { width: w, height: h }]}>
-            <Text style={styles.placeholderText} numberOfLines={3}>{name}</Text>
-          </View>
+          <View style={[styles.placeholder, { width: w, height: h }]} />
         )}
 
-        {item.rating > 0 && !compact && (
-          <View style={styles.ratingBadge}>
-            <Text style={styles.ratingText}>★ {Number(item.rating).toFixed(1)}</Text>
-          </View>
-        )}
+        <View style={styles.nameShade}>
+          <Text style={styles.name} numberOfLines={2}>{name}</Text>
+        </View>
 
         {item.iptv && (
           <View style={styles.iptvBadge}>
@@ -87,9 +83,6 @@ function MovieCard({ item, type, compact = false, cardWidth, progress }) {
         </View>
       )}
 
-      {!compact && (
-        <Text style={styles.label} numberOfLines={1}>{name}</Text>
-      )}
     </TouchableOpacity>
   );
 }
@@ -98,10 +91,7 @@ export default memo(MovieCard);
 
 const styles = StyleSheet.create({
   card: { marginBottom: 4 },
-  placeholder: {
-    borderRadius: 7, backgroundColor: '#1a1a1a',
-    justifyContent: 'center', alignItems: 'center', padding: 8,
-  },
+  placeholder: { backgroundColor: '#222027' },
   placeholderText: { color: '#444', fontSize: 11, textAlign: 'center' },
   ratingBadge: {
     position: 'absolute', bottom: 6, left: 6,
@@ -117,11 +107,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5,
   },
   verBadgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
-  seenBadge: { position: 'absolute', bottom: 6, right: 6, backgroundColor: '#4ade80', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4 },
+  seenBadge: { position: 'absolute', top: 6, left: 6, backgroundColor: '#4ade80', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4 },
   seenBadgeText: { color: '#052e12', fontSize: 9, fontWeight: '800' },
   progressTrack: {
-    height: 3, backgroundColor: '#222', borderRadius: 1.5, marginTop: 5,
+    height: 3, backgroundColor: '#26232B', borderRadius: 1.5, marginTop: 5,
   },
-  progressFill: { height: '100%', backgroundColor: '#E50914', borderRadius: 1.5 },
+  progressFill: { height: '100%', backgroundColor: '#C81D2C', borderRadius: 1.5 },
   label: { color: '#888', fontSize: 11, marginTop: 5, lineHeight: 15 },
+  nameShade: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 8, paddingVertical: 7, backgroundColor: 'rgba(0,0,0,0.55)' },
+  name: { color: '#fff', fontSize: 12, fontWeight: '800', lineHeight: 15 },
 });

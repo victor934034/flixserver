@@ -11,7 +11,7 @@ import api from '../lib/api';
 const { width: W, height: H } = Dimensions.get('window');
 const S = Math.min(W / 1920, H / 1080);
 const r = v => Math.max(1, Math.round(v * S));
-const ACCENT = '#c91c2c';
+const ACCENT = '#C81D2C';
 
 const isUrl = s => typeof s === 'string' && s.startsWith('http');
 
@@ -125,7 +125,7 @@ function CreateProfileModal({ editing, onDone, onCancel, onDelete }) {
             onPress={() => setIsKids(k => !k)}
             style={[s.kidsToggle, isKids && s.kidsToggleOn]}
           >
-            <Text style={s.kidsToggleTxt}>{isKids ? '👶 Perfil infantil (ativado)' : 'Marcar como perfil infantil'}</Text>
+            <Text style={s.kidsToggleTxt}>{isKids ? 'Perfil infantil (ativado)' : 'Marcar como perfil infantil'}</Text>
           </TVPressable>
 
           <Text style={s.avatarLabel}>Avatar</Text>
@@ -212,7 +212,7 @@ export default function ProfileSelectScreen({ navigation }) {
 
   return (
     <View style={s.container}>
-      <Text style={s.logo}>FLIXHOME</Text>
+      <Text style={s.logo}><Text style={{ color: '#fff' }}>FLIX</Text><Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
       <Text style={s.title}>Quem está assistindo?</Text>
       <Text style={s.hint}>{editMode ? 'Selecione um perfil para editar' : 'Pressione OPÇÕES ou selecione "Editar" para gerenciar perfis'}</Text>
 
@@ -258,7 +258,7 @@ export default function ProfileSelectScreen({ navigation }) {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a', alignItems: 'center', justifyContent: 'center', paddingVertical: r(40) },
+  container: { flex: 1, backgroundColor: '#0F0E11', alignItems: 'center', justifyContent: 'center', paddingVertical: r(40) },
   center: { alignItems: 'center', justifyContent: 'center' },
   logo: { color: ACCENT, fontSize: r(28), fontWeight: '900', letterSpacing: 3, marginBottom: r(24) },
   title: { color: '#fff', fontSize: r(34), fontWeight: '800', marginBottom: r(10) },
@@ -269,9 +269,9 @@ const s = StyleSheet.create({
   cardName: { color: '#999', fontSize: r(16), fontWeight: '600' },
   cardNameFoc: { color: '#fff' },
   kidsBadge: {
-    position: 'absolute', bottom: -4, right: -4, backgroundColor: '#111',
+    position: 'absolute', bottom: -4, right: -4, backgroundColor: '#141317',
     borderRadius: r(14), width: r(28), height: r(28), alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: '#0a0a0a',
+    borderWidth: 2, borderColor: '#0F0E11',
   },
   editBadge: {
     position: 'absolute', top: r(-6), right: r(-6), backgroundColor: ACCENT,
@@ -279,27 +279,27 @@ const s = StyleSheet.create({
   },
   addCard: { alignItems: 'center', gap: r(12), padding: r(8) },
   addIcon: {
-    width: r(140), height: r(140), borderRadius: r(30), borderWidth: 2, borderColor: '#333',
+    width: r(140), height: r(140), borderRadius: r(30), borderWidth: 2, borderColor: '#39353F',
     borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center',
   },
   editToggle: {
     flexDirection: 'row', alignItems: 'center', gap: r(8), marginTop: r(48),
     paddingHorizontal: r(20), paddingVertical: r(12), borderRadius: r(24),
-    borderWidth: 1, borderColor: '#333',
+    borderWidth: 1, borderColor: '#39353F',
   },
   editToggleOn: { backgroundColor: ACCENT, borderColor: ACCENT },
   editToggleTxt: { color: '#fff', fontSize: r(14), fontWeight: '700' },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.88)', alignItems: 'center', justifyContent: 'center' },
-  modalBox: { backgroundColor: '#141414', borderRadius: r(20), padding: r(48), width: r(720) },
+  modalBox: { backgroundColor: '#18161B', borderRadius: r(20), padding: r(48), width: r(720) },
   modalTitle: { color: '#fff', fontSize: r(24), fontWeight: '800', marginBottom: r(20), textAlign: 'center' },
   modalError: { color: ACCENT, fontSize: r(14), textAlign: 'center', marginBottom: r(12) },
   modalInput: {
-    backgroundColor: '#1e1e1e', borderRadius: r(10), borderWidth: 1, borderColor: '#2a2a2a',
+    backgroundColor: '#1e1e1e', borderRadius: r(10), borderWidth: 1, borderColor: '#2D2A33',
     color: '#fff', fontSize: r(18), padding: r(16), marginBottom: r(18),
   },
   kidsToggle: {
-    borderRadius: r(10), borderWidth: 1, borderColor: '#2a2a2a', padding: r(14),
+    borderRadius: r(10), borderWidth: 1, borderColor: '#2D2A33', padding: r(14),
     marginBottom: r(24), alignItems: 'center',
   },
   kidsToggleOn: { backgroundColor: 'rgba(76,175,80,0.15)', borderColor: '#4caf50' },
@@ -308,10 +308,10 @@ const s = StyleSheet.create({
   avatarOpt: { marginRight: r(14), borderRadius: r(36), borderWidth: 3, borderColor: 'transparent', padding: 2 },
   avatarOptSel: { borderColor: ACCENT },
   modalActions: { flexDirection: 'row', alignItems: 'center', marginTop: r(10), gap: r(12) },
-  btnDelete: { paddingHorizontal: r(18), paddingVertical: r(12), borderRadius: r(8), borderWidth: 1, borderColor: 'rgba(229,9,20,0.4)' },
+  btnDelete: { paddingHorizontal: r(18), paddingVertical: r(12), borderRadius: 999, borderWidth: 1, borderColor: 'rgba(200,29,44,0.4)' },
   btnDeleteTxt: { color: '#ff6b6b', fontSize: r(14), fontWeight: '700' },
-  btnCancel: { paddingHorizontal: r(20), paddingVertical: r(12), borderRadius: r(8), borderWidth: 1, borderColor: '#2a2a2a' },
+  btnCancel: { paddingHorizontal: r(20), paddingVertical: r(12), borderRadius: 999, borderWidth: 1, borderColor: '#2D2A33' },
   btnCancelTxt: { color: '#aaa', fontSize: r(14), fontWeight: '700' },
-  btnSave: { paddingHorizontal: r(24), paddingVertical: r(12), borderRadius: r(8), backgroundColor: ACCENT },
+  btnSave: { paddingHorizontal: r(24), paddingVertical: r(12), borderRadius: 999, backgroundColor: ACCENT },
   btnSaveTxt: { color: '#fff', fontSize: r(14), fontWeight: '700' },
 });

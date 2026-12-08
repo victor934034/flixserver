@@ -7,10 +7,10 @@ import styles from './page.module.css';
 // ─── helpers ───────────────────────────────────────────────────────────────
 
 function Badge({ text, color }) {
-  const colors = { green: '#46d369', orange: '#ffa500', red: '#E50914', blue: '#0071eb' };
+  const colors = { green: '#46d369', orange: '#ffa500', red: '#D01F30', blue: '#D01F30' };
   return (
     <span style={{
-      background: colors[color] || '#333', color: color === 'orange' ? '#000' : '#fff',
+      background: colors[color] || '#37323B', color: color === 'orange' ? '#000' : '#fff',
       fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 4,
     }}>
       {text}
@@ -134,8 +134,8 @@ function BuscaTab() {
           {searching && <Spinner />}
         </div>
         <select className={styles.select} value={mediaType} onChange={e => onTypeChange(e.target.value)}>
-          <option value="movie">🎬 Filme</option>
-          <option value="tv">📺 Série</option>
+          <option value="movie">Filme</option>
+          <option value="tv">Série</option>
         </select>
         <input
           className={styles.yearInput}
@@ -231,9 +231,9 @@ function BuscaTab() {
               <div className={styles.versionField}>
                 <label className={styles.label}>Versão</label>
                 <select className={styles.select} value={version} onChange={e => setVersion(e.target.value)}>
-                  <option value="dubbing">🎙 Dublado</option>
-                  <option value="subtitled">💬 Legendado</option>
-                  <option value="cinema">🎞 Cinema / Original</option>
+                  <option value="dubbing">Dublado</option>
+                  <option value="subtitled">Legendado</option>
+                  <option value="cinema">Cinema / Original</option>
                   <option value="4k">4K</option>
                 </select>
               </div>
@@ -322,9 +322,9 @@ function ImportarTab() {
           <div>
             <label className={styles.label}>Versão dos arquivos</label>
             <select className={styles.select} value={version} onChange={e => setVersion(e.target.value)}>
-              <option value="dubbing">🎙 Dublado</option>
-              <option value="subtitled">💬 Legendado</option>
-              <option value="cinema">🎞 Cinema / Original</option>
+              <option value="dubbing">Dublado</option>
+              <option value="subtitled">Legendado</option>
+              <option value="cinema">Cinema / Original</option>
               <option value="4k">4K</option>
             </select>
           </div>
@@ -333,7 +333,7 @@ function ImportarTab() {
             onClick={handleImport}
             disabled={loading || urlCount === 0}
           >
-            {loading ? <><Spinner /> Importando...</> : `🚀 Importar ${urlCount} arquivo${urlCount !== 1 ? 's' : ''}`}
+            {loading ? <><Spinner /> Importando...</> : `Importar ${urlCount} arquivo${urlCount !== 1 ? 's' : ''}`}
           </button>
         </div>
       </div>
@@ -359,7 +359,7 @@ function ImportarTab() {
               <ul className={styles.reportList}>
                 {report.success.map((item, i) => (
                   <li key={i} className={styles.reportItem}>
-                    <span className={styles.itemBadge} style={{ background: item.type === 'movie' ? '#0071eb' : '#7b2ff7' }}>
+                    <span className={styles.itemBadge} style={{ background: item.type === 'movie' ? '#D01F30' : '#D01F30' }}>
                       {item.type === 'movie' ? 'FILME' : 'SÉRIE'}
                     </span>
                     <span className={styles.itemTitle}>{item.title}</span>
@@ -393,7 +393,7 @@ function ImportarTab() {
               <ul className={styles.reportList}>
                 {report.errors.map((item, i) => (
                   <li key={i} className={styles.reportItem}>
-                    <span className={styles.itemBadge} style={{ background: '#E50914' }}>!</span>
+                    <span className={styles.itemBadge} style={{ background: '#D01F30' }}>!</span>
                     <span className={styles.itemTitle}>{item.filename}</span>
                     <span className={styles.itemFaded}>{item.error}</span>
                   </li>
@@ -494,8 +494,8 @@ function LegendasTab() {
           {searching && <Spinner />}
         </div>
         <select className={styles.select} value={mediaType} onChange={e => setMediaType(e.target.value)}>
-          <option value="movie">🎬 Filme</option>
-          <option value="tv">📺 Série</option>
+          <option value="movie">Filme</option>
+          <option value="tv">Série</option>
         </select>
       </div>
 
@@ -554,7 +554,7 @@ function LegendasTab() {
                   onChange={e => setFile(e.target.files?.[0] || null)}
                 />
                 <button className={styles.btnSearch} onClick={() => fileRef.current?.click()}>
-                  {file ? `📄 ${file.name}` : '📂 Escolher arquivo'}
+                  {file ? `${file.name}` : 'Escolher arquivo'}
                 </button>
               </div>
             </div>
@@ -675,12 +675,12 @@ function ScanTab() {
               Você pode importar todos de uma vez ou selecionar individualmente.
             </p>
             <p className={styles.infoDesc} style={{ color: '#ffa500' }}>
-              💡 Para importação automática sem clicar em nada, configure o <strong>Webhook do B2</strong> abaixo.
+              Para importação automática sem clicar em nada, configure o <strong>Webhook do B2</strong> abaixo.
             </p>
           </div>
         </div>
         <button className={styles.btnScan} onClick={scan} disabled={scanning}>
-          {scanning ? <><Spinner /> Escaneando...</> : '🔍 Escanear Bucket'}
+          {scanning ? <><Spinner /> Escaneando...</> : 'Escanear Bucket'}
         </button>
       </div>
 
@@ -721,7 +721,7 @@ function ScanTab() {
                 >
                   {importing
                     ? <><Spinner /> Importando...</>
-                    : `🚀 Importar ${selected.size} arquivo${selected.size !== 1 ? 's' : ''}`}
+                    : `Importar ${selected.size} arquivo${selected.size !== 1 ? 's' : ''}`}
                 </button>
               </div>
 
@@ -737,7 +737,7 @@ function ScanTab() {
                     <div className={styles.scanItemInfo}>
                       <p className={styles.scanFileName}>{f.fileName}</p>
                       <div className={styles.scanMeta}>
-                        <span className={styles.itemBadge} style={{ background: f.detectedType === 'movie' ? '#0071eb' : '#7b2ff7' }}>
+                        <span className={styles.itemBadge} style={{ background: f.detectedType === 'movie' ? '#D01F30' : '#D01F30' }}>
                           {f.detectedType === 'movie' ? 'FILME' : 'SÉRIE'}
                         </span>
                         <span className={styles.scanDetected}>{f.detectedName}</span>
@@ -753,9 +753,9 @@ function ScanTab() {
                       onChange={e => updateVersion(f.cdnUrl, e.target.value)}
                       onClick={e => e.stopPropagation()}
                     >
-                      <option value="dubbing">🎙 Dublado</option>
-                      <option value="subtitled">💬 Legendado</option>
-                      <option value="cinema">🎞 Cinema</option>
+                      <option value="dubbing">Dublado</option>
+                      <option value="subtitled">Legendado</option>
+                      <option value="cinema">Cinema</option>
                       <option value="4k">4K</option>
                     </select>
                   </div>
@@ -846,25 +846,25 @@ export default function ImportarPage() {
           className={`${styles.tab} ${tab === 'busca' ? styles.tabActive : ''}`}
           onClick={() => setTab('busca')}
         >
-          🔍 Busca por Nome
+          Busca por Nome
         </button>
         <button
           className={`${styles.tab} ${tab === 'batch' ? styles.tabActive : ''}`}
           onClick={() => setTab('batch')}
         >
-          📋 Importar por URL
+          Importar por URL
         </button>
         <button
           className={`${styles.tab} ${tab === 'scan' ? styles.tabActive : ''}`}
           onClick={() => setTab('scan')}
         >
-          🪣 Escanear Bucket
+          Escanear Bucket
         </button>
         <button
           className={`${styles.tab} ${tab === 'legendas' ? styles.tabActive : ''}`}
           onClick={() => setTab('legendas')}
         >
-          💬 Legendas
+          Legendas
         </button>
       </div>
 

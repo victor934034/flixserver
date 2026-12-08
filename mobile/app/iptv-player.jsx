@@ -37,7 +37,7 @@ if (!isExpoGo) {
   } catch {}
 }
 
-const ACCENT = '#E50914';
+const ACCENT = '#C81D2C';
 const DRAWER_TABS = [['list', 'Lista'], ['fav', '★ Favoritos'], ['recent', 'Vistos']];
 const ROW_H = 58;
 
@@ -365,7 +365,7 @@ export default function IptvPlayerScreen() {
           </View>
           <View style={s.tabs}>
             {DRAWER_TABS.map(([key, label]) => (
-              <TouchableOpacity key={key} style={[s.tab, tab === key && s.tabOn]} onPress={() => setTab(key)}><Text style={[s.tabTxt, tab === key && { color: '#111' }]}>{label}</Text></TouchableOpacity>
+              <TouchableOpacity key={key} style={[s.tab, tab === key && s.tabOn]} onPress={() => setTab(key)}><Text style={[s.tabTxt, tab === key && { color: '#141317' }]}>{label}</Text></TouchableOpacity>
             ))}
           </View>
           <FlatList
@@ -396,10 +396,10 @@ export default function IptvPlayerScreen() {
 const s = StyleSheet.create({
   chBtn: { width: 48, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   remote: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  remoteBtn: { width: 84, height: 64, borderRadius: 14, backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  remoteBtn: { width: 84, height: 64, borderRadius: 14, backgroundColor: '#222027', alignItems: 'center', justifyContent: 'center', gap: 2 },
   remoteTxt: { color: '#CFCFCF', fontSize: 11, fontWeight: '700' },
   tabs: { flexDirection: 'row', gap: 6, marginBottom: 10 },
-  tab: { flex: 1, height: 34, borderRadius: 999, borderWidth: 1, borderColor: '#333', alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, height: 34, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: '#E5E5E5', borderColor: '#E5E5E5' },
   tabTxt: { color: '#E5E5E5', fontSize: 12, fontWeight: '800' },
   dEmpty: { color: '#888', fontSize: 13, textAlign: 'center', marginTop: 30 },
@@ -422,15 +422,15 @@ const s = StyleSheet.create({
   quality: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 999, paddingHorizontal: 14, height: 36 },
   qTxt: { color: '#fff', fontWeight: '800', fontSize: 13 },
   swipe: { color: '#A3A3A3', fontSize: 13 },
-  hint: { position: 'absolute', alignSelf: 'center', top: '30%', flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(20,20,20,0.92)', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#2A2A2A' },
+  hint: { position: 'absolute', alignSelf: 'center', top: '30%', flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(20,20,20,0.92)', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#2D2A33' },
   hintLogo: { width: 48, height: 34, borderRadius: 6 },
   hintK: { color: '#A3A3A3', fontSize: 12 }, hintN: { color: '#fff', fontWeight: '800', fontSize: 16 },
-  drawer: { position: 'absolute', top: 0, bottom: 0, right: 0, backgroundColor: 'rgba(14,14,14,0.97)', paddingHorizontal: 14, borderLeftWidth: 1, borderLeftColor: '#222' },
+  drawer: { position: 'absolute', top: 0, bottom: 0, right: 0, backgroundColor: 'rgba(14,14,14,0.97)', paddingHorizontal: 14, borderLeftWidth: 1, borderLeftColor: '#26232B' },
   dHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   dTitle: { color: '#fff', fontSize: 18, fontWeight: '800', flex: 1 },
-  dClose: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center' },
+  dClose: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#222027', alignItems: 'center', justifyContent: 'center' },
   dRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: ROW_H - 8, marginBottom: 8, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5, borderColor: 'transparent' },
-  dRowOn: { borderColor: ACCENT, backgroundColor: 'rgba(229,9,20,0.08)' },
+  dRowOn: { borderColor: ACCENT, backgroundColor: 'rgba(200,29,44,0.08)' },
   dNum: { color: '#888', width: 34, fontWeight: '700' },
   dLogo: { width: 40, height: 28, borderRadius: 6 },
   dName: { flex: 1, color: '#fff', fontWeight: '700', fontSize: 14 },
@@ -448,8 +448,8 @@ const s = StyleSheet.create({
   errIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(239,68,68,0.14)', alignItems: 'center', justifyContent: 'center' },
   errTitle: { color: '#fff', fontSize: 24, fontWeight: '900' },
   errSub: { color: '#A3A3A3', fontSize: 14, textAlign: 'center' },
-  redBtn: { height: 46, paddingHorizontal: 20, borderRadius: 12, backgroundColor: ACCENT, alignItems: 'center', justifyContent: 'center' },
-  ghost: { height: 46, paddingHorizontal: 20, borderRadius: 12, borderWidth: 1, borderColor: '#333', alignItems: 'center', justifyContent: 'center' },
+  redBtn: { height: 46, paddingHorizontal: 20, borderRadius: 999, backgroundColor: ACCENT, alignItems: 'center', justifyContent: 'center' },
+  ghost: { height: 46, paddingHorizontal: 20, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', alignItems: 'center', justifyContent: 'center' },
   btnTxt: { color: '#fff', fontWeight: '800', fontSize: 14 },
   errDetail: { color: '#F87171', fontSize: 11, textAlign: 'center', maxWidth: 560 },
   errCode: { color: '#666', fontSize: 12, marginTop: 4 },

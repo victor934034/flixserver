@@ -2,7 +2,7 @@ import React from 'react';
 
 const SB = 64;   // collapsed width
 const SB_EX = 300; // expanded width
-const ACCENT = '#c91c2c';
+const ACCENT = '#C81D2C';
 
 const NAV = [
   {
@@ -221,15 +221,15 @@ export default function Sidebar({
 
 function SideItem({ icon, label, focused, active, expanded, danger, onClick }) {
   const bg = focused
-    ? (danger ? 'rgba(201,28,44,0.18)' : 'rgba(255,255,255,0.95)')
+    ? (danger ? 'rgba(200,29,44,0.18)' : 'rgba(255,255,255,0.95)')
     : active ? 'rgba(255,255,255,0.07)' : 'transparent';
 
   const textColor = focused
-    ? (danger ? ACCENT : '#0a0a0a')
+    ? (danger ? ACCENT : '#0F0E11')
     : active ? '#fff' : 'rgba(255,255,255,0.55)';
 
   const iconColor = focused
-    ? (danger ? ACCENT : '#0a0a0a')
+    ? (danger ? ACCENT : '#0F0E11')
     : active ? '#fff' : 'rgba(255,255,255,0.45)';
 
   return (
@@ -239,7 +239,7 @@ function SideItem({ icon, label, focused, active, expanded, danger, onClick }) {
     >
       <div style={{
         display: 'flex', flexDirection: 'row', alignItems: 'center',
-        gap: 14, borderRadius: 10, padding: '11px 10px',
+        gap: 14, borderRadius: 999, padding: '11px 10px',
         background: bg,
         transition: 'background 0.18s ease',
         overflow: 'hidden',

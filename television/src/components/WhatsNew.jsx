@@ -7,8 +7,10 @@ import { useProfile } from '../contexts/ProfileContext';
 
 // Novidades mostradas na primeira abertura de cada versão.
 // A CADA versão com mudança para o usuário, troque VERSION e ITEMS.
-export const VERSION = '1.9.0';
+export const VERSION = '1.10.0';
 const ITEMS = [
+  'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
+  'Na TV, o botão selecionado agora fica com um contorno branco, fácil de ver de longe.',
   'As telas agora se ajustam ao tamanho de cada TV, inclusive em caixinhas e com a letra do sistema aumentada.',
   'IPTV: os canais favoritos agora ficam na sua conta e aparecem iguais no celular, no site e na TV.',
   'IPTV: nova lista “Vistos agora” e, quem tem favoritos, já abre neles.',
@@ -80,11 +82,11 @@ export default function WhatsNew() {
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.82)', alignItems: 'center', justifyContent: 'center' },
-  card: { width: '70%', backgroundColor: '#141414', borderRadius: dp(16), borderWidth: 1, borderColor: '#2a2a2a', padding: dp(28) },
+  card: { width: '70%', backgroundColor: '#18161B', borderRadius: dp(16), borderWidth: 1, borderColor: '#2D2A33', padding: dp(28) },
   title: { color: '#fff', fontSize: dp(24), fontWeight: '900' },
-  version: { color: '#E50914', fontSize: dp(12), fontWeight: '800', letterSpacing: dp(2), marginTop: dp(6), marginBottom: dp(16) },
+  version: { color: '#C81D2C', fontSize: dp(12), fontWeight: '800', letterSpacing: dp(2), marginTop: dp(6), marginBottom: dp(16) },
   item: { color: '#ddd', fontSize: dp(15), lineHeight: dp(22), marginBottom: dp(10) },
-  btn: { alignSelf: 'flex-start', marginTop: dp(14), backgroundColor: '#E50914', borderRadius: dp(10), paddingHorizontal: dp(32), paddingVertical: dp(12), borderWidth: 3, borderColor: 'transparent' },
+  btn: { alignSelf: 'flex-start', marginTop: dp(14), backgroundColor: '#C81D2C', borderRadius: 999, paddingHorizontal: dp(32), paddingVertical: dp(12), borderWidth: 3, borderColor: 'transparent' },
   btnFocus: { borderColor: '#fff' },
   btnTxt: { color: '#fff', fontSize: dp(15), fontWeight: '800' },
 });

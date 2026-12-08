@@ -1,6 +1,6 @@
 .wrap {
   display: flex; flex-direction: column; height: 100%; min-height: 0;
-  background: #0f0f0f; border: 1px solid #222; border-radius: 12px; overflow: hidden;
+  background: #121115; border: 1px solid #26232B; border-radius: 12px; overflow: hidden;
 }
 
 .list {
@@ -10,7 +10,7 @@
 .messages { box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 16px; }
 .older {
   align-self: center; overflow-anchor: none;
-  color: #ddd; background: #222; border: 1px solid #333; border-radius: 8px; padding: 8px 12px; cursor: pointer;
+  color: #ddd; background: #26232B; border: 1px solid #39353F; border-radius: 8px; padding: 8px 12px; cursor: pointer;
 }
 .keyboardOpen { position: fixed; inset-inline: 0; z-index: 2000; border-radius: 0; }
 
@@ -26,7 +26,7 @@
   animation: pop 0.15s ease-out;
 }
 .bubbleMine { background: #b0070f; color: #fff; border-bottom-right-radius: 4px; }
-.bubbleTheirs { background: #222; color: #eee; border-bottom-left-radius: 4px; }
+.bubbleTheirs { background: #26232B; color: #eee; border-bottom-left-radius: 4px; }
 
 @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
@@ -55,7 +55,7 @@ video.media { max-height: 320px; width: 100%; background: #000; }
 
 .pending {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 8px 14px; background: #181818; border-top: 1px solid #222; color: #ccc; font-size: 0.85rem;
+  padding: 8px 14px; background: #181818; border-top: 1px solid #26232B; color: #ccc; font-size: 0.85rem;
 }
 .pending span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pending button { background: none; border: none; color: #999; cursor: pointer; font-size: 1rem; }
@@ -63,23 +63,23 @@ video.media { max-height: 320px; width: 100%; background: #000; }
 .error { color: #ff6b6b; font-size: 0.82rem; margin: 0; padding: 6px 14px; background: #181818; }
 
 .composer {
-  display: flex; align-items: flex-end; gap: 8px; padding: 10px; border-top: 1px solid #222; background: #141414;
+  display: flex; align-items: flex-end; gap: 8px; padding: 10px; border-top: 1px solid #26232B; background: #18161B;
 }
 .attachBtn {
   flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; border: none;
-  background: #222; color: #fff; font-size: 1.1rem; cursor: pointer;
+  background: #26232B; color: #fff; font-size: 1.1rem; cursor: pointer;
 }
-.attachBtn:hover { background: #2c2c2c; }
+.attachBtn:hover { background: #2D2A33; }
 .input {
   flex: 1; resize: none; min-width: 0; min-height: 40px; max-height: min(140px, 30dvh); padding: 10px 14px;
-  background: #1e1e1e; color: #fff; border: 1px solid #2a2a2a; border-radius: 20px;
+  background: #1e1e1e; color: #fff; border: 1px solid #2D2A33; border-radius: 20px;
   font: inherit; font-size: 0.93rem; line-height: 1.35; outline: none;
   field-sizing: content;
 }
 .input:focus { border-color: #444; }
 .sendBtn {
   flex-shrink: 0; height: 40px; padding: 0 18px; border: none; border-radius: 20px;
-  background: var(--accent, #E50914); color: #fff; font-weight: 700; cursor: pointer;
+  background: var(--accent, #C81D2C); color: #fff; font-weight: 700; cursor: pointer;
 }
 .sendBtn:disabled { opacity: 0.4; cursor: default; }
 

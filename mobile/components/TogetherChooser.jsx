@@ -64,14 +64,14 @@ export default function TogetherChooser({ visible, title, onCreate, onClose }) {
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#141414', borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: '#2a2a2a', paddingHorizontal: 20, paddingTop: 20, gap: 12 },
+  sheet: { backgroundColor: '#18161B', borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: 1, borderColor: '#2D2A33', paddingHorizontal: 20, paddingTop: 20, gap: 12 },
   title: { color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'center' },
   sub: { color: '#A3A3A3', textAlign: 'center' },
-  primary: { height: 54, borderRadius: 14, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  primary: { height: 54, borderRadius: 14, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   primaryTxt: { color: '#fff', fontSize: 17, fontWeight: '800' },
   or: { color: '#777', fontSize: 13, textAlign: 'center' },
-  input: { backgroundColor: '#0f0f0f', borderWidth: 1, borderColor: '#333', borderRadius: 14, color: '#fff', fontSize: 24, letterSpacing: 8, textAlign: 'center', paddingVertical: 12 },
-  ghost: { height: 52, borderRadius: 14, borderWidth: 1, borderColor: '#333', alignItems: 'center', justifyContent: 'center' },
+  input: { backgroundColor: '#121115', borderWidth: 1, borderColor: '#39353F', borderRadius: 14, color: '#fff', fontSize: 24, letterSpacing: 8, textAlign: 'center', paddingVertical: 12 },
+  ghost: { height: 52, borderRadius: 14, borderWidth: 1, borderColor: '#39353F', alignItems: 'center', justifyContent: 'center' },
   ghostTxt: { color: '#fff', fontSize: 16, fontWeight: '800' },
   err: { color: '#F87171', textAlign: 'center' },
   cancel: { color: '#888', fontSize: 15 },

@@ -23,7 +23,7 @@ const Card = React.memo(function Card({ item, focused, onSelect, cardRef }) {
       <div style={{
         width: W, height: H,
         borderRadius: 8, overflow: 'hidden',
-        backgroundColor: '#1f1f1f', position: 'relative',
+        backgroundColor: '#222027', position: 'relative',
         border: focused ? '3px solid #fff' : '3px solid transparent',
         // No transition — instant focus change is faster on LG WebOS
       }}>

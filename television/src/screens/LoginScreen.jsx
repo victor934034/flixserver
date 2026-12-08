@@ -110,7 +110,7 @@ function DirectLogin({ onSuccess }) {
           nextFocusLeft={findNodeHandle(passwordRef.current)}
           nextFocusDown={findNodeHandle(btnRef.current)}
         >
-          <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={dp(20)} color={focused === 'eye' ? '#E50914' : '#666'} />
+          <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={dp(20)} color={focused === 'eye' ? '#C81D2C' : '#666'} />
         </TouchableHighlight>
       </View>
 
@@ -195,7 +195,7 @@ function RemoteLogin({ onSuccess, onSwitch }) {
   return (
     <View style={styles.codeBox}>
       {status === 'loading' && (
-        <ActivityIndicator color="#E50914" size="large" style={{ marginVertical: dp(32) }} />
+        <ActivityIndicator color="#C81D2C" size="large" style={{ marginVertical: dp(32) }} />
       )}
 
       {status === 'error' && (
@@ -215,7 +215,7 @@ function RemoteLogin({ onSuccess, onSwitch }) {
       {status === 'waiting' && (
         <View style={styles.dWrap}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.dLogo}>FLIXHOME</Text>
+            <Text style={styles.dLogo}><Text style={{ color: '#fff' }}>FLIX</Text><Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
             <Text style={styles.dTitle}>Entre com o celular</Text>
             {[['Escaneie o QR code ou acesse ', site + '/autorizar-tv'], ['Entre com seu e-mail e o código que enviamos', ''], ['Confirme o código da TV abaixo', '']].map(([t, b2], i) => (
               <View key={i} style={styles.dStep}>
@@ -264,7 +264,7 @@ export default function LoginScreen({ navigation }) {
   if (tab === 'remote') {
     return (
       <View style={[styles.container, { alignItems: 'stretch', justifyContent: 'center', padding: px(70) }]}>
-        <LinearGradient colors={['#1a0606', '#0A0A0A', '#0A0A0A']} style={StyleSheet.absoluteFill} start={{ x: 1, y: 0.4 }} end={{ x: 0, y: 0.6 }} />
+        <LinearGradient colors={['#1a0606', '#0F0E11', '#0F0E11']} style={StyleSheet.absoluteFill} start={{ x: 1, y: 0.4 }} end={{ x: 0, y: 0.6 }} />
         <RemoteLogin onSuccess={onSuccess} onSwitch={() => setTab('direct')} />
       </View>
     );
@@ -280,7 +280,7 @@ export default function LoginScreen({ navigation }) {
       />
 
       <View style={styles.card}>
-        <Text style={styles.logo}>FLIXHOME</Text>
+        <Text style={styles.logo}><Text style={{ color: '#fff' }}>FLIX</Text><Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
 
         {/* Tabs */}
         <View style={styles.tabs}>
@@ -308,18 +308,18 @@ export default function LoginScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   dWrap: { flexDirection: 'row', gap: px(60), alignItems: 'center' },
-  dLogo: { color: '#E50914', fontSize: px(22), fontWeight: '900', letterSpacing: px(10), marginBottom: px(26) },
+  dLogo: { color: '#C81D2C', fontSize: px(22), fontWeight: '900', letterSpacing: px(10), marginBottom: px(26) },
   dTitle: { color: '#fff', fontSize: px(62), fontWeight: '900', marginBottom: px(24) },
   dStep: { flexDirection: 'row', alignItems: 'center', gap: px(18), marginBottom: px(14) },
-  dNum: { width: px(40), height: px(40), borderRadius: px(20), backgroundColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
+  dNum: { width: px(40), height: px(40), borderRadius: px(20), backgroundColor: '#2D2A33', alignItems: 'center', justifyContent: 'center' },
   dNumTxt: { color: '#fff', fontWeight: '800', fontSize: px(22) },
   dStepTxt: { color: '#CFCFCF', fontSize: px(28) },
   dBoxes: { flexDirection: 'row', gap: px(14), marginVertical: px(24) },
-  dBox: { width: px(84), height: px(94), borderRadius: px(14), backgroundColor: '#1F1F1F', borderWidth: 1, borderColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
+  dBox: { width: px(84), height: px(94), borderRadius: px(14), backgroundColor: '#222027', borderWidth: 1, borderColor: '#2D2A33', alignItems: 'center', justifyContent: 'center' },
   dBoxTxt: { color: '#fff', fontSize: px(54), fontWeight: '900' },
   dCallout: { flexDirection: 'row', alignItems: 'center', gap: px(16), padding: px(22), borderRadius: px(16), backgroundColor: 'rgba(251,191,36,0.08)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.35)' },
   dCalloutTxt: { flex: 1, color: '#FDE68A', fontSize: px(26) },
-  dBtn: { paddingHorizontal: px(34), paddingVertical: px(18), borderRadius: px(12), backgroundColor: '#1F1F1F', borderWidth: 3, borderColor: '#2A2A2A' },
+  dBtn: { paddingHorizontal: px(34), paddingVertical: px(18), borderRadius: 999, backgroundColor: '#26232B', borderWidth: 3, borderColor: 'transparent' },
   dBtnTxt: { color: '#fff', fontSize: px(26), fontWeight: '800' },
   dQrCol: { alignItems: 'center', gap: px(20) },
   dQr: { width: px(400), height: px(400), borderRadius: px(24), backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: dp(34),
     fontWeight: '900',
-    color: '#E50914',
+    color: '#C81D2C',
     textAlign: 'center',
     letterSpacing: dp(5),
     marginBottom: dp(24),
@@ -362,16 +362,16 @@ const styles = StyleSheet.create({
     borderRadius: dp(6),
     alignItems: 'center',
   },
-  tabBtnActive: { backgroundColor: 'rgba(229,9,20,0.15)' },
+  tabBtnActive: { backgroundColor: 'rgba(200,29,44,0.15)' },
   tabBtnFocused: { backgroundColor: 'rgba(255,255,255,0.1)' },
   tabText: { color: '#555', fontSize: dp(15), fontWeight: '600' },
-  tabTextActive: { color: '#E50914' },
+  tabTextActive: { color: '#C81D2C' },
 
   // Direct login
   input: {
-    backgroundColor: '#111',
+    backgroundColor: '#141317',
     borderWidth: 2,
-    borderColor: '#1f1f1f',
+    borderColor: '#222027',
     borderRadius: dp(7),
     paddingHorizontal: dp(16),
     paddingVertical: dp(14),
@@ -380,8 +380,8 @@ const styles = StyleSheet.create({
     marginBottom: dp(14),
   },
   inputFocused: {
-    borderColor: '#E50914',
-    backgroundColor: '#1a1a1a',
+    borderColor: '#C81D2C',
+    backgroundColor: '#1C1A20',
   },
   passwordWrap: { position: 'relative', justifyContent: 'center', marginBottom: dp(14) },
   passwordInput: { paddingRight: dp(52), marginBottom: 0 },
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
     width: dp(44),
     justifyContent: 'center', alignItems: 'center', borderRadius: dp(6),
   },
-  eyeBtnFocused: { backgroundColor: 'rgba(229,9,20,0.15)' },
+  eyeBtnFocused: { backgroundColor: 'rgba(200,29,44,0.15)' },
   error: {
     color: '#ff6b6b',
     fontSize: dp(14),
@@ -398,8 +398,8 @@ const styles = StyleSheet.create({
     marginBottom: dp(10),
   },
   btn: {
-    backgroundColor: '#E50914',
-    borderRadius: dp(7),
+    backgroundColor: '#C81D2C',
+    borderRadius: 999,
     paddingVertical: dp(16),
     alignItems: 'center',
     marginTop: dp(6),
@@ -432,12 +432,12 @@ const styles = StyleSheet.create({
     letterSpacing: dp(8),
     textAlign: 'center',
     marginBottom: dp(28),
-    backgroundColor: 'rgba(229,9,20,0.12)',
+    backgroundColor: 'rgba(200,29,44,0.12)',
     paddingHorizontal: dp(24),
     paddingVertical: dp(12),
     borderRadius: dp(10),
     borderWidth: 2,
-    borderColor: 'rgba(229,9,20,0.3)',
+    borderColor: 'rgba(200,29,44,0.3)',
     overflow: 'hidden',
   },
   codeSteps: { width: '100%', gap: dp(12), marginBottom: dp(24) },
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     width: dp(24),
     height: dp(24),
     borderRadius: dp(12),
-    backgroundColor: '#E50914',
+    backgroundColor: '#C81D2C',
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: dp(1),

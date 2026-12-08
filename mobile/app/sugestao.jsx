@@ -76,7 +76,7 @@ export default function SugestaoScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: '#0a0a0a' }}
+      style={{ flex: 1, backgroundColor: '#0F0E11' }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       {/* Header */}
@@ -110,7 +110,7 @@ export default function SugestaoScreen() {
             returnKeyType="search"
             onSubmitEditing={() => query.trim().length >= 2 && doSearch(query.trim())}
           />
-          {searching && <ActivityIndicator size="small" color="#E50914" />}
+          {searching && <ActivityIndicator size="small" color="#C81D2C" />}
           {query.length > 0 && !searching && (
             <TouchableOpacity onPress={() => { setQuery(''); setResults([]); setSelected(null); }}>
               <Ionicons name="close-circle" size={18} color="#444" />
@@ -137,7 +137,7 @@ export default function SugestaoScreen() {
                     {item.type === 'series' ? 'Série' : 'Filme'}
                   </Text>
                 </View>
-                <Ionicons name="add-circle-outline" size={22} color="#E50914" />
+                <Ionicons name="add-circle-outline" size={22} color="#C81D2C" />
               </TouchableOpacity>
             ))}
           </View>
@@ -195,27 +195,27 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 20, paddingBottom: 12,
-    borderBottomWidth: 1, borderBottomColor: '#1a1a1a',
+    borderBottomWidth: 1, borderBottomColor: '#1C1A20',
   },
   headerTitle: { color: '#fff', fontSize: 17, fontWeight: '700' },
   subtitle: { color: '#888', fontSize: 14, lineHeight: 20, marginBottom: 24 },
   label: { color: '#aaa', fontSize: 12, fontWeight: '600', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 8 },
   searchBox: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#1a1a1a', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12,
-    borderWidth: 1, borderColor: '#2a2a2a', marginBottom: 2,
+    backgroundColor: '#1C1A20', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12,
+    borderWidth: 1, borderColor: '#2D2A33', marginBottom: 2,
   },
   searchInput: { flex: 1, color: '#fff', fontSize: 15 },
   resultList: {
-    backgroundColor: '#111', borderRadius: 10, borderWidth: 1, borderColor: '#222',
+    backgroundColor: '#141317', borderRadius: 10, borderWidth: 1, borderColor: '#26232B',
     marginBottom: 12, overflow: 'hidden',
   },
   resultItem: {
     flexDirection: 'row', alignItems: 'center', padding: 12, gap: 12,
-    borderBottomWidth: 1, borderBottomColor: '#1a1a1a',
+    borderBottomWidth: 1, borderBottomColor: '#1C1A20',
   },
   resultPoster: { width: 38, height: 54, borderRadius: 4 },
-  resultPosterFallback: { backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center' },
+  resultPosterFallback: { backgroundColor: '#2D2A33', alignItems: 'center', justifyContent: 'center' },
   resultTitle: { color: '#fff', fontSize: 14, fontWeight: '600' },
   resultMeta: { color: '#666', fontSize: 12, marginTop: 2 },
   selectedCard: {
@@ -227,13 +227,13 @@ const styles = StyleSheet.create({
   selectedTitle: { color: '#fff', fontSize: 15, fontWeight: '600' },
   selectedMeta: { color: '#66aa66', fontSize: 12, marginTop: 2 },
   messageInput: {
-    backgroundColor: '#1a1a1a', borderRadius: 10, padding: 14, paddingTop: 14,
+    backgroundColor: '#1C1A20', borderRadius: 10, padding: 14, paddingTop: 14,
     color: '#fff', fontSize: 14, minHeight: 90, textAlignVertical: 'top',
-    borderWidth: 1, borderColor: '#2a2a2a',
+    borderWidth: 1, borderColor: '#2D2A33',
   },
   charCount: { color: '#444', fontSize: 11, textAlign: 'right', marginTop: 4, marginBottom: 24 },
   submitBtn: {
-    backgroundColor: '#E50914', borderRadius: 10, paddingVertical: 16, alignItems: 'center',
+    backgroundColor: '#C81D2C', borderRadius: 999, paddingVertical: 16, alignItems: 'center',
   },
   submitBtnDisabled: { opacity: 0.6 },
   submitText: { color: '#fff', fontSize: 16, fontWeight: '700' },

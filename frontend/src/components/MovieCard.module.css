@@ -10,7 +10,7 @@
   height: 240px;
   border-radius: 6px;
   overflow: hidden;
-  background: #1a1a1a;
+  background: #1C1A20;
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s;
   cursor: pointer;
 }
@@ -30,7 +30,7 @@
   font-size: 3rem;
   font-weight: 700;
   color: #444;
-  background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%);
+  background: linear-gradient(135deg, #1C1A20 0%, #252525 100%);
 }
 
 /* Type badge top-left */
@@ -175,7 +175,7 @@
 /* ✕ de "tirar do Continuar assistindo": sempre visível (no celular não existe hover) */
 .removeWrap { position: relative; flex-shrink: 0; }
 .removeBtn { position: absolute; top: 6px; right: 6px; z-index: 5; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.75); color: #fff; font-size: 14px; line-height: 1; cursor: pointer; }
-.removeBtn:hover { background: #E50914; border-color: #E50914; }
+.removeBtn:hover { background: #C81D2C; border-color: #C81D2C; }
 
 /* Selo de "já assistido" */
 .seenBadge { position: absolute; bottom: 8px; right: 8px; z-index: 3; font-size: 0.62rem; font-weight: 800; color: #052e12; background: #4ade80; padding: 2px 6px; border-radius: 3px; }

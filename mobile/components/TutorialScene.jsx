@@ -146,7 +146,7 @@ export default function TutorialScene({ nodes, k = 1, name, reduce = false }) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
-      style={{ width: 312 * k, height: 280 * k, borderRadius: 16 * k, backgroundColor: '#141414', overflow: 'hidden' }}
+      style={{ width: 312 * k, height: 280 * k, borderRadius: 16 * k, backgroundColor: '#18161B', overflow: 'hidden' }}
     >
       {nodes.map(draw)}
     </View>

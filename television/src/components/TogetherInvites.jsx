@@ -72,14 +72,14 @@ export default function TogetherInvites({ navigationRef }) {
 
 const s = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.78)', alignItems: 'center', justifyContent: 'center', zIndex: 999 },
-  card: { flexDirection: 'row', gap: r(28), width: r(980), padding: r(32), borderRadius: r(20), backgroundColor: '#141414', borderWidth: 1, borderColor: '#2a2a2a' },
+  card: { flexDirection: 'row', gap: r(28), width: r(980), padding: r(32), borderRadius: r(20), backgroundColor: '#18161B', borderWidth: 1, borderColor: '#2D2A33' },
   poster: { width: r(180), height: r(270), borderRadius: r(10) },
-  kicker: { color: '#E50914', fontSize: r(14), fontWeight: '800', letterSpacing: 2 },
+  kicker: { color: '#C81D2C', fontSize: r(14), fontWeight: '800', letterSpacing: 2 },
   title: { color: '#fff', fontSize: r(34), fontWeight: '900', marginTop: r(8) },
   sub: { color: '#A3A3A3', fontSize: r(22), marginTop: r(6) },
   row: { flexDirection: 'row', gap: r(16), marginTop: r(28) },
-  btn: { paddingHorizontal: r(36), paddingVertical: r(16), borderRadius: r(12), backgroundColor: '#1F1F1F', borderWidth: 3, borderColor: 'transparent' },
-  btnRed: { backgroundColor: '#E50914' },
+  btn: { paddingHorizontal: r(36), paddingVertical: r(16), borderRadius: 999, backgroundColor: '#222027', borderWidth: 3, borderColor: 'transparent' },
+  btnRed: { backgroundColor: '#C81D2C' },
   btnFoc: { borderColor: '#fff', transform: [{ scale: 1.06 }] },
   btnTxt: { color: '#fff', fontSize: r(20), fontWeight: '800' },
 });

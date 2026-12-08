@@ -1,12 +1,13 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  ActivityIndicator, TextInput, RefreshControl, AppState, Modal,
+  ActivityIndicator, TextInput, RefreshControl, AppState, Modal, ScrollView,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'react-native';
 import api from '../../lib/api';
 import { setQueue, iptvFav, isFavorite, streamUrl } from '../../lib/iptvStore';
@@ -22,20 +23,16 @@ const SPECIAL = [
 const isSpecial = (id) => id === FAV || id === RECENT;
 let _memCache = null;
 
-function TLItem({ state, title, sub, last }) {
-  const color = state === 'done' ? '#22C55E' : state === 'doing' ? '#FBBF24' : '#555';
+function Step({ state, title, sub }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 14 }}>
-      <View style={{ alignItems: 'center' }}>
-        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: color, backgroundColor: state === 'done' ? '#22C55E' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-          {state === 'done' && <Ionicons name="checkmark" size={14} color="#0a0a0a" />}
-        </View>
-        {!last && <View style={{ width: 2, flex: 1, minHeight: 26, backgroundColor: state === 'done' ? '#22C55E' : '#333' }} />}
+    <View style={styles.step}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.stepTitle, state === 'todo' && { color: '#8B8691' }]}>{title}</Text>
+        {sub ? <Text style={styles.stepSub}>{sub}</Text> : null}
       </View>
-      <View style={{ paddingBottom: last ? 0 : 14 }}>
-        <Text style={{ color: state === 'todo' ? '#888' : state === 'doing' ? '#FBBF24' : '#fff', fontWeight: '800', fontSize: 15 }}>{title}</Text>
-        {sub ? <Text style={{ color: '#888', fontSize: 12.5, marginTop: 2 }}>{sub}</Text> : null}
-      </View>
+      {state === 'done' ? <Ionicons name="checkmark" size={18} color="#4ADE80" />
+        : state === 'doing' ? <ActivityIndicator size="small" color="#C81D2C" />
+        : <Ionicons name="ellipse-outline" size={13} color="#8B8691" />}
     </View>
   );
 }
@@ -286,64 +283,59 @@ export default function IptvScreen() {
 
   if (status === 'loading') return (
     <View style={[styles.center, { paddingTop: insets.top }]}>
-      <ActivityIndicator size="large" color="#E50914" />
+      <ActivityIndicator size="large" color="#C81D2C" />
     </View>
   );
 
   if (status === 'none') return (
-    <View style={[styles.stateRoot, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 90 }]}>
-      <Text style={styles.stateKicker}>SEM IPTV</Text>
-      <Text style={styles.stateH1}>IPTV ao vivo</Text>
-      <View style={styles.stateMid}>
-        <View style={styles.tile}><Ionicons name="tv-outline" size={44} color="#E50914" /></View>
-        <Text style={styles.stateTitle}>Canais ao vivo, 24h</Text>
-        <Text style={styles.sub}>Esportes, notícias, filmes e infantis no mesmo app. Até 2 telas.</Text>
-      </View>
-      {trial?.used ? <Text style={[styles.sub, { color: '#A3A3A3', marginBottom: 12 }]}>Seu teste grátis acabou. Assine para continuar assistindo.</Text> : null}
-      {trialErr ? <Text style={[styles.sub, { color: '#F87171', marginBottom: 12 }]}>{trialErr}</Text> : null}
+    <ScrollView style={styles.container} contentContainerStyle={[styles.stateRoot, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 }]}>
+      <View style={styles.redBadge}><Text style={styles.redBadgeTxt}>SEM IPTV</Text></View>
+      <Text style={styles.stateH1}>Canais ao vivo, 24h</Text>
+      <Text style={styles.lead}>Esportes, notícias, filmes e infantis no mesmo app. Até 2 telas.</Text>
+      <LinearGradient colors={['#2A4A80', '#16294A', '#0A0F1A']} style={styles.promo}>
+        <Text style={styles.promoTitle}>IPTV ao vivo</Text>
+        <Text style={styles.promoSub}>Mais de 60 mil conteúdos</Text>
+      </LinearGradient>
+      {trial?.used ? <Text style={styles.stateNote}>Seu teste grátis acabou. Assine para continuar assistindo.</Text> : null}
+      {trialErr ? <Text style={[styles.stateNote, { color: '#F87171' }]}>{trialErr}</Text> : null}
       {trial?.available ? (
         <TouchableOpacity style={styles.bigBtn} onPress={startTrial} disabled={trialBusy} activeOpacity={0.9}>
           {trialBusy ? <ActivityIndicator color="#fff" /> : <Text style={styles.bigBtnTxt}>Testar grátis por {trial.hours} {trial.hours === 1 ? 'hora' : 'horas'}</Text>}
         </TouchableOpacity>
       ) : null}
       {!token ? (
-        <TouchableOpacity style={styles.ghostBtn} onPress={() => router.push('/(auth)/login')} activeOpacity={0.9}>
+        <TouchableOpacity style={styles.softBtn} onPress={() => router.push('/(auth)/login')} activeOpacity={0.9}>
           <Text style={styles.bigBtnTxt}>Entrar para usar o IPTV</Text>
         </TouchableOpacity>
       ) : null}
-      <TouchableOpacity style={trial?.available ? styles.ghostBtn : styles.bigBtn} onPress={() => router.push('/iptv-plans')} activeOpacity={0.9}>
+      <TouchableOpacity style={trial?.available ? styles.softBtn : styles.bigBtn} onPress={() => router.push('/iptv-plans')} activeOpacity={0.9}>
         <Text style={styles.bigBtnTxt}>Ver planos a partir de R$ 11,90</Text>
-        <Text style={{ color: '#fff', fontSize: 12, opacity: 0.85, marginTop: 2 }}>Mais de 60 mil conteúdos</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.ghostBtn} onPress={() => router.push('/iptv-fornecedor')} activeOpacity={0.9}>
         <Text style={styles.ghostTxt}>Já tenho IPTV de outro fornecedor</Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 
   if (status === 'pending') return (
-    <View style={[styles.stateRoot, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 90 }]}>
-      <Text style={styles.stateKicker}>AGUARDANDO ATIVAÇÃO</Text>
-      <View style={styles.pendHead}>
-        <Text style={styles.stateH1}>{pendingInfo?.plan_name || 'IPTV'}</Text>
-        <View style={styles.pendBadge}><Text style={styles.pendTxt}>Pendente</Text></View>
+    <ScrollView style={styles.container} contentContainerStyle={[styles.stateRoot, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32 }]}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', minHeight: 220, gap: 18 }}>
+        <View style={styles.redBadge}><Text style={styles.redBadgeTxt}>AGUARDANDO ATIVAÇÃO</Text></View>
+        <ActivityIndicator size={72} color="#C81D2C" />
+        <Text style={styles.lead}>Pagamento recebido. Você recebe uma notificação quando o acesso estiver pronto.</Text>
       </View>
-      <Text style={[styles.sub, { textAlign: 'left', marginTop: 8 }]}>Pagamento recebido. Estamos ligando seu acesso — você recebe uma notificação quando estiver pronto.</Text>
-      <View style={styles.timeline}>
-        <TLItem state="done" title="Pagamento confirmado" sub={pendingInfo?.ordered_at ? new Date(pendingInfo.ordered_at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''} />
-        <TLItem state="doing" title="Ativando" sub="Normalmente em até 30 min" />
-        <TLItem state="todo" title="Pronto para assistir" last />
-      </View>
-      <View style={{ flex: 1 }} />
+      <Step state="done" title="Pagamento confirmado" sub={pendingInfo?.ordered_at ? new Date(pendingInfo.ordered_at).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''} />
+      <Step state="doing" title="Ativando" sub="Normalmente em até 30 min" />
+      <Step state="todo" title="Pronto para assistir" />
       <TouchableOpacity style={styles.bigBtn} onPress={checkStatus} activeOpacity={0.9}><Text style={styles.bigBtnTxt}>Verificar agora</Text></TouchableOpacity>
       <TouchableOpacity style={styles.ghostBtn} onPress={() => router.push('/ajuda')}><Text style={styles.ghostTxt}>Falar com o suporte</Text></TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.liveHead}>
-        <Text style={styles.liveH1}>Ao vivo</Text>
+        <Text style={styles.liveH1}>IPTV</Text>
         {external ? (
           <TouchableOpacity style={styles.activeBadge} onPress={() => router.push('/iptv-fornecedor')}>
             <Text style={styles.activeTxt}>Meu fornecedor · Editar</Text>
@@ -355,20 +347,33 @@ export default function IptvScreen() {
         ) : <View style={styles.activeBadge}><Text style={styles.activeTxt}>IPTV ativo</Text></View>}
       </View>
 
+      <Text style={styles.label}>Buscar canal</Text>
       <View style={styles.searchBox}>
-        <Ionicons name="search" size={18} color="#888" />
-        <TextInput style={styles.searchInput} placeholder="Buscar canal" placeholderTextColor="#666" value={search} onChangeText={setSearch} />
-        {search ? <TouchableOpacity onPress={() => setSearch('')}><Ionicons name="close-circle" size={18} color="#888" /></TouchableOpacity> : null}
+        <TextInput style={styles.searchInput} accessibilityLabel="Buscar canal" value={search} onChangeText={setSearch} />
+        {search ? <TouchableOpacity accessibilityLabel="Limpar" onPress={() => setSearch('')}><Ionicons name="close-circle" size={18} color="#8B8691" /></TouchableOpacity> : null}
       </View>
 
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={styles.chipsRow}>
+        {[
+          ['Ao vivo', !isSpecial(catId), () => setCatId(categories[0]?.category_id || null)],
+          ['Favoritos', catId === FAV, () => setCatId(FAV)],
+          ['Vistos', catId === RECENT, () => setCatId(RECENT)],
+          ['Filmes', false, () => router.push('/(tabs)/filmes')],
+          ['Séries', false, () => router.push('/(tabs)/series')],
+          ['Meu fornecedor', false, () => router.push('/iptv-fornecedor')],
+        ].map(([label, on, go]) => (
+          <TouchableOpacity key={label} accessibilityState={{ selected: on }} style={[styles.catChip, on && styles.catOn]} onPress={go} activeOpacity={0.8}>
+            <Text style={[styles.catTxt, on && { color: '#111' }]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
       <TouchableOpacity style={styles.catPick} activeOpacity={0.85} onPress={() => setCatModal(true)}>
-        <View style={styles.catPickIcon}><Ionicons name="grid-outline" size={20} color="#fff" /></View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.catPickK}>CATEGORIA</Text>
+          <Text style={styles.catPickK}>Categoria</Text>
           <Text style={styles.catPickV} numberOfLines={1}>{curCat?.category_name || 'Escolher categoria'}</Text>
         </View>
-        <Text style={styles.catPickN}>{categories.length} categorias</Text>
-        <Ionicons name="chevron-down" size={18} color="#A3A3A3" />
+        <Ionicons name="caret-down" size={13} color="#C9C5CE" />
       </TouchableOpacity>
 
       <Modal visible={catModal} animationType="slide" transparent onRequestClose={() => setCatModal(false)}>
@@ -388,7 +393,7 @@ export default function IptvScreen() {
                 return (
                   <TouchableOpacity style={[styles.cmCard, on && styles.cmCardOn, item.category_id === FAV && { borderColor: 'rgba(251,191,36,0.5)' }]} activeOpacity={0.85}
                     onPress={() => { setCatId(item.category_id); setCatModal(false); }}>
-                    {special ? <Ionicons name={item.icon} size={18} color={item.color} /> : <Ionicons name="tv-outline" size={18} color={on ? '#E50914' : '#888'} />}
+                    {special ? <Ionicons name={item.icon} size={18} color={item.color} /> : <Ionicons name="tv-outline" size={18} color={on ? '#C81D2C' : '#888'} />}
                     <Text style={[styles.cmTxt, on && { color: '#fff' }]} numberOfLines={2}>{item.category_name}</Text>
                     {special ? <Text style={styles.cmCount}>{countOf(item.category_id)}</Text> : null}
                   </TouchableOpacity>
@@ -399,56 +404,35 @@ export default function IptvScreen() {
         </View>
       </Modal>
 
-      <View>
-        <FlatList
-          horizontal showsHorizontalScrollIndicator={false} data={[...SPECIAL, ...categories]}
-          keyExtractor={c => String(c.category_id)} contentContainerStyle={styles.chipsRow} style={{ flexGrow: 0 }}
-          renderItem={({ item }) => {
-            const fav = item.category_id === FAV;
-            const on = catId === item.category_id;
-            return (
-              <TouchableOpacity activeOpacity={0.8} onPress={() => setCatId(item.category_id)}
-                style={[styles.catChip, fav && styles.catFav, on && styles.catOn]}>
-                {item.icon && <Ionicons name={item.icon} size={15} color={on ? '#111' : item.color} />}
-                <Text style={[styles.catTxt, fav && !on && { color: '#FBBF24' }, on && { color: '#111' }]} numberOfLines={1}>{item.category_name}</Text>
-              </TouchableOpacity>
-            );
-          }}
-        />
-      </View>
-
       <Text style={styles.count}>
-        {chLoading ? 'Carregando canais…' : `${shown.length} ${shown.length === 1 ? 'canal' : 'canais'}${curCat ? ` em ${curCat.category_name}` : ''} · segure para favoritar`}
+        {chLoading ? 'Carregando canais…' : `${shown.length} ${shown.length === 1 ? 'canal' : 'canais'} · segure para favoritar`}
       </Text>
 
       {chLoading ? (
-        <View style={styles.grid2}>
-          {[0, 1, 2, 3, 4, 5].map(i => <View key={i} style={[styles.chCard, { height: 128, opacity: 0.5 }]} />)}
-        </View>
+        <ActivityIndicator color="#C81D2C" style={{ marginTop: 30 }} />
       ) : shown.length === 0 ? (
         <View style={styles.emptyBox}>
-          <View style={styles.tile}><Ionicons name={catId === FAV ? 'star-outline' : catId === RECENT ? 'time-outline' : 'search'} size={30} color="#888" /></View>
           <Text style={styles.stateTitle}>{search ? 'Nenhum canal encontrado' : catId === FAV ? 'Nenhum favorito ainda' : catId === RECENT ? 'Nada visto ainda' : 'Nenhum canal encontrado'}</Text>
-          <Text style={styles.sub}>{search ? 'Tente outro nome ou procure em todas as categorias.' : catId === FAV ? 'Toque na ★ de um canal, ou segure nele, para ele aparecer aqui.' : catId === RECENT ? 'Os canais que você assistir aparecem aqui.' : 'Escolha outra categoria.'}</Text>
+          <Text style={styles.sub}>{search ? 'Tente outro nome ou procure em outra categoria.' : catId === FAV ? 'Toque na estrela de um canal, ou segure nele, para ele aparecer aqui.' : catId === RECENT ? 'Os canais que você assistir aparecem aqui.' : 'Escolha outra categoria.'}</Text>
           {search ? <TouchableOpacity style={styles.ghostBtn2} onPress={() => setSearch('')}><Text style={styles.ghostTxt}>Limpar busca</Text></TouchableOpacity> : null}
         </View>
       ) : (
         <FlatList
-          data={shown} numColumns={2} keyExtractor={c => String(c.stream_id)}
-          columnWrapperStyle={{ gap: 12 }} contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 12 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => fetchCategories(true)} tintColor="#E50914" colors={['#E50914']} />}
+          data={shown} keyExtractor={c => String(c.stream_id)}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => fetchCategories(true)} tintColor="#C81D2C" colors={['#C81D2C']} />}
           renderItem={({ item, index }) => {
             const isFav = isFavorite(favs, item.stream_id);
             return (
-              <TouchableOpacity style={[styles.chCard, playing === item.stream_id && { borderColor: '#E50914' }]} activeOpacity={0.85} onPress={() => openChannel(item, index)} onLongPress={() => toggleFav(item)} delayLongPress={350}>
-                <View style={styles.chTop}>
-                  <View style={styles.logoBox}>
-                    {item.stream_icon ? <Image source={{ uri: item.stream_icon }} style={{ width: 44, height: 30 }} resizeMode="contain" /> : <Text style={styles.logoTxt}>{(item.name || '?').slice(0, 5).toUpperCase()}</Text>}
-                  </View>
-                  <TouchableOpacity hitSlop={10} onPress={() => toggleFav(item)}><Ionicons name={isFav ? 'star' : 'star-outline'} size={22} color={isFav ? '#FBBF24' : '#888'} /></TouchableOpacity>
+              <TouchableOpacity style={styles.chRow} activeOpacity={0.8} onPress={() => openChannel(item, index)} onLongPress={() => toggleFav(item)} delayLongPress={350}>
+                <View style={[styles.logoBox, playing === item.stream_id && { borderColor: '#C81D2C' }]}>
+                  {item.stream_icon ? <Image source={{ uri: item.stream_icon }} style={{ width: 84, height: 46 }} resizeMode="contain" /> : <Text style={styles.logoTxt}>{(item.name || '?').slice(0, 5).toUpperCase()}</Text>}
                 </View>
-                <Text style={styles.chName} numberOfLines={2}>{item.name}</Text>
-                <View style={styles.chLive}><View style={styles.liveDot} /><Text style={styles.chLiveTxt} numberOfLines={1}>{playing === item.stream_id ? 'Abrindo…' : 'Ao vivo'}</Text></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.chName} numberOfLines={2}>{item.name}</Text>
+                  <View style={styles.chLive}><View style={styles.liveDot} /><Text style={styles.chLiveTxt}>{playing === item.stream_id ? 'Abrindo…' : 'Ao vivo'}</Text></View>
+                </View>
+                <TouchableOpacity accessibilityLabel="Favorito" hitSlop={10} onPress={() => toggleFav(item)}><Ionicons name={isFav ? 'star' : 'star-outline'} size={20} color={isFav ? '#FBBF24' : '#8B8691'} /></TouchableOpacity>
               </TouchableOpacity>
             );
           }}
@@ -460,74 +444,60 @@ export default function IptvScreen() {
 }
 
 const styles = StyleSheet.create({
-  toast:       { position: 'absolute', left: 24, right: 24, bottom: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#262626', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  toast:       { position: 'absolute', left: 24, right: 24, bottom: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#2D2A33', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
   toastTxt:    { color: '#fff', fontWeight: '700', fontSize: 14, flexShrink: 1 },
-  catPick:     { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: '#141414', borderWidth: 1, borderColor: '#262626' },
-  catPickIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
-  catPickK:    { color: '#888', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
-  catPickV:    { color: '#fff', fontSize: 17, fontWeight: '800', marginTop: 1 },
-  catPickN:    { color: '#777', fontSize: 12 },
+  catPick: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1C1A20' },
+  catPickK: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  catPickV: { color: '#8B8691', fontSize: 12, marginTop: 1 },
   cmOverlay:   { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
   cmSheet:     { maxHeight: '85%', backgroundColor: '#101010', borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   cmHead:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingBottom: 6 },
   cmTitle:     { color: '#fff', fontSize: 22, fontWeight: '900' },
-  cmClose:     { width: 40, height: 40, borderRadius: 12, backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center' },
-  cmCard:      { flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, backgroundColor: '#161616', borderWidth: 1.5, borderColor: '#222' },
-  cmCardOn:    { borderColor: '#E50914', backgroundColor: 'rgba(229,9,20,0.10)' },
+  cmClose:     { width: 40, height: 40, borderRadius: 12, backgroundColor: '#222027', alignItems: 'center', justifyContent: 'center' },
+  cmCard:      { flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, backgroundColor: '#18161B', borderWidth: 1.5, borderColor: '#26232B' },
+  cmCardOn:    { borderColor: '#C81D2C', backgroundColor: 'rgba(200,29,44,0.10)' },
   cmTxt:       { flex: 1, color: '#CFCFCF', fontSize: 15, fontWeight: '700' },
   cmCount:     { color: '#FBBF24', fontWeight: '800' },
   liveHead:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
   liveH1:      { color: '#fff', fontSize: 30, fontWeight: '900' },
   activeBadge: { backgroundColor: 'rgba(34,197,94,0.16)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
   activeTxt:   { color: '#22C55E', fontWeight: '900', fontSize: 13 },
-  searchBox:   { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, height: 50, borderRadius: 14, backgroundColor: '#141414', borderWidth: 1, borderColor: '#262626', paddingHorizontal: 14 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, height: 48, borderRadius: 12, backgroundColor: '#1C1A20', borderWidth: 1, borderColor: '#39353F', paddingHorizontal: 14 },
   searchInput: { flex: 1, color: '#fff', fontSize: 16, padding: 0 },
-  chipsRow:    { paddingHorizontal: 16, paddingVertical: 14, gap: 8 },
-  catChip:     { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: '#333', backgroundColor: 'transparent' },
-  catFav:      { borderColor: 'rgba(251,191,36,0.5)', backgroundColor: 'rgba(251,191,36,0.08)' },
-  catOn:       { backgroundColor: '#E5E5E5', borderColor: '#E5E5E5' },
-  catTxt:      { color: '#E5E5E5', fontWeight: '700', fontSize: 15, maxWidth: 160 },
-  count:       { color: '#A3A3A3', fontSize: 14, paddingHorizontal: 16, marginBottom: 2 },
-  grid2:       { flexDirection: 'row', flexWrap: 'wrap', gap: 12, padding: 16 },
-  chCard:      { flex: 1, minWidth: '45%', backgroundColor: '#141414', borderRadius: 16, padding: 14, gap: 10, borderWidth: 2, borderColor: '#1F1F1F' },
-  chTop:       { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  logoBox:     { minWidth: 56, height: 40, borderRadius: 8, backgroundColor: '#1F3A2A', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  chipsRow: { paddingHorizontal: 16, paddingVertical: 14, gap: 8 },
+  catChip: { height: 34, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', justifyContent: 'center' },
+  catOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  catTxt: { color: '#E5E5E5', fontWeight: '600', fontSize: 13 },
+  count: { color: '#8B8691', fontSize: 12, paddingHorizontal: 16, marginTop: 10 },
+  logoBox: { width: 112, height: 64, borderRadius: 10, borderWidth: 1, borderColor: '#222027', backgroundColor: '#222027', alignItems: 'center', justifyContent: 'center' },
   logoTxt:     { color: '#fff', fontWeight: '900', fontSize: 12 },
-  chName:      { color: '#fff', fontSize: 17, fontWeight: '800', minHeight: 44 },
-  chLive:      { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chName: { color: '#fff', fontSize: 13.5, fontWeight: '800' },
+  chLive: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   liveDot:     { width: 7, height: 7, borderRadius: 4, backgroundColor: '#F87171' },
-  chLiveTxt:   { color: '#A3A3A3', fontSize: 13, flex: 1 },
+  chLiveTxt: { color: '#8B8691', fontSize: 12 },
   emptyBox:    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 32, paddingBottom: 60 },
-  ghostBtn2:   { height: 46, paddingHorizontal: 24, borderRadius: 12, borderWidth: 1, borderColor: '#333', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  stateRoot:   { flex: 1, backgroundColor: '#0A0A0A', paddingHorizontal: 16 },
-  stateKicker: { color: '#888', fontSize: 12, fontWeight: '800', letterSpacing: 2 },
-  stateH1:     { color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 4 },
-  stateMid:    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
-  tile:        { width: 96, height: 96, borderRadius: 24, backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center' },
-  stateTitle:  { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center' },
-  bigBtn:      { height: 56, borderRadius: 14, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
-  bigBtnTxt:   { color: '#fff', fontSize: 17, fontWeight: '800' },
-  ghostBtn:    { height: 52, borderRadius: 14, borderWidth: 1, borderColor: '#333', alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+  ghostBtn2:   { height: 46, paddingHorizontal: 24, borderRadius: 12, borderWidth: 1, borderColor: '#39353F', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  stateRoot: { flexGrow: 1, paddingHorizontal: 20, gap: 12 },
+  stateH1: { color: '#fff', fontSize: 28, fontWeight: '900' },
+  stateTitle: { color: '#fff', fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  bigBtn: { height: 48, borderRadius: 999, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center' },
+  bigBtnTxt: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  ghostBtn: { height: 48, borderRadius: 999, borderWidth: 1, borderColor: '#5A5560', alignItems: 'center', justifyContent: 'center' },
   ghostTxt:    { color: '#fff', fontWeight: '700', fontSize: 15 },
-  pendHead:    { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pendBadge:   { backgroundColor: 'rgba(251,191,36,0.16)', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 },
-  pendTxt:     { color: '#FBBF24', fontWeight: '900', fontSize: 11 },
-  timeline:    { marginTop: 22, backgroundColor: '#141414', borderRadius: 16, padding: 18, borderWidth: 1, borderColor: '#1F1F1F' },
-  container:   { flex: 1, backgroundColor: '#0a0a0a' },
-  center:      { flex: 1, backgroundColor: '#0a0a0a', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 32 },
-  icon:        { fontSize: 52, marginBottom: 4 },
-  title:       { color: '#fff', fontSize: 20, fontWeight: '800', textAlign: 'center' },
-  pendingPlan: { color: '#E50914', fontWeight: '700', fontSize: 14 },
-  sub:         { color: '#555', fontSize: 13, textAlign: 'center', lineHeight: 20 },
-  btn:         { backgroundColor: '#E50914', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10, marginTop: 4 },
-  btnText:     { color: '#fff', fontWeight: '700', fontSize: 14 },
-  header:      { paddingHorizontal: 16, paddingVertical: 12 },
-  headerTitle: { color: '#fff', fontSize: 20, fontWeight: '800' },
-  headerSub:   { color: '#555', fontSize: 12, marginTop: 2 },
-  search:      { backgroundColor: '#141414', color: '#fff', padding: 11, marginHorizontal: 12, marginBottom: 8, borderRadius: 10, borderWidth: 1, borderColor: '#222', fontSize: 14 },
-  grid:        { paddingHorizontal: 8, paddingBottom: 16, gap: 8 },
-  card:        { flex: 1, margin: 4, backgroundColor: '#141414', borderRadius: 10, padding: 14, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#1e1e1e', minHeight: 60 },
-  cardName:    { flex: 1, color: '#fff', fontSize: 13, fontWeight: '600' },
-  cardArrow:   { color: '#444', fontSize: 18, marginLeft: 6 },
-  empty:       { color: '#333', textAlign: 'center', fontSize: 14, marginTop: 40 },
+  container:   { flex: 1, backgroundColor: '#0F0E11' },
+  center:      { flex: 1, backgroundColor: '#0F0E11', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 32 },
+  sub: { color: '#8B8691', fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  label: { color: '#8B8691', fontSize: 12.5, marginHorizontal: 16, marginBottom: 6 },
+  chRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7 },
+  redBadge: { alignSelf: 'flex-start', backgroundColor: '#C81D2C', borderRadius: 6, paddingHorizontal: 9, paddingVertical: 4 },
+  redBadgeTxt: { color: '#fff', fontSize: 11, fontWeight: '900' },
+  lead: { color: '#8B8691', fontSize: 14, lineHeight: 21 },
+  stateNote: { color: '#A39FA9', fontSize: 13, textAlign: 'center' },
+  promo: { height: 260, borderRadius: 16, padding: 16, justifyContent: 'flex-end' },
+  promoTitle: { color: '#fff', fontSize: 30, fontWeight: '900' },
+  promoSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12.5, marginTop: 4 },
+  softBtn: { height: 48, borderRadius: 999, backgroundColor: '#26232B', alignItems: 'center', justifyContent: 'center' },
+  step: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: '#1C1A20' },
+  stepTitle: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  stepSub: { color: '#8B8691', fontSize: 12, marginTop: 1 },
 });

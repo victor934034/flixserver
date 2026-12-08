@@ -96,8 +96,8 @@ function Banners() {
             <button className={view === 'tv' ? s.segOn : ''} onClick={() => setView('tv')}>TV</button>
             <button className={view === 'phone' ? s.segOn : ''} onClick={() => setView('phone')}>Celular</button>
           </div>
-          <div className={`${s.screen} ${view === 'phone' ? s.phone : ''}`} style={first?.backdrop_url ? { backgroundImage: `linear-gradient(0deg,#0A0A0A 8%,transparent 70%),url(${first.backdrop_url})` } : undefined}>
-            <div className={s.ptxt}><b>{first?.title || 'Sem banner'}</b>{first && <span>▶ Assistir</span>}</div>
+          <div className={`${s.screen} ${view === 'phone' ? s.phone : ''}`} style={first?.backdrop_url ? { backgroundImage: `linear-gradient(0deg,#0B0A0C 8%,transparent 70%),url(${first.backdrop_url})` } : undefined}>
+            <div className={s.ptxt}><b>{first?.title || 'Sem banner'}</b>{first && <span>Assistir</span>}</div>
           </div>
         </div>
       </div>

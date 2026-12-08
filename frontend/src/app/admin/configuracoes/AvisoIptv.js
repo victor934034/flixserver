@@ -36,7 +36,7 @@ export default function AvisoIptv({ initialPublication }) {
         <li>Celular, TV e computador com a mesma conta</li>
       </ul>
       <p>O IPTV é a única opção paga do app. O catálogo do FlixHome continua gratuito.</p>
-      <p>🎁 Teste grátis por 1 hora, uma vez por pessoa. <small style={{ color: 'var(--text-muted)' }}>(aparece só para quem ainda pode testar, com o botão “Testar grátis”)</small></p>
+      <p>Teste grátis por 1 hora, uma vez por pessoa. <small style={{ color: 'var(--text-muted)' }}>(aparece só para quem ainda pode testar, com o botão “Testar grátis”)</small></p>
       <p role="status" style={{ marginTop: 12, color: 'var(--text-muted)' }}>
         {saving ? 'Salvando...' : active ? 'Publicado' : 'Fora do ar'}
       </p>

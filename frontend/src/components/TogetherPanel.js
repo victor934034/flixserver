@@ -40,11 +40,11 @@ export default function TogetherPanel({ tg, onInvite }) {
 
       <div className={s.voice}>
         {!tg.voice.on ? (
-          <button className={s.btn} onClick={tg.voice.join}>🎙 Entrar na conversa de voz</button>
+          <button className={s.btn} onClick={tg.voice.join}>Entrar na conversa de voz</button>
         ) : (
           <>
             <button className={`${s.btn} ${tg.voice.muted ? s.btnMuted : s.btnOk}`} onClick={tg.voice.toggleMute}>
-              {tg.voice.muted ? '🔇 Microfone mudo' : '🎙 Microfone ligado'}
+              {tg.voice.muted ? 'Microfone mudo' : 'Microfone ligado'}
             </button>
             <button className={s.ghost} onClick={tg.voice.leave}>Sair da voz</button>
           </>

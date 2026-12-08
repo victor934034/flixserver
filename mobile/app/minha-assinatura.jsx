@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../lib/api';
 
-const ACCENT = '#E50914';
+const ACCENT = '#C81D2C';
 const fmtDate = (d) => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/\./g, '');
 const METHOD = { PIX: 'PIX', CREDIT_CARD: 'Cartão', BOLETO: 'Boleto' };
 const PAID = ['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH'];
@@ -132,38 +132,38 @@ export default function MinhaAssinatura() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0A0A0A' },
+  root: { flex: 1, backgroundColor: '#0F0E11' },
   header: { paddingHorizontal: 16, paddingVertical: 8 },
-  back: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1F1F1F', alignItems: 'center', justifyContent: 'center' },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
   kicker: { color: '#888', fontSize: 12, fontWeight: '800', letterSpacing: 2 },
   h1: { color: '#fff', fontSize: 30, fontWeight: '900', marginBottom: 4 },
-  card: { backgroundColor: '#141414', borderRadius: 18, padding: 18, gap: 14, borderWidth: 1, borderColor: '#1F1F1F' },
+  card: { backgroundColor: '#18161B', borderRadius: 18, padding: 18, gap: 14, borderWidth: 1, borderColor: '#222027' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   k: { color: '#888', fontSize: 13 },
   plan: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 2 },
   okBadge: { backgroundColor: 'rgba(34,197,94,0.16)', borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 },
   okTxt: { color: '#22C55E', fontWeight: '900', fontSize: 11 },
   days: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  track: { height: 6, borderRadius: 3, backgroundColor: '#2A2A2A', overflow: 'hidden' },
+  track: { height: 6, borderRadius: 3, backgroundColor: '#2D2A33', overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },
-  btn: { height: 52, borderRadius: 12, backgroundColor: ACCENT, alignItems: 'center', justifyContent: 'center' },
+  btn: { height: 52, borderRadius: 999, backgroundColor: ACCENT, alignItems: 'center', justifyContent: 'center' },
   btnTxt: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  ghost: { height: 50, borderRadius: 12, borderWidth: 1, borderColor: '#333', alignItems: 'center', justifyContent: 'center' },
+  ghost: { height: 50, borderRadius: 12, borderWidth: 1, borderColor: '#39353F', alignItems: 'center', justifyContent: 'center' },
   ghostTxt: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  trialCard: { backgroundColor: 'rgba(229,9,20,0.08)', borderColor: 'rgba(229,9,20,0.4)', alignItems: 'stretch' },
+  trialCard: { backgroundColor: 'rgba(200,29,44,0.08)', borderColor: 'rgba(200,29,44,0.4)', alignItems: 'stretch' },
   trialBadge: { alignSelf: 'center', backgroundColor: ACCENT, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5 },
   trialBadgeTxt: { color: '#fff', fontWeight: '900', fontSize: 12, letterSpacing: 1 },
   center: { color: '#B3B3B3', textAlign: 'center', fontSize: 15 },
   centerSm: { color: '#A3A3A3', textAlign: 'center', fontSize: 13.5, lineHeight: 20 },
   clock: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
-  box: { width: 78, height: 78, borderRadius: 14, backgroundColor: '#0F0F0F', borderWidth: 1, borderColor: '#2A2A2A', alignItems: 'center', justifyContent: 'center' },
+  box: { width: 78, height: 78, borderRadius: 14, backgroundColor: '#121115', borderWidth: 1, borderColor: '#2D2A33', alignItems: 'center', justifyContent: 'center' },
   boxV: { color: '#fff', fontSize: 30, fontWeight: '900' }, boxL: { color: '#888', fontSize: 12 },
   expCard: { alignItems: 'stretch', backgroundColor: '#15120a', borderColor: 'rgba(251,191,36,0.25)' },
   clockIcon: { alignSelf: 'center', width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(251,191,36,0.14)', alignItems: 'center', justifyContent: 'center' },
   expTitle: { color: '#fff', fontSize: 22, fontWeight: '900', textAlign: 'center' },
-  last: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#141414', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#1F1F1F' },
+  last: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#18161B', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#222027' },
   lastV: { color: '#fff', fontWeight: '800', fontSize: 15, marginTop: 2 },
-  hRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#1F1F1F' },
+  hRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#222027' },
   hT: { color: '#E5E5E5', fontWeight: '700', fontSize: 14 },
   st: { fontSize: 12, fontWeight: '800', marginTop: 2 },
 });

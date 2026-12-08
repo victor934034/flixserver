@@ -113,7 +113,7 @@ export default function JuntosSala() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
-        <TouchableOpacity onPress={leave} style={s.back}><Ionicons name="chevron-back" size={24} color="#fff" /></TouchableOpacity>
+        <TouchableOpacity onPress={leave} style={s.back}><Ionicons name="chevron-back" size={22} color="#fff" /></TouchableOpacity>
         <Text style={s.h1}>Sala de espera</Text>
         <View style={[s.chip, ok ? s.chipOk : s.chipWarn]}>
           <View style={[s.dot, { backgroundColor: ok ? '#22C55E' : '#FBBF24' }]} />
@@ -124,7 +124,7 @@ export default function JuntosSala() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
         {/* Conteúdo */}
         <View style={s.card}>
-          {poster ? <Image source={{ uri: poster }} style={s.poster} /> : <View style={[s.poster, { backgroundColor: '#1F1F1F' }]} />}
+          {poster ? <Image source={{ uri: poster }} style={s.poster} /> : <View style={[s.poster, { backgroundColor: '#222027' }]} />}
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <Text style={s.kicker}>ASSISTIR JUNTOS</Text>
             <Text style={s.title} numberOfLines={3}>{title}</Text>
@@ -134,7 +134,7 @@ export default function JuntosSala() {
 
         {/* Link */}
         <View style={s.card2}>
-          <Text style={s.label}>CONVIDE PELO LINK</Text>
+          <Text style={s.label}>Convide pelo link</Text>
           <View style={s.linkRow}>
             <Text style={s.link} numberOfLines={1}>{link}</Text>
             <TouchableOpacity style={[s.copyBtn, copied && { backgroundColor: '#22C55E' }]} onPress={copy}>
@@ -150,11 +150,11 @@ export default function JuntosSala() {
 
         {isHost && (
           <View style={s.card2}>
-            <Text style={s.label}>QUEM CONTROLA PLAY/PAUSE</Text>
+            <Text style={s.label}>Quem controla play/pause</Text>
             <View style={s.seg}>
-              {[['all', 'Todos controlam'], ['host', 'Só eu controlo']].map(([k, l]) => (
+              {[['host', 'Só eu'], ['all', 'Todos']].map(([k, l]) => (
                 <TouchableOpacity key={k} style={[s.segBtn, tg.control === k && s.segOn]} onPress={() => tg.setControl(k)} activeOpacity={0.85}>
-                  <Text style={[s.segTxt, tg.control === k && { color: '#111' }]}>{l}</Text>
+                  <Text style={[s.segTxt, tg.control === k && { color: '#141317' }]}>{l}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -163,7 +163,7 @@ export default function JuntosSala() {
 
         {/* Pessoas */}
         <View style={s.card2}>
-          <Text style={s.label}>NA SALA · {tg.members.length}</Text>
+          <Text style={s.label}>Na sala · {tg.members.length}</Text>
           <View style={s.people}>
             {tg.members.map(m => {
               const mine = m.id === tg.you?.id;
@@ -191,7 +191,7 @@ export default function JuntosSala() {
                 <View key={u.id} style={s.userRow}>
                   <View style={{ flex: 1 }}><Text style={{ color: '#fff', fontWeight: '700' }}>{u.name}</Text><Text style={{ color: '#666', fontSize: 12 }}>{u.hint}</Text></View>
                   <TouchableOpacity disabled={sent[u.id]} onPress={() => invite(u)} style={[s.smallBtn, sent[u.id] && { opacity: 0.6 }]}>
-                    <Text style={{ color: sent[u.id] ? '#22C55E' : '#fff', fontWeight: '700' }}>{sent[u.id] ? '✓ Convidado' : 'Convidar'}</Text>
+                    <Text style={{ color: sent[u.id] ? '#22C55E' : '#fff', fontWeight: '700' }}>{sent[u.id] ? 'Convidado' : 'Convidar'}</Text>
                   </TouchableOpacity>
                 </View>
               ))}
@@ -201,9 +201,9 @@ export default function JuntosSala() {
 
         {/* Chat */}
         <View style={[s.card2, { minHeight: 200 }]}>
-          <Text style={s.label}>CONVERSA</Text>
+          <Text style={s.label}>Conversa</Text>
           <FlatList ref={listRef} data={tg.messages} keyExtractor={m => m.id} scrollEnabled={false} contentContainerStyle={{ gap: 6 }}
-            ListEmptyComponent={<Text style={s.empty}>Diga oi pra galera 👋</Text>}
+            ListEmptyComponent={<Text style={s.empty}>Diga oi pra galera</Text>}
             renderItem={({ item }) => {
               const mine = item.userId === tg.you?.userId;
               return (
@@ -220,7 +220,7 @@ export default function JuntosSala() {
       <View style={[s.footer, { paddingBottom: insets.bottom + 12 }]}>
         <View style={s.inputRow}>
           <TextInput value={text} onChangeText={setText} placeholder="Mensagem…" placeholderTextColor="#666" style={s.input2} maxLength={500} onSubmitEditing={send} returnKeyType="send" />
-          <TouchableOpacity onPress={send} style={[s.sendBtn, !text.trim() && { backgroundColor: '#1F1F1F' }]}><Ionicons name="send" size={18} color="#fff" /></TouchableOpacity>
+          <TouchableOpacity onPress={send} style={[s.sendBtn, !text.trim() && { backgroundColor: '#222027' }]}><Text style={s.sendTxt}>Enviar</Text></TouchableOpacity>
         </View>
         {isHost ? (
           <TouchableOpacity style={[s.startBtn, (!ok || starting) && { opacity: 0.6 }]} disabled={!ok || starting} onPress={start}>
@@ -241,48 +241,49 @@ export default function JuntosSala() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0A0A0A' },
+  root: { flex: 1, backgroundColor: '#0F0E11' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
-  back: { padding: 6 },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
   h1: { flex: 1, color: '#fff', fontSize: 22, fontWeight: '800' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
   chipOk: { backgroundColor: 'rgba(34,197,94,0.16)' }, chipWarn: { backgroundColor: 'rgba(251,191,36,0.16)' },
   dot: { width: 8, height: 8, borderRadius: 4 }, chipTxt: { fontSize: 12, fontWeight: '700' },
-  card: { flexDirection: 'row', gap: 14, backgroundColor: '#141414', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#1F1F1F' },
+  card: { flexDirection: 'row', gap: 14, backgroundColor: '#18161B', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#222027' },
   poster: { width: 84, height: 126, borderRadius: 10 },
-  kicker: { color: '#E50914', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
+  kicker: { color: '#C81D2C', fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
   title: { color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 4 },
   muted: { color: '#888', fontSize: 13, marginTop: 8 },
-  card2: { backgroundColor: '#141414', borderRadius: 16, padding: 14, gap: 12, borderWidth: 1, borderColor: '#1F1F1F' },
-  label: { color: '#888', fontSize: 12, fontWeight: '700', letterSpacing: 1.5 },
-  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#0A0A0A', borderRadius: 12, padding: 6, paddingLeft: 12 },
+  card2: { gap: 10 },
+  label: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#0F0E11', borderRadius: 12, padding: 6, paddingLeft: 12 },
   link: { flex: 1, color: '#E5E5E5', fontSize: 13 },
-  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#E50914', paddingHorizontal: 14, height: 38, borderRadius: 10 },
+  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#C81D2C', paddingHorizontal: 14, height: 38, borderRadius: 999 },
   copyTxt: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  secBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 12, backgroundColor: '#1F1F1F', borderWidth: 1, borderColor: '#333' },
+  secBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, borderRadius: 12, backgroundColor: '#222027', borderWidth: 1, borderColor: '#39353F' },
   secTxt: { color: '#fff', fontWeight: '700' },
   people: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  camBadge: { position: 'absolute', right: 6, top: 40, width: 22, height: 22, borderRadius: 11, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#141414' },
-  seg: { flexDirection: 'row', backgroundColor: '#0A0A0A', borderRadius: 14, padding: 4, borderWidth: 1, borderColor: '#1F1F1F' },
-  segBtn: { flex: 1, height: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  segOn: { backgroundColor: '#E5E5E5' },
-  segTxt: { color: '#A3A3A3', fontWeight: '800', fontSize: 14 },
+  camBadge: { position: 'absolute', right: 6, top: 40, width: 22, height: 22, borderRadius: 11, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#18161B' },
+  seg: { flexDirection: 'row', gap: 8 },
+  segBtn: { height: 34, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1, borderColor: '#39353F', justifyContent: 'center' },
+  segOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  segTxt: { color: '#E5E5E5', fontWeight: '600', fontSize: 13 },
   tip: { color: '#888', fontSize: 12 },
-  input: { backgroundColor: '#0A0A0A', borderWidth: 1, borderColor: '#2A2A2A', borderRadius: 12, color: '#fff', paddingHorizontal: 12, height: 44 },
-  userRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1F1F1F', borderRadius: 12, padding: 10 },
-  smallBtn: { backgroundColor: '#2A2A2A', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  input: { backgroundColor: '#0F0E11', borderWidth: 1, borderColor: '#2D2A33', borderRadius: 12, color: '#fff', paddingHorizontal: 12, height: 44 },
+  userRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#222027', borderRadius: 12, padding: 10 },
+  smallBtn: { backgroundColor: '#2D2A33', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
   empty: { color: '#666', textAlign: 'center', marginTop: 12 },
-  msg: { alignSelf: 'flex-start', backgroundColor: '#1F1F1F', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, maxWidth: '88%' },
-  mine: { alignSelf: 'flex-end', backgroundColor: '#E50914' },
+  msg: { alignSelf: 'flex-start', backgroundColor: '#222027', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, maxWidth: '88%' },
+  mine: { alignSelf: 'flex-end', backgroundColor: '#C81D2C' },
   msgName: { fontSize: 11, fontWeight: '800', marginBottom: 1 },
   msgTxt: { color: '#fff', fontSize: 14 },
-  footer: { paddingHorizontal: 16, paddingTop: 10, gap: 10, borderTopWidth: 1, borderTopColor: '#1F1F1F', backgroundColor: '#0A0A0A' },
+  footer: { paddingHorizontal: 16, paddingTop: 10, gap: 10, borderTopWidth: 1, borderTopColor: '#222027', backgroundColor: '#0F0E11' },
   inputRow: { flexDirection: 'row', gap: 8 },
-  input2: { flex: 1, backgroundColor: '#141414', borderWidth: 1, borderColor: '#2A2A2A', borderRadius: 12, color: '#fff', paddingHorizontal: 12, height: 44 },
-  sendBtn: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
-  startBtn: { height: 52, borderRadius: 12, backgroundColor: '#E50914', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  input2: { flex: 1, backgroundColor: '#18161B', borderWidth: 1, borderColor: '#2D2A33', borderRadius: 12, color: '#fff', paddingHorizontal: 12, height: 44 },
+  sendBtn: { height: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center' },
+  sendTxt: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  startBtn: { height: 52, borderRadius: 999, backgroundColor: '#C81D2C', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   startTxt: { color: '#fff', fontSize: 16, fontWeight: '800' },
-  waiting: { height: 52, borderRadius: 12, backgroundColor: '#141414', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderWidth: 1, borderColor: '#1F1F1F' },
+  waiting: { height: 52, borderRadius: 12, backgroundColor: '#18161B', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderWidth: 1, borderColor: '#222027' },
   pulse: { position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: '#22C55E' },
   waitTxt: { color: '#E5E5E5', fontWeight: '700' },
 });

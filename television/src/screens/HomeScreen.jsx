@@ -89,12 +89,12 @@ const NavItem = React.forwardRef(function NavItem(
           <Ionicons
             name={icon}
             size={ICON_SZ}
-            color={foc ? '#fff' : active ? '#fff' : danger ? '#E50914' : '#888'}
+            color={foc && !danger ? '#111' : foc || active ? '#fff' : danger ? '#C81D2C' : '#888'}
           />
           {active && !foc && <View style={s.navActiveDot} />}
         </View>
         <Animated.Text
-          style={[s.navLabel, (foc || active) && s.navLabelFoc, { opacity: labelOp }]}
+          style={[s.navLabel, (foc || active) && s.navLabelFoc, foc && !danger && s.navLabelDark, { opacity: labelOp }]}
           numberOfLines={1}
         >
           {label}
@@ -148,7 +148,7 @@ const ContentCard = React.forwardRef(function ContentCard({ item, onPress, onFoc
             ? <Image source={{ uri: img }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setImgOk(false)} />
             : (
               <View style={[StyleSheet.absoluteFill, s.cardFallback]}>
-                <Ionicons name={isSer ? 'tv-outline' : 'film-outline'} size={r(36)} color="#3a3a3a" />
+                <Ionicons name={isSer ? 'tv-outline' : 'film-outline'} size={r(36)} color="#413D47" />
               </View>
             )
           }
@@ -233,8 +233,8 @@ const HeroBtn = React.forwardRef(function HeroBtn(
       style={[s.heroBtn, primary ? s.heroBtnPri : s.heroBtnSec, foc && s.heroBtnFoc]}
     >
       <View style={s.heroBtnRow}>
-        <Ionicons name={icon} size={r(20)} color={primary && !foc ? '#000' : '#fff'} />
-        <Text style={[s.heroBtnTxt, primary && !foc && { color: '#000' }]}>{label}</Text>
+        <Ionicons name={icon} size={r(18)} color="#fff" />
+        <Text style={s.heroBtnTxt}>{label}</Text>
       </View>
     </TVPressable>
   );
@@ -271,11 +271,11 @@ function SugItem({ item, onPress }) {
       onBlur={() => setFoc(false)}
       style={[s.sugItem, foc && s.sugItemFoc]}
     >
-      <Ionicons name={isS ? 'tv-outline' : 'film-outline'} size={r(15)} color={foc ? '#E50914' : '#484848'} />
+      <Ionicons name={isS ? 'tv-outline' : 'film-outline'} size={r(15)} color={foc ? '#C81D2C' : '#484848'} />
       <Text style={[s.sugTxt, foc && s.sugTxtFoc]} numberOfLines={1}>
         {item.title || item.name}
       </Text>
-      <Ionicons name="chevron-forward" size={r(13)} color={foc ? '#666' : '#2a2a2a'} />
+      <Ionicons name="chevron-forward" size={r(13)} color={foc ? '#666' : '#2D2A33'} />
     </TVPressable>
   );
 }
@@ -318,7 +318,7 @@ const GridCard = React.forwardRef(function GridCard({ item, onPress, onFocus: no
             ? <Image source={{ uri: img }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setImgOk(false)} />
             : (
               <View style={[StyleSheet.absoluteFill, s.cardFallback]}>
-                <Ionicons name={isSer ? 'tv-outline' : 'film-outline'} size={r(30)} color="#3a3a3a" />
+                <Ionicons name={isSer ? 'tv-outline' : 'film-outline'} size={r(30)} color="#413D47" />
               </View>
             )
           }
@@ -354,7 +354,7 @@ function SearchPanel({ query, onKey, results, defaultItems = [], placeholder, lo
     <View style={s.spRoot}>
       {/* Top: query display */}
       <View style={s.spHeader}>
-        <Ionicons name="search" size={r(20)} color="#E50914" />
+        <Ionicons name="search" size={r(20)} color="#C81D2C" />
         {query ? (
           <Text style={s.spQueryTxt} numberOfLines={1}>
             {query}<Text style={s.spCursor}> |</Text>
@@ -362,7 +362,7 @@ function SearchPanel({ query, onKey, results, defaultItems = [], placeholder, lo
         ) : (
           <Text style={s.spQueryPh} numberOfLines={1}>{placeholder || 'Digite para buscar…'}</Text>
         )}
-        {loading && <ActivityIndicator color="#E50914" size="small" style={{ marginLeft: r(10) }} />}
+        {loading && <ActivityIndicator color="#C81D2C" size="small" style={{ marginLeft: r(10) }} />}
       </View>
 
       {/* Body */}
@@ -548,7 +548,7 @@ function GenreOption({ label, selected, onPress, hasTVPreferredFocus }) {
       <Text style={[s.genreOptionTxt, (foc || selected) && s.genreOptionTxtFoc]} numberOfLines={1}>
         {label}
       </Text>
-      {selected && <Ionicons name="checkmark" size={r(15)} color={foc ? '#fff' : '#E50914'} />}
+      {selected && <Ionicons name="checkmark" size={r(15)} color={foc ? '#fff' : '#C81D2C'} />}
     </TVPressable>
   );
 }
@@ -557,7 +557,7 @@ function GenreOption({ label, selected, onPress, hasTVPreferredFocus }) {
 function EmptyState({ icon, title, desc }) {
   return (
     <View style={s.emptyState}>
-      <Ionicons name={icon} size={r(54)} color="#2a2a2a" />
+      <Ionicons name={icon} size={r(54)} color="#2D2A33" />
       <Text style={s.emptyTitle}>{title}</Text>
       {!!desc && <Text style={s.emptyDesc}>{desc}</Text>}
     </View>
@@ -1210,7 +1210,7 @@ export default function HomeScreen({ navigation }) {
               )}
               {activeNav === 3 && watchLoading && (
                 <View style={s.emptyState}>
-                  <ActivityIndicator color="#E50914" size="large" />
+                  <ActivityIndicator color="#C81D2C" size="large" />
                 </View>
               )}
 
@@ -1304,7 +1304,7 @@ export default function HomeScreen({ navigation }) {
 
                   {catalogLoading && !(activeNav === 1 ? catalogMovies : catalogSeries)?.length ? (
                     <View style={s.emptyState}>
-                      <ActivityIndicator color="#E50914" size="large" />
+                      <ActivityIndicator color="#C81D2C" size="large" />
                     </View>
                   ) : (
                     <FlatList
@@ -1319,7 +1319,7 @@ export default function HomeScreen({ navigation }) {
                       removeClippedSubviews={false}
                       columnWrapperStyle={{ gap: GRID_GAP }}
                       contentContainerStyle={{ paddingBottom: r(40), gap: GRID_GAP }}
-                      ListFooterComponent={vod.loading && vod.merged ? <ActivityIndicator color="#E50914" style={{ margin: r(20) }} /> : null}
+                      ListFooterComponent={vod.loading && vod.merged ? <ActivityIndicator color="#C81D2C" style={{ margin: r(20) }} /> : null}
                       ListEmptyComponent={!catalogLoading && !vod.loading ? (
                         <EmptyState
                           icon={activeNav === 1 ? 'film-outline' : 'tv-outline'}
@@ -1386,10 +1386,10 @@ const s = StyleSheet.create({
   },
   logoIconBox: {
     width: r(38), height: r(38), borderRadius: r(9),
-    backgroundColor: '#E50914', justifyContent: 'center', alignItems: 'center', flexShrink: 0,
+    backgroundColor: '#C81D2C', justifyContent: 'center', alignItems: 'center', flexShrink: 0,
   },
   logoIconTxt: { fontSize: r(22), fontWeight: '900', color: '#fff' },
-  logoWordmark: { fontSize: r(17), fontWeight: '900', color: '#E50914', letterSpacing: r(2), flexShrink: 1 },
+  logoWordmark: { fontSize: r(17), fontWeight: '900', color: '#C81D2C', letterSpacing: r(2), flexShrink: 1 },
 
   profileBox: {
     flexDirection: 'row', alignItems: 'center', gap: r(10),
@@ -1397,7 +1397,7 @@ const s = StyleSheet.create({
   },
   profileAvatar: {
     width: r(38), height: r(38), borderRadius: r(9), flexShrink: 0,
-    backgroundColor: '#E50914', justifyContent: 'center', alignItems: 'center', overflow: 'hidden',
+    backgroundColor: '#C81D2C', justifyContent: 'center', alignItems: 'center', overflow: 'hidden',
   },
   profileAvatarImg: { width: r(38), height: r(38) },
   profileAvatarLetter: { fontSize: r(18), fontWeight: '900', color: '#fff' },
@@ -1411,11 +1411,11 @@ const s = StyleSheet.create({
   navItem: { paddingHorizontal: r(8), marginVertical: r(2) },
   navPill: {
     flexDirection: 'row', alignItems: 'center',
-    borderRadius: r(10), paddingVertical: r(10), paddingHorizontal: r(8),
+    borderRadius: 999, paddingVertical: r(10), paddingHorizontal: r(8),
     gap: r(12), minHeight: r(46),
   },
-  navPillFoc:    { backgroundColor: '#E50914' },
-  navPillDanger: { backgroundColor: 'rgba(229,9,20,0.25)' },
+  navPillFoc:    { backgroundColor: '#fff' },
+  navPillDanger: { backgroundColor: 'rgba(200,29,44,0.25)' },
   navPillActive: { backgroundColor: 'rgba(255,255,255,0.07)' },
   navIconWrap: {
     width: r(34), height: r(34), borderRadius: r(8),
@@ -1423,10 +1423,11 @@ const s = StyleSheet.create({
   },
   navActiveDot: {
     position: 'absolute', bottom: r(2), right: r(2),
-    width: r(6), height: r(6), borderRadius: r(3), backgroundColor: '#E50914',
+    width: r(6), height: r(6), borderRadius: r(3), backgroundColor: '#C81D2C',
   },
   navLabel:    { fontSize: r(15), color: '#ccc', fontWeight: '600', flexShrink: 1, letterSpacing: 0.2 },
   navLabelFoc: { color: '#fff', fontWeight: '800' },
+  navLabelDark: { color: '#111' },
 
   content: { flex: 1, overflow: 'hidden' },
   contentOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.65)', zIndex: 10 },
@@ -1438,12 +1439,12 @@ const s = StyleSheet.create({
   },
   spHeader: {
     flexDirection: 'row', alignItems: 'center', gap: r(12),
-    borderBottomWidth: 2, borderBottomColor: 'rgba(229,9,20,0.45)',
+    borderBottomWidth: 2, borderBottomColor: 'rgba(200,29,44,0.45)',
     paddingBottom: r(12), marginBottom: r(16),
   },
   spQueryTxt: { flex: 1, fontSize: r(26), fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
   spQueryPh:  { flex: 1, fontSize: r(26), fontWeight: '400', color: '#282828' },
-  spCursor:   { color: '#E50914' },
+  spCursor:   { color: '#C81D2C' },
 
   spBody: { flex: 1, flexDirection: 'row', gap: r(20) },
 
@@ -1458,11 +1459,11 @@ const s = StyleSheet.create({
     borderRadius: r(8), borderWidth: 2, borderColor: 'transparent',
     justifyContent: 'center', alignItems: 'center',
   },
-  kbKeyFoc:  { backgroundColor: '#E50914', borderColor: '#E50914' },
+  kbKeyFoc:  { backgroundColor: '#fff', borderColor: '#fff' },
   kbKeySpc:  { flex: 1, width: undefined },
   kbKeyDel:  { width: r(90) },
-  kbKeyTxt:  { fontSize: r(14), fontWeight: '700', color: '#555' },
-  kbKeyTxtFoc: { color: '#fff' },
+  kbKeyTxt:  { fontSize: r(14), fontWeight: '700', color: '#ddd' },
+  kbKeyTxtFoc: { color: '#111' },
 
   // Sugestões (abaixo do teclado)
   spSugWrap: {
@@ -1471,7 +1472,7 @@ const s = StyleSheet.create({
     paddingTop: r(10),
   },
   spSugLabel: {
-    color: '#3a3a3a', fontSize: r(10), fontWeight: '700',
+    color: '#413D47', fontSize: r(10), fontWeight: '700',
     letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: r(8),
   },
   sugItem: {
@@ -1486,20 +1487,20 @@ const s = StyleSheet.create({
   },
   sugTxt:    { flex: 1, fontSize: r(14), color: '#555', fontWeight: '500' },
   sugTxtFoc: { color: '#fff', fontWeight: '700' },
-  spSugEmpty: { color: '#2a2a2a', fontSize: r(12), fontStyle: 'italic', marginTop: r(8) },
+  spSugEmpty: { color: '#2D2A33', fontSize: r(12), fontStyle: 'italic', marginTop: r(8) },
 
   // RIGHT panel: 3-column card grid
   spRight: { flex: 1 },
   spGridLabel: {
-    color: '#3a3a3a', fontSize: r(10), fontWeight: '700',
+    color: '#413D47', fontSize: r(10), fontWeight: '700',
     letterSpacing: 0.8, textTransform: 'uppercase',
     marginBottom: r(12),
   },
   gridItem: { flex: 1 },
   gridFrame:    { borderWidth: r(3), borderColor: 'transparent', borderRadius: r(9), marginBottom: r(4) },
   gridFrameFoc: { borderColor: '#fff' },
-  gridImgWrap:  { aspectRatio: 2 / 3, borderRadius: r(6), overflow: 'hidden', backgroundColor: '#1a1a1a' },
-  cardFallback: { backgroundColor: '#1a1a1a', justifyContent: 'center', alignItems: 'center' },
+  gridImgWrap:  { aspectRatio: 2 / 3, borderRadius: r(6), overflow: 'hidden', backgroundColor: '#1C1A20' },
+  cardFallback: { backgroundColor: '#1C1A20', justifyContent: 'center', alignItems: 'center' },
   gridTitle:    { fontSize: r(12), color: '#666', fontWeight: '500', paddingHorizontal: r(2) },
   gridTitleFoc: { color: '#fff', fontWeight: '700' },
 
@@ -1511,33 +1512,33 @@ const s = StyleSheet.create({
   genreDropdownWrap: { position: 'relative' },
   genreBtn: {
     flexDirection: 'row', alignItems: 'center', gap: r(8),
-    backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: r(8),
+    backgroundColor: '#26232B', borderRadius: 999,
     borderWidth: r(2), borderColor: 'transparent',
     paddingHorizontal: r(14), paddingVertical: r(9),
   },
-  filterBtnOn: { backgroundColor: 'rgba(229,9,20,0.25)' },
-  genreBtnFoc: { backgroundColor: '#E50914', borderColor: '#fff' },
+  filterBtnOn: { backgroundColor: 'rgba(200,29,44,0.25)' },
+  genreBtnFoc: { borderColor: '#fff' },
   genreBtnTxt: { color: '#ccc', fontSize: r(14), fontWeight: '700' },
   genreBtnTxtFoc: { color: '#fff' },
   genreMenu: {
     position: 'absolute', top: '100%', left: 0, marginTop: r(6),
-    backgroundColor: '#1a1a1a', borderRadius: r(8), borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: '#1C1A20', borderRadius: r(8), borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
     minWidth: r(220), paddingVertical: r(6), zIndex: 10,
   },
   genreOption: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: r(14), paddingVertical: r(10),
   },
-  genreOptionFoc: { backgroundColor: 'rgba(229,9,20,0.25)' },
+  genreOptionFoc: { backgroundColor: 'rgba(200,29,44,0.25)' },
   genreOptionTxt: { color: '#aaa', fontSize: r(14), fontWeight: '600' },
   genreOptionTxtFoc: { color: '#fff' },
   sectionSearchBtn: {
-    width: r(40), height: r(40), borderRadius: r(8),
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    width: r(40), height: r(40), borderRadius: 999,
+    backgroundColor: '#26232B',
     borderWidth: r(2), borderColor: 'transparent',
     justifyContent: 'center', alignItems: 'center',
   },
-  sectionSearchBtnFoc: { backgroundColor: '#E50914', borderColor: '#fff' },
+  sectionSearchBtnFoc: { borderColor: '#fff' },
 
   // Empty state
   emptyState: { alignItems: 'center', justifyContent: 'center', paddingVertical: r(60) },
@@ -1547,7 +1548,7 @@ const s = StyleSheet.create({
   // Hero
   hero: { justifyContent: 'flex-end', paddingHorizontal: r(40), paddingBottom: r(20) },
   heroBadges: { flexDirection: 'row', alignItems: 'center', gap: r(10), marginBottom: r(8) },
-  ageBadge: { backgroundColor: '#E50914', paddingHorizontal: r(7), paddingVertical: r(2), borderRadius: r(4) },
+  ageBadge: { backgroundColor: '#C81D2C', paddingHorizontal: r(7), paddingVertical: r(2), borderRadius: r(4) },
   ageBadgeTxt: { color: '#fff', fontSize: r(13), fontWeight: '800' },
   heroMeta: { color: '#bbb', fontSize: r(15) },
   heroTitle: {
@@ -1561,10 +1562,10 @@ const s = StyleSheet.create({
     textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: r(4),
   },
   heroActions: { flexDirection: 'row', gap: r(12) },
-  heroBtn: { paddingHorizontal: r(26), paddingVertical: r(13), borderRadius: r(7), borderWidth: r(3), borderColor: 'transparent' },
-  heroBtnPri: { backgroundColor: '#fff' },
-  heroBtnSec: { backgroundColor: 'rgba(80,80,80,0.75)' },
-  heroBtnFoc: { borderColor: '#fff', backgroundColor: 'rgba(255,255,255,0.2)' },
+  heroBtn: { paddingHorizontal: r(24), paddingVertical: r(11), borderRadius: 999, borderWidth: r(3), borderColor: 'transparent' },
+  heroBtnPri: { backgroundColor: '#C81D2C' },
+  heroBtnSec: { backgroundColor: '#26232B' },
+  heroBtnFoc: { borderColor: '#fff' },
   heroBtnRow: { flexDirection: 'row', alignItems: 'center', gap: r(10) },
   heroBtnTxt: { fontSize: r(16), fontWeight: '700', color: '#fff' },
 
@@ -1579,7 +1580,7 @@ const s = StyleSheet.create({
   cardFrameFoc: { borderColor: '#fff' },
   cardImgWrap: {
     width: CARD_W - r(6), height: CARD_H - r(6),
-    borderRadius: r(6), overflow: 'hidden', backgroundColor: '#1a1a1a',
+    borderRadius: r(6), overflow: 'hidden', backgroundColor: '#1C1A20',
   },
   cardOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center' },
   cardRank: { position: 'absolute', left: r(8), bottom: r(2), color: '#fff', fontSize: r(72), fontWeight: '900', textShadowColor: '#000', textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 10, zIndex: 2 },

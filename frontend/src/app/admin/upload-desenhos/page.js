@@ -429,7 +429,7 @@ export default function UploadDesenhosPage() {
                 <div key={r.id} className={styles.resultCard} onClick={() => handleSelectSeries(r)}>
                   {r.poster_url
                     ? <img src={r.poster_url} alt={r.title} className={styles.resultPoster} />
-                    : <div className={styles.resultPoster} style={{ background: '#1a1a1a' }} />
+                    : <div className={styles.resultPoster} style={{ background: '#1A171C' }} />
                   }
                   <div className={styles.resultInfo}>
                     <div className={styles.resultTitle}>{r.title}</div>
@@ -528,7 +528,7 @@ export default function UploadDesenhosPage() {
 
                 {pendingWithFile > 0 && !uploading && (
                   <button className={styles.btnStart} onClick={startUpload}>
-                    ▶ Iniciar Upload ({pendingWithFile})
+                    Iniciar Upload ({pendingWithFile})
                   </button>
                 )}
                 {uploading && <span style={{ marginLeft: 'auto', color: 'var(--warning)', fontWeight: 600, fontSize: '0.9rem' }}>Enviando...</span>}
@@ -589,7 +589,7 @@ export default function UploadDesenhosPage() {
                           <button
                             type="button"
                             onClick={() => retryFaststart(ep)}
-                            style={{ marginLeft: 6, fontSize: 11, padding: '2px 8px', borderRadius: 4, border: '1px solid #444', background: '#222', color: '#ccc', cursor: 'pointer' }}
+                            style={{ marginLeft: 6, fontSize: 11, padding: '2px 8px', borderRadius: 4, border: '1px solid #444', background: '#242027', color: '#ccc', cursor: 'pointer' }}
                           >
                             Tentar de novo
                           </button>

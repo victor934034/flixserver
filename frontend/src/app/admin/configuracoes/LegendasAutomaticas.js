@@ -44,7 +44,7 @@ export default function LegendasAutomaticas() {
       {s && (
         <>
           <p style={{ marginTop: 12 }}>
-            <strong>{s.enabled ? '🟢 Ligado' : '⚪ Desligado'}</strong>
+            <strong>{s.enabled ? 'Ligado' : 'Desligado'}</strong>
             {s.running && ' · procurando agora…'}
             {s.pausedUntil && ` · pausado pelo limite do dia, volta ${fmt(s.pausedUntil)}`}
           </p>

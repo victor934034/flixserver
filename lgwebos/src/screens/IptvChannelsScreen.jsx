@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { iptvAPI } from '../api/index.js';
 import { KEY, useKeyDown } from '../hooks/useNav.js';
 
-const ACCENT    = '#c91c2c';
+const ACCENT    = '#C81D2C';
 const ITEM_H    = 76;
 
 const _cache = {};
@@ -74,7 +74,7 @@ export default function IptvChannelsScreen() {
   });
 
   return (
-    <div style={{ width: '100%', height: '100%', background: '#0a0a0a', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div style={{ width: '100%', height: '100%', background: '#0F0E11', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       {/* Header */}
       <div style={{
         display: 'flex', alignItems: 'center', gap: 20,
@@ -145,12 +145,12 @@ export default function IptvChannelsScreen() {
                   <img
                     src={ch.stream_icon}
                     alt=""
-                    style={{ width: 56, height: 40, objectFit: 'contain', borderRadius: 4, background: '#1a1a1a', flexShrink: 0 }}
+                    style={{ width: 56, height: 40, objectFit: 'contain', borderRadius: 4, background: '#1C1A20', flexShrink: 0 }}
                     onError={e => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
                   />
                 ) : null}
                 <div style={{
-                  width: 56, height: 40, borderRadius: 4, background: '#1a1a1a', flexShrink: 0,
+                  width: 56, height: 40, borderRadius: 4, background: '#1C1A20', flexShrink: 0,
                   alignItems: 'center', justifyContent: 'center',
                   display: ch.stream_icon ? 'none' : 'flex',
                 }}>
@@ -208,6 +208,6 @@ const spinStyle = {
   flexShrink: 0,
 };
 const accentBtn = {
-  background: ACCENT, border: 'none', borderRadius: 10, padding: '13px 32px',
+  background: ACCENT, border: 'none', borderRadius: 999, padding: '13px 32px',
   color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer',
 };

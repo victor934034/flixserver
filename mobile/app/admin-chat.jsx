@@ -60,7 +60,7 @@ export default function AdminChatScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.back} onPress={() => (selected ? setSelected(null) : router.back())}>
-          <Ionicons name="arrow-back" size={22} color="#fff" />
+          <Ionicons name="chevron-back" size={22} color="#fff" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={1}>{selected ? (current?.name || current?.email || 'Usuário') : 'Chat ao vivo'}</Text>
@@ -77,7 +77,7 @@ export default function AdminChatScreen() {
           emptyText="Envie a primeira mensagem."
         />
       ) : loading ? (
-        <View style={styles.center}><ActivityIndicator color="#E50914" /></View>
+        <View style={styles.center}><ActivityIndicator color="#C81D2C" /></View>
       ) : (
         <FlatList
           data={convs}
@@ -105,20 +105,20 @@ export default function AdminChatScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0a0a0a' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#1a1a1a' },
-  back: { padding: 6 },
+  container: { flex: 1, backgroundColor: '#0F0E11' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#1C1A20' },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1C1A20', alignItems: 'center', justifyContent: 'center' },
   title: { color: '#fff', fontSize: 17, fontWeight: '700' },
   subtitle: { color: '#666', fontSize: 12 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   empty: { color: '#666' },
   conv: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#151515' },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center' },
   avatarTxt: { color: '#fff', fontWeight: '700', fontSize: 17 },
   convTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   convName: { flex: 1, color: '#fff', fontWeight: '600', fontSize: 15 },
   convTime: { color: '#666', fontSize: 11 },
   convLast: { flex: 1, color: '#888', fontSize: 13, marginTop: 2 },
-  badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#E50914', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#C81D2C', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   badgeTxt: { color: '#fff', fontSize: 11, fontWeight: '700' },
 });

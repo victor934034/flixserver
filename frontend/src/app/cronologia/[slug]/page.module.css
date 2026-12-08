@@ -5,7 +5,7 @@
   padding: 9rem 3rem 3.5rem;
   background-size: cover;
   background-position: center;
-  background-color: #141414;
+  background-color: #18161B;
 }
 .heroOverlay {
   position: absolute; inset: 0;
@@ -41,7 +41,7 @@
 
 .poster {
   position: relative; width: 90px; height: 130px; border-radius: 6px; overflow: hidden;
-  flex-shrink: 0; background: #1a1a1a;
+  flex-shrink: 0; background: #1C1A20;
   transition: transform 0.2s;
 }
 .card:hover .poster { transform: scale(1.04); }

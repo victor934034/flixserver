@@ -22,11 +22,11 @@ export default function TrialBar() {
 
   if (!trial?.available) return null;
   return (
-    <div style={{ position: 'relative', zIndex: 5, marginTop: 64, display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', padding: '12px 3%', background: 'rgba(229,9,20,0.10)', borderBottom: '1px solid rgba(229,9,20,0.4)', fontFamily: 'Inter, system-ui, sans-serif' }}>
-      <span style={{ background: '#E50914', color: '#fff', fontSize: 11, fontWeight: 900, letterSpacing: 1, padding: '4px 10px', borderRadius: 999 }}>TESTE GRÁTIS</span>
+    <div style={{ position: 'relative', zIndex: 5, marginTop: 'var(--nav-h, 64px)', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', padding: '12px 3%', background: 'rgba(200,29,44,0.10)', borderBottom: '1px solid rgba(200,29,44,0.4)', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <span style={{ background: '#C81D2C', color: '#fff', fontSize: 11, fontWeight: 900, letterSpacing: 1, padding: '4px 10px', borderRadius: 999 }}>TESTE GRÁTIS</span>
       <span style={{ color: '#E5E5E5', fontSize: 14 }}>Experimente o FlixHome por {trial.days} dias, sem cartão.</span>
       {err && <span style={{ color: '#F87171', fontSize: 13 }}>{err}</span>}
-      <button onClick={start} disabled={busy} style={{ marginLeft: 'auto', height: 38, padding: '0 20px', border: 0, borderRadius: 10, background: '#E50914', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer', opacity: busy ? 0.6 : 1 }}>
+      <button onClick={start} disabled={busy} style={{ marginLeft: 'auto', height: 38, padding: '0 20px', border: 0, borderRadius: 999, background: '#C81D2C', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer', opacity: busy ? 0.6 : 1 }}>
         {busy ? 'Ativando…' : 'Começar teste grátis'}
       </button>
     </div>

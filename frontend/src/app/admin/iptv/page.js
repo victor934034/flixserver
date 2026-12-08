@@ -8,7 +8,7 @@ export default function AdminIptv() {
   const [tab, setTab] = useState('Pedidos');
 
   return (
-    <div style={{ padding: 24, maxWidth: 960 }}>
+    <div style={{ maxWidth: 1100 }}>
       <h1 style={s.h1}>Gerenciar IPTV</h1>
 
       <div style={s.tabs}>
@@ -168,13 +168,13 @@ function PlansTab() {
                   <span style={{ color: '#fff', fontWeight: 700, fontSize: 15 }}>{p.name}</span>
                   <span style={p.is_active ? s.badgeGreen : s.badgeRed}>{p.is_active ? 'ATIVO' : 'INATIVO'}</span>
                 </div>
-                <span style={{ color: '#c91c2c', fontWeight: 700, marginRight: 14 }}>R$ {Number(p.price).toFixed(2).replace('.', ',')}</span>
+                <span style={{ color: '#D01F30', fontWeight: 700, marginRight: 14 }}>R$ {Number(p.price).toFixed(2).replace('.', ',')}</span>
                 <span style={{ color: '#555', fontSize: 13 }}>{p.duration_months} {p.duration_months === 1 ? 'mês' : 'meses'} · {p.max_streams || 1} tela(s){p.is_adult ? ' · 18+' : ''}</span>
                 <span style={{ marginLeft: 10, fontSize: 11, color: p.sigma_package_id ? '#4caf50' : '#777' }}>{p.sigma_package_id ? '● ligado ao painel' : '○ vínculo pelo nome do pacote'}</span>
                 {p.description && <span style={{ color: '#444', fontSize: 12, marginLeft: 10 }}>— {p.description}</span>}
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button style={{ ...s.btnSmall, backgroundColor: '#1a1a2e', color: '#7986cb' }} onClick={() => openEdit(p)}>Editar</button>
+                <button style={{ ...s.btnSmall, backgroundColor: '#1A171C', color: '#FF8A93' }} onClick={() => openEdit(p)}>Editar</button>
                 <button style={{ ...s.btnSmall, backgroundColor: p.is_active ? '#2a1515' : '#1b3a1b', color: p.is_active ? '#f44336' : '#4caf50' }} onClick={() => toggleActive(p)}>{p.is_active ? 'Desativar' : 'Ativar'}</button>
                 <button style={{ ...s.btnSmall, backgroundColor: '#2a1515', color: '#f44336' }} onClick={() => del(p.id)}>Excluir</button>
               </div>
@@ -279,20 +279,20 @@ function OrdersTab() {
 
   return (
     <div>
-      <h2 style={{ ...s.h2, marginBottom: 16 }}>Pedidos pendentes <span style={{ color: '#c91c2c' }}>({pending.length})</span></h2>
+      <h2 style={{ ...s.h2, marginBottom: 16 }}>Pedidos pendentes <span style={{ color: '#D01F30' }}>({pending.length})</span></h2>
       {err && <p style={{ color: '#f44336', fontSize: 13 }}>{err}</p>}
       {loading && orders.length === 0 ? <p style={{ color: '#555' }}>Carregando...</p> : (
         <>
           {pending.length === 0 && <p style={{ color: '#555', marginBottom: 24 }}>Nenhum pedido pendente.</p>}
           {pending.map(o => (
-            <div key={o.id} style={{ ...s.card, borderLeft: '3px solid #c91c2c' }}>
+            <div key={o.id} style={{ ...s.card, borderLeft: '3px solid #D01F30' }}>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
                 <span style={{ color: '#fff', fontWeight: 700 }}>{o.user_name}</span>
                 <span style={{ color: '#888', fontSize: 13 }}>{o.user_email}</span>
                 <span style={{ color: '#444', fontSize: 12, marginLeft: 'auto' }}>{new Date(o.created_at).toLocaleString('pt-BR')}</span>
               </div>
               <div style={{ marginBottom: 12 }}>
-                <span style={{ color: '#c91c2c', fontWeight: 700, marginRight: 12 }}>{o.plan_name}</span>
+                <span style={{ color: '#D01F30', fontWeight: 700, marginRight: 12 }}>{o.plan_name}</span>
                 <span style={{ color: '#4caf50', fontWeight: 700 }}>R$ {Number(o.amount).toFixed(2).replace('.', ',')}</span>
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -305,8 +305,8 @@ function OrdersTab() {
                   <input style={s.input} value={forms[o.id]?.p || ''} onChange={e => setF(o.id, 'p', e.target.value)} />
                 </div>
                 <button style={{ ...s.btnSmall, backgroundColor: '#1b3a1b', color: '#4caf50', padding: '11px 18px' }} disabled={busy === o.id} onClick={() => activateWith(o)}>{busy === o.id ? 'Ativando…' : 'Ativar e vincular'}</button>
-                <button style={{ ...s.btnSmall, backgroundColor: '#1a1a2e', color: '#7986cb', padding: '11px 18px' }} disabled={busy === o.id + 'api'} onClick={() => viaApi(o)} title="Cria o usuário no painel pela API (precisa do token e do plano ligado a um pacote)">{busy === o.id + 'api' ? 'Criando…' : 'Criar no painel (API)'}</button>
-                <button style={{ ...s.btnSmall, backgroundColor: '#1a1a1a', color: '#aaa', padding: '11px 14px' }} disabled={!!busy} onClick={() => justMark(o.id)}>Ativar com credencial vinculada</button>
+                <button style={{ ...s.btnSmall, backgroundColor: '#1A171C', color: '#FF8A93', padding: '11px 18px' }} disabled={busy === o.id + 'api'} onClick={() => viaApi(o)} title="Cria o usuário no painel pela API (precisa do token e do plano ligado a um pacote)">{busy === o.id + 'api' ? 'Criando…' : 'Criar no painel (API)'}</button>
+                <button style={{ ...s.btnSmall, backgroundColor: '#1A171C', color: '#aaa', padding: '11px 14px' }} disabled={!!busy} onClick={() => justMark(o.id)}>Ativar com credencial vinculada</button>
               </div>
             </div>
           ))}
@@ -457,7 +457,7 @@ function CredsTab() {
         <h2 style={s.h2}>{editing ? 'Editar credenciais' : 'Vincular acesso IPTV ao usuário'}</h2>
         <label style={s.label}>Pessoa (busque por nome ou e-mail) *</label>
         {pick ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 8, padding: '10px 14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#1A171C', border: '1px solid #29252C', borderRadius: 8, padding: '10px 14px' }}>
             <div style={{ flex: 1 }}><b style={{ color: '#fff' }}>{pick.name || 'Usuário'}</b> <span style={{ color: '#888', fontSize: 13 }}>{pick.email}</span></div>
             {!editing && <button style={s.btnSmall} onClick={() => { setPick(null); setForm(p => ({ ...p, user_id: '' })); }}>Trocar</button>}
           </div>
@@ -465,7 +465,7 @@ function CredsTab() {
           <div style={{ position: 'relative' }}>
             <input style={s.input} placeholder="Digite pelo menos 2 letras…" value={q} onChange={e => setQ(e.target.value)} autoFocus />
             {found.length > 0 && (
-              <div style={{ position: 'absolute', zIndex: 10, left: 0, right: 0, top: '100%', marginTop: 4, background: '#161616', border: '1px solid #2a2a2a', borderRadius: 8, overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,.6)' }}>
+              <div style={{ position: 'absolute', zIndex: 10, left: 0, right: 0, top: '100%', marginTop: 4, background: '#161616', border: '1px solid #29252C', borderRadius: 8, overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,.6)' }}>
                 {found.map(u => {
                   const has = creds.some(c => c.user_id === u.id);
                   return (
@@ -474,7 +474,7 @@ function CredsTab() {
                       else { setPick(u); setForm(p => ({ ...p, user_id: u.id })); }
                       setQ(''); setFound([]);
                     }}
-                      style={{ display: 'flex', width: '100%', justifyContent: 'space-between', gap: 12, textAlign: 'left', padding: '10px 14px', background: 'transparent', border: 0, borderBottom: '1px solid #1f1f1f', color: '#ddd', cursor: 'pointer' }}>
+                      style={{ display: 'flex', width: '100%', justifyContent: 'space-between', gap: 12, textAlign: 'left', padding: '10px 14px', background: 'transparent', border: 0, borderBottom: '1px solid #1E1B20', color: '#ddd', cursor: 'pointer' }}>
                       <span><b>{u.name || 'Sem nome'}</b> <span style={{ color: '#777', fontSize: 13 }}>{u.email}</span></span>
                       {has && <span style={s.badgeGreen}>JÁ TEM IPTV</span>}
                     </button>
@@ -546,12 +546,12 @@ function CredsTab() {
                     <span style={{ color: '#555', fontSize: 13 }}>{u.email}</span>
                     <span style={active ? s.badgeGreen : s.badgeRed}>{active ? 'ATIVO' : expired ? 'VENCIDO' : 'INATIVO'}</span>
                   </div>
-                  <span style={{ color: '#444', fontSize: 12 }}>👤 {cred.xc_username}</span>
+                  <span style={{ color: '#444', fontSize: 12 }}>{cred.xc_username}</span>
                   <p style={{ color: '#aaa', fontSize: 13, margin: '5px 0 0' }}>{validityLabel(cred, plans, now)}</p>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   {!expired && <button style={{ ...s.btnSmall, backgroundColor: active ? '#2a1515' : '#1b3a1b', color: active ? '#f44336' : '#4caf50' }} onClick={() => toggle(cred.user_id)}>{active ? 'Desativar' : 'Ativar'}</button>}
-                  <button style={{ ...s.btnSmall, backgroundColor: '#1a1a2e', color: '#7986cb' }} onClick={() => openEdit(cred)}>Editar</button>
+                  <button style={{ ...s.btnSmall, backgroundColor: '#1A171C', color: '#FF8A93' }} onClick={() => openEdit(cred)}>Editar</button>
                   <button style={{ ...s.btnSmall, backgroundColor: '#2a1515', color: '#f44336' }} onClick={() => remove(cred.user_id, u.name)}>Remover</button>
                 </div>
               </div>
@@ -569,14 +569,14 @@ const s = {
   h1: { color: '#fff', fontSize: 24, fontWeight: 800, marginBottom: 20 },
   h2: { color: '#fff', fontWeight: 700, fontSize: 16, marginBottom: 14 },
   tabs: { display: 'flex', gap: 4, marginBottom: 24 },
-  tabBtn: { padding: '9px 20px', borderRadius: 8, border: '1px solid #2a2a2a', backgroundColor: '#111', color: '#666', fontWeight: 600, cursor: 'pointer', fontSize: 14 },
-  tabActive: { backgroundColor: '#c91c2c', borderColor: '#c91c2c', color: '#fff' },
-  card: { backgroundColor: '#111', borderRadius: 10, padding: 20, border: '1px solid #1e1e1e', marginBottom: 12 },
+  tabBtn: { padding: '9px 20px', borderRadius: 8, border: '1px solid #29252C', backgroundColor: '#121014', color: '#666', fontWeight: 600, cursor: 'pointer', fontSize: 14 },
+  tabActive: { backgroundColor: '#D01F30', borderColor: '#D01F30', color: '#fff' },
+  card: { backgroundColor: '#121014', borderRadius: 10, padding: 20, border: '1px solid #1E1B20', marginBottom: 12 },
   row: { display: 'flex', gap: 12 },
   label: { display: 'block', color: '#888', fontSize: 11, marginBottom: 5, marginTop: 12, textTransform: 'uppercase', letterSpacing: 0.5 },
-  input: { width: '100%', backgroundColor: '#1a1a1a', color: '#fff', border: '1px solid #2a2a2a', borderRadius: 8, padding: '10px 14px', fontSize: 14, boxSizing: 'border-box' },
-  btnPrimary: { backgroundColor: '#c91c2c', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 14 },
-  btnSecondary: { backgroundColor: '#1a1a1a', color: '#888', border: '1px solid #2a2a2a', borderRadius: 8, padding: '10px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 14 },
+  input: { width: '100%', backgroundColor: '#1A171C', color: '#fff', border: '1px solid #29252C', borderRadius: 8, padding: '10px 14px', fontSize: 14, boxSizing: 'border-box' },
+  btnPrimary: { backgroundColor: '#D01F30', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 14 },
+  btnSecondary: { backgroundColor: '#1A171C', color: '#888', border: '1px solid #29252C', borderRadius: 8, padding: '10px 20px', fontWeight: 700, cursor: 'pointer', fontSize: 14 },
   btnSmall: { border: 'none', borderRadius: 6, padding: '6px 14px', fontWeight: 700, cursor: 'pointer', fontSize: 12 },
   badgeGreen: { fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, backgroundColor: '#1b3a1b', color: '#4caf50' },
   badgeRed:   { fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 20, backgroundColor: '#3a1b1b', color: '#f44336' },

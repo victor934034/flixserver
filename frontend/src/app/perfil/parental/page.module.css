@@ -14,7 +14,7 @@
 .rowLabel { display: block; color: var(--text-primary); font-size: 0.95rem; font-weight: 600; }
 .rowDesc { display: block; color: var(--text-muted); font-size: 0.78rem; margin-top: 0.2rem; }
 
-.toggleTrack { width: 44px; height: 26px; border-radius: 13px; background: #2a2a2a; position: relative; transition: background 0.2s; flex-shrink: 0; }
+.toggleTrack { width: 44px; height: 26px; border-radius: 13px; background: #2D2A33; position: relative; transition: background 0.2s; flex-shrink: 0; }
 .toggleTrackOn { background: var(--accent); }
 .toggleThumb { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
 .toggleThumbOn { transform: translateX(18px); }
@@ -47,7 +47,7 @@
 .success { color: #4caf50; font-size: 0.85rem; }
 
 .btnSave {
-  background: var(--accent); color: #fff; border: none; padding: 0.85rem; border-radius: 6px;
+  background: var(--accent); color: #fff; border: none; padding: 0.85rem; border-radius: 999px;
   font-size: 0.95rem; font-weight: 700; cursor: pointer;
 }
 .btnSave:hover { background: var(--accent-hover); }
