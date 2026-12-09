@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View, Text, StyleSheet, Image, Pressable,
-  FlatList, ActivityIndicator, Dimensions, BackHandler, findNodeHandle,
+  FlatList, ActivityIndicator, Dimensions, BackHandler,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,8 +18,6 @@ const { width: W, height: H } = Dimensions.get('window');
 const S = Math.min(W / 1920, H / 1080);
 const r = v => Math.max(1, Math.round(v * S));
 
-const EP_W = r(200);
-const EP_H = Math.round(EP_W * 9 / 16);
 
 // ─── TVPressable ──────────────────────────────────────────────────────────────
 const TVPressable = React.forwardRef(function TVPressable(
@@ -78,128 +76,118 @@ function ActionBtn({ label, icon, onPress, primary, hasTVPreferredFocus }) {
   );
 }
 
-// ─── Season dropdown (Netflix-style) ─────────────────────────────────────────
-function SeasonDropdown({ seasons, season, onSelect }) {
-  const [open, setOpen]         = useState(false);
-  const [focBtn, setFocBtn]     = useState(false);
-  const [focIdx, setFocIdx]     = useState(-1);
-  const [grabFirst, setGrabFirst] = useState(false);
+// ─── Cores da classificação indicativa ────────────────────────────────────────
+const AGE_COLORS = { 0: '#16A34A', 10: '#2563EB', 12: '#CA8A04', 14: '#F5821F', 16: '#DC2626', 18: '#18181B' };
+const ageColor = a => AGE_COLORS[Number(a) || 0] || '#F5821F';
 
-  function choose(s) {
-    onSelect(s);
-    setOpen(false);
-    setFocBtn(true);
-  }
-
-  if (seasons.length <= 1) return null;
-
+function Chip({ children, bg, color }) {
   return (
-    <View>
-      <TVPressable
-        onPress={() => { setOpen(o => !o); setGrabFirst(true); setFocIdx(0); }}
-        onFocus={() => setFocBtn(true)}
-        onBlur={() => setFocBtn(false)}
-        style={[s.seasonDropBtn, focBtn && s.seasonDropBtnFoc]}
-      >
-        <Text style={s.seasonDropTxt}>Temporada {season}</Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={r(14)} color="#fff" />
-      </TVPressable>
-
-      {open && (
-        <View style={s.seasonPanel}>
-          <Text style={s.seasonPanelTitle}>Temporadas</Text>
-          {seasons.map((sv, si) => (
-            <TVPressable
-              key={sv}
-              hasTVPreferredFocus={grabFirst && si === 0}
-              onFocus={() => { setFocIdx(si); if (grabFirst && si === 0) setGrabFirst(false); }}
-              onBlur={() => setFocIdx(i => i === si ? -1 : i)}
-              onPress={() => choose(sv)}
-              style={[s.seasonItem, focIdx === si && s.seasonItemFoc]}
-            >
-              <Text style={[s.seasonItemTxt, sv === season && s.seasonItemTxtActive]}>
-                Temporada {sv}
-              </Text>
-              {sv === season && <Ionicons name="checkmark" size={r(16)} color="#C81D2C" />}
-            </TVPressable>
-          ))}
-        </View>
-      )}
+    <View style={[s.chip, bg && { backgroundColor: bg }]}>
+      <Text style={[s.chipTxt, color && { color }]}>{children}</Text>
     </View>
   );
 }
 
-// ─── Episode item ─────────────────────────────────────────────────────────────
-const EpisodeItem = React.forwardRef(function EpisodeItem({ ep, onPress, mark, seen, isLast }, ref) {
+// ─── Aba (temporada / informações): selecionada = branca com texto escuro ─────
+function Tab({ label, selected, onPress, full, count }) {
   const [foc, setFoc] = useState(false);
-  const hasFile = !!(ep.file_dubbing || ep.file_subtitled || ep.file_cinema);
-
   return (
     <TVPressable
-      ref={ref}
+      onPress={onPress}
+      onFocus={() => setFoc(true)}
+      onBlur={() => setFoc(false)}
+      style={[s.tab, full && s.tabFull, selected && s.tabSel, foc && s.tabFoc]}
+    >
+      <Text style={[s.tabTxt, selected && s.tabTxtSel]}>{label}</Text>
+      {full && !!count && <Text style={[s.tabCount, selected && { color: '#555' }]}>{count} ep.</Text>}
+    </TVPressable>
+  );
+}
+
+// ─── Card de episódio (fileira horizontal) ────────────────────────────────────
+function EpisodeCard({ ep, onPress, mark, seen, isLast }) {
+  const [foc, setFoc] = useState(false);
+  const hasFile = !!(ep.file_dubbing || ep.file_subtitled || ep.file_cinema);
+  return (
+    <TVPressable
       onFocus={() => setFoc(true)}
       onBlur={() => setFoc(false)}
       onPress={() => hasFile && onPress(ep)}
-      style={[s.epItem, foc && s.epItemFoc, !hasFile && s.epItemOff]}
+      style={[s.epCard, foc && s.epCardFoc, !hasFile && { opacity: 0.4 }]}
     >
-      {/* Left accent bar when focused */}
-      {foc && <View style={s.epAccent} />}
-
-      <View style={s.epInner}>
-        {/* Thumbnail */}
-        <View style={[s.epThumb, foc && s.epThumbFoc]}>
-          {ep.thumbnail_url
-            ? <Image source={{ uri: ep.thumbnail_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-            : (
-              <View style={[StyleSheet.absoluteFill, s.epThumbPh]}>
-                <Text style={s.epThumbNum}>{ep.episode_number}</Text>
-              </View>
-            )
-          }
-          {foc && hasFile && (
-            <View style={s.epThumbOverlay}>
-              <Ionicons name="play-circle" size={r(44)} color="#fff" />
-            </View>
-          )}
-          {seen && (
-            <View style={s.epSeenBadge}><Text style={s.epSeenTxt}>✓ Visto</Text></View>
-          )}
-          {!seen && mark?.ratio > 0.01 && (
-            <View style={s.epBar}><View style={[s.epBarFill, { width: `${Math.round(mark.ratio * 100)}%` }]} /></View>
-          )}
-          {!foc && (
-            <View style={s.epDurBadge}>
-              <Text style={s.epDurTxt}>{ep.duration ? `${ep.duration}m` : '—'}</Text>
-            </View>
-          )}
-        </View>
-
-        {/* Text */}
-        <View style={s.epText}>
-          <Text style={s.epCode}>
-            EP {String(ep.episode_number).padStart(2, '0')}
-            {ep.air_date ? `  ·  ${ep.air_date.slice(0, 4)}` : ''}
-          </Text>
-          {isLast && <Text style={s.epLast}>ÚLTIMO ASSISTIDO</Text>}
-          <Text style={[s.epTitle, foc && s.epTitleFoc]} numberOfLines={2}>
-            {ep.title || `Episódio ${ep.episode_number}`}
-          </Text>
-          {!!ep.synopsis && (
-            <Text style={s.epSynopsis} numberOfLines={foc ? 3 : 2}>{ep.synopsis}</Text>
-          )}
-          {!hasFile && (
-            <Text style={s.epUnavail}>Não disponível</Text>
-          )}
-        </View>
-
-        {/* Arrow hint */}
-        <View style={[s.epArrow, !foc && { opacity: 0 }]}>
-          <Ionicons name="play" size={r(16)} color="#fff" />
-        </View>
+      <View style={s.epCardThumb}>
+        {ep.thumbnail_url
+          ? <Image source={{ uri: ep.thumbnail_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          : <View style={[StyleSheet.absoluteFill, s.center]}><Text style={s.epCardNum}>{ep.episode_number}</Text></View>}
+        {seen && <View style={s.seenBadge}><Text style={s.seenTxt}>✓ Visto</Text></View>}
+        {!seen && mark?.ratio > 0.01 && (
+          <View style={s.epBar}><View style={[s.epBarFill, { width: `${Math.round(mark.ratio * 100)}%` }]} /></View>
+        )}
+      </View>
+      <View style={s.epCardText}>
+        {isLast && <Text style={s.lastTxt}>ÚLTIMO ASSISTIDO</Text>}
+        <Text style={s.epCardTitle} numberOfLines={1}>{ep.episode_number}. {ep.title || `Episódio ${ep.episode_number}`}</Text>
+        {!!ep.duration && <Text style={s.epCardMeta}>{ep.duration} min</Text>}
       </View>
     </TVPressable>
   );
-});
+}
+
+function MoreCard({ onPress }) {
+  const [foc, setFoc] = useState(false);
+  return (
+    <TVPressable onFocus={() => setFoc(true)} onBlur={() => setFoc(false)} onPress={onPress}
+      style={[s.epCard, s.moreCard, foc && s.epCardFoc]}>
+      <Ionicons name="list" size={r(34)} color="#fff" />
+      <Text style={s.moreTxt}>Ver todos os episódios</Text>
+    </TVPressable>
+  );
+}
+
+// ─── Card de título parecido ──────────────────────────────────────────────────
+function SimilarCard({ item, onPress }) {
+  const [foc, setFoc] = useState(false);
+  return (
+    <TVPressable onFocus={() => setFoc(true)} onBlur={() => setFoc(false)} onPress={() => onPress(item)}
+      style={[s.simCard, foc && s.epCardFoc]}>
+      {item.poster_url
+        ? <Image source={{ uri: item.poster_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        : <View style={[StyleSheet.absoluteFill, s.center]}><Text style={s.simTxt} numberOfLines={3}>{item.title}</Text></View>}
+    </TVPressable>
+  );
+}
+
+// ─── Linha de episódio (tela "Todos os episódios") ────────────────────────────
+function EpisodeRow({ ep, onPress, mark, seen, isLast, preferred }) {
+  const [foc, setFoc] = useState(false);
+  const hasFile = !!(ep.file_dubbing || ep.file_subtitled || ep.file_cinema);
+  return (
+    <TVPressable
+      hasTVPreferredFocus={preferred}
+      onFocus={() => setFoc(true)}
+      onBlur={() => setFoc(false)}
+      onPress={() => hasFile && onPress(ep)}
+      style={[s.row, foc && s.rowFoc, !hasFile && { opacity: 0.4 }]}
+    >
+      <View style={s.rowThumb}>
+        {ep.thumbnail_url
+          ? <Image source={{ uri: ep.thumbnail_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          : <View style={[StyleSheet.absoluteFill, s.center]}><Ionicons name="play" size={r(22)} color="#fff" /></View>}
+        {seen && <View style={s.seenBadge}><Text style={s.seenTxt}>✓ Visto</Text></View>}
+        {!seen && mark?.ratio > 0.01 && (
+          <View style={s.epBar}><View style={[s.epBarFill, { width: `${Math.round(mark.ratio * 100)}%` }]} /></View>
+        )}
+      </View>
+      <View style={{ flex: 1 }}>
+        {isLast && <Text style={s.lastTxt}>ÚLTIMO ASSISTIDO</Text>}
+        <Text style={s.rowTitle} numberOfLines={1}>{ep.episode_number}. {ep.title || `Episódio ${ep.episode_number}`}</Text>
+        {!!ep.synopsis && <Text style={s.rowSyn} numberOfLines={2}>{ep.synopsis}</Text>}
+        {!hasFile && <Text style={s.rowSyn}>Não disponível</Text>}
+      </View>
+      {!!ep.duration && <Text style={s.rowDur}>{ep.duration} min</Text>}
+    </TVPressable>
+  );
+}
 
 // ─── DetailScreen ─────────────────────────────────────────────────────────────
 export default function DetailScreen({ navigation, route }) {
@@ -216,14 +204,23 @@ export default function DetailScreen({ navigation, route }) {
   const watched = useWatched();
   const [history, setHistory] = useState({ marks: {}, last: null, seconds: {} });
   const seasonPickedRef = useRef(false);
+  const [view, setView] = useState('detail'); // 'detail' | 'list' | 'info'
+  const viewRef = useRef('detail');
+  const listBackRef = useRef(false);
+  const [similar, setSimilar] = useState([]);
+  useEffect(() => { viewRef.current = view; }, [view]);
   const epListRef  = useRef(null);
-  const firstEpRef = useRef(null);
-  const [firstEpHandle, setFirstEpHandle] = useState(null);
   const { activeProfile } = useProfile();
   const hasIptv = episodes.some(e => e.iptv);
 
   useEffect(() => {
-    const h = BackHandler.addEventListener('hardwareBackPress', () => { navigation.goBack(); return true; });
+    const h = BackHandler.addEventListener('hardwareBackPress', () => {
+      const v = viewRef.current;
+      if (v === 'info') { setView(listBackRef.current ? 'list' : 'detail'); return true; }
+      if (v === 'list') { setView('detail'); return true; }
+      navigation.goBack();
+      return true;
+    });
     return () => h.remove();
   }, []);
 
@@ -270,6 +267,20 @@ export default function DetailScreen({ navigation, route }) {
       }
     } catch {}
   }
+
+  // "Títulos parecidos" (filmes): quem divide gêneros, os de mais gêneros em comum primeiro
+  useEffect(() => {
+    if (isSeries) return;
+    const wanted = (Array.isArray(detail.genres) ? detail.genres : []).slice(0, 3);
+    if (!wanted.length) return;
+    let alive = true;
+    const common = i => (i.genres || []).filter(g => wanted.includes(g)).length;
+    api.get('/movies', { params: { genre: wanted.join(','), limit: 40 } }).then(r => {
+      const list = Array.isArray(r.data) ? r.data : ((r.data && r.data.data) || []);
+      if (alive) setSimilar(list.filter(i => String(i.id) !== String(detail.id)).sort((x, y) => common(y) - common(x)).slice(0, 12));
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [detail.id, isSeries]);
 
   useEffect(() => {
     const endpoint = isSeries ? `/series/${item.id}` : `/movies/${item.id}`;
@@ -344,14 +355,6 @@ export default function DetailScreen({ navigation, route }) {
     seasonPickedRef.current = true;
     setSeason(found.season_number);
   }, [history, episodes]);
-
-  // After first episode mounts, capture its node handle for nextFocusRight
-  useEffect(() => {
-    if (firstEpRef.current) {
-      const h = findNodeHandle(firstEpRef.current);
-      if (h) setFirstEpHandle(h);
-    }
-  }, [loading, season]);
 
   const seasons = [...new Set(episodes.map(e => e.season_number))].sort((a, b) => a - b);
   const currentEps = episodes
@@ -449,254 +452,241 @@ export default function DetailScreen({ navigation, route }) {
   if (detail.file_cinema)    versions.push({ key: 'cinema',    label: 'Cinema',     sub: null,              icon: 'film-outline' });
   if (detail.file_4k)        versions.push({ key: '4k',        label: '4K HDR',     sub: 'Ultra HD',        icon: 'diamond-outline' });
 
-  const firstEp = currentEps[0];
+  const title = detail.title || detail.name;
+  const genres = Array.isArray(detail.genres) ? detail.genres : [];
+  const badge = isSeries ? 'Série' : 'Filme';
+  const yr = detail.year || detail.year_start;
+
+  // Qual episódio o botão principal toca: o último em andamento, o próximo se já terminou, ou o primeiro
+  const allSorted = [...episodes].sort((x, y) => x.season_number - y.season_number || x.episode_number - y.episode_number);
+  let targetEp = allSorted[0];
+  if (history.last) {
+    const idx = allSorted.findIndex(e => String(e.id) === history.last.id);
+    if (idx >= 0) targetEp = history.last.done ? (allSorted[idx + 1] || allSorted[idx]) : allSorted[idx];
+  }
+  const epCode = e => `T${e.season_number}E${String(e.episode_number).padStart(2, '0')}`;
+  const isSeen = ep => !!history.marks[String(ep.id)]?.done || watched.has('series', item.id);
+
+  const quality = detail.file_4k || currentEps.some(e => e.file_4k) ? '4K HDR' : (versions.length || currentEps.length ? 'Full HD' : '');
+
+  const Backdrop = (
+    <>
+      {detail.backdrop_url
+        ? <Image source={{ uri: detail.backdrop_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        : null}
+      <LinearGradient colors={['rgba(15,14,17,0.55)', 'rgba(15,14,17,0.88)', '#0F0E11']} locations={[0, 0.5, 0.85]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(15,14,17,0.95)', 'rgba(15,14,17,0.4)', 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[StyleSheet.absoluteFill, { width: W * 0.6 }]} />
+    </>
+  );
+
+  const Chips = (
+    <View style={s.chipRow}>
+      {isSeries && !!detail.total_seasons && <Chip>{detail.total_seasons} temporada{detail.total_seasons > 1 ? 's' : ''}</Chip>}
+      {!!yr && <Chip>{yr}</Chip>}
+      {!isSeries && !!detail.duration && <Chip>{detail.duration} min</Chip>}
+      {detail.rating > 0 && <Chip bg="rgba(245,158,11,0.18)" color="#FBBF24">★ {Number(detail.rating).toFixed(1)}</Chip>}
+      {!!detail.age_rating && <Chip bg={ageColor(detail.age_rating)}>{detail.age_rating}</Chip>}
+    </View>
+  );
+
+  const TogetherModal = (
+    <TogetherChooser
+      visible={!!chooser}
+      title={chooser?.title}
+      onCreate={() => watchTogether(chooser)}
+      onJoin={code => joinTogether(navigation, code)}
+      onClose={() => setChooser(null)}
+    />
+  );
+
+  const Tabs = (selectedInfo) => (
+    <View style={s.tabRow}>
+      {seasons.map(sv => (
+        <Tab key={sv} label={`Temporada ${sv}`} selected={!selectedInfo && sv === season}
+          onPress={() => { selectSeason(sv); setView('detail'); }} />
+      ))}
+      <Tab label="Informações" selected={selectedInfo} onPress={() => { listBackRef.current = false; setView('info'); }} />
+    </View>
+  );
+
+  // ── Informações ─────────────────────────────────────────────────────────────
+  if (view === 'info') {
+    const audio = [];
+    if (isSeries) { if (episodes.some(e => e.file_dubbing)) audio.push('Português'); if (episodes.some(e => e.file_subtitled)) audio.push('Original'); }
+    else { if (detail.file_dubbing) audio.push('Português'); if (detail.file_subtitled) audio.push('Original'); }
+    const subs = [];
+    const anySub = k => detail[k] || episodes.some(e => e[k]);
+    if (anySub('subtitle_pt')) subs.push('Português');
+    if (anySub('subtitle_en')) subs.push('Inglês');
+    if (anySub('subtitle_es')) subs.push('Espanhol');
+    const rows = [
+      ['Gêneros', genres.join(', ')],
+      ['Título original', detail.original_title && detail.original_title !== title ? detail.original_title : ''],
+      ['Estreia', detail.release_date ? new Date(detail.release_date + 'T12:00:00').toLocaleDateString('pt-BR') : ''],
+      ['Classificação', detail.age_rating ? detail.age_rating + ' anos' : ''],
+      ['Áudio', audio.join(', ')],
+      ['Legendas', subs.join(', ')],
+      ['Qualidade', quality],
+    ].filter(x => x[1]);
+    return (
+      <View style={s.root}>
+        {Backdrop}
+        <View style={s.infoWrap}>
+          {isSeries && Tabs(true)}
+          <View style={s.infoCols}>
+            <View style={{ flex: 1.1 }}>
+              <View style={s.badge}><Text style={s.badgeTxt}>{badge}</Text></View>
+              <Text style={s.titleBig} numberOfLines={2}>{title}</Text>
+              {Chips}
+              {!!detail.synopsis && <Text style={s.synopsis} numberOfLines={8}>{detail.synopsis}</Text>}
+              <View style={{ marginTop: r(20) }}>
+                <ActionBtn label="Voltar" icon="arrow-back" hasTVPreferredFocus onPress={() => setView('detail')} />
+              </View>
+            </View>
+            <View style={s.infoCard}>
+              {rows.map(([k, v], i) => (
+                <View key={k} style={[s.infoRow, i > 0 && s.infoRowLine]}>
+                  <Text style={s.infoLabel}>{k}</Text>
+                  <Text style={s.infoValue}>{v}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // ── Todos os episódios ──────────────────────────────────────────────────────
+  if (view === 'list') {
+    return (
+      <View style={s.root}>
+        <View style={s.listLeft}>
+          <Text style={s.listTitle} numberOfLines={2}>{title}</Text>
+          <Text style={s.listSub}>{seasons.length} temporada{seasons.length > 1 ? 's' : ''}{detail.rating > 0 ? ` · ★ ${Number(detail.rating).toFixed(1)}` : ''}</Text>
+          <View style={{ gap: r(10), marginTop: r(20) }}>
+            {seasons.map(sv => (
+              <Tab key={sv} full label={`Temporada ${sv}`} selected={sv === season}
+                count={episodes.filter(e => e.season_number === sv).length}
+                onPress={() => selectSeason(sv)} />
+            ))}
+            <Tab full label="Informações" onPress={() => { listBackRef.current = true; setView('info'); }} />
+          </View>
+        </View>
+        <View style={s.listRight}>
+          <FlatList
+            ref={epListRef}
+            data={currentEps}
+            keyExtractor={ep => String(ep.id)}
+            showsVerticalScrollIndicator={false}
+            removeClippedSubviews={false}
+            extraData={[history, watched]}
+            contentContainerStyle={{ paddingVertical: r(30), gap: r(12) }}
+            ListEmptyComponent={<Text style={s.listSub}>Nenhum episódio encontrado</Text>}
+            renderItem={({ item: ep, index }) => (
+              <EpisodeRow
+                ep={ep}
+                preferred={index === 0}
+                mark={history.marks[String(ep.id)]}
+                seen={isSeen(ep)}
+                isLast={history.last?.id === String(ep.id)}
+                onPress={playEpisode}
+              />
+            )}
+          />
+        </View>
+        {TogetherModal}
+      </View>
+    );
+  }
+
+  // ── Página do filme / série ─────────────────────────────────────────────────
+  const actions = [];
+  if (!isSeries) {
+    versions.forEach((v, i) => actions.push({ key: v.key, label: i === 0 ? `Assistir · ${v.label}` : v.label, icon: i === 0 ? 'play' : v.icon, primary: i === 0, onPress: () => playMovie(v.key) }));
+    actions.push({ key: 'tog', label: 'Assistir juntos', icon: 'people', onPress: () => setChooser(buildMovieParams(versions[0]?.key)) });
+  } else if (targetEp) {
+    actions.push({ key: 'play', label: `${history.last ? 'Continuar' : 'Assistir'} ${epCode(targetEp)}`, icon: 'play', primary: true, onPress: () => playEpisode(targetEp) });
+    if (!targetEp.iptv) actions.push({ key: 'tog', label: 'Assistir juntos', icon: 'people', onPress: () => setChooser(buildEpisodeParams(targetEp)) });
+  }
+  actions.push({ key: 'wl', label: watchlistId ? 'Na Minha Lista' : 'Minha Lista', icon: watchlistId ? 'checkmark' : 'add', onPress: toggleWatchlist });
+  if (watched.enabled) actions.push({ key: 'seen', label: watched.has(watchedType(), item.id) ? 'Visto' : 'Marcar visto', icon: watched.has(watchedType(), item.id) ? 'checkmark-circle' : 'checkmark-circle-outline', onPress: toggleWatched });
+  if (continueId) actions.push({ key: 'cont', label: 'Tirar do Continuar', icon: 'close', onPress: removeContinue });
 
   return (
     <View style={s.root}>
-      {/* Full-screen backdrop */}
-      {detail.backdrop_url
-        ? <Image source={{ uri: detail.backdrop_url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-        : <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0d0d0d' }]} />
-      }
-      {/* Bottom-to-top dark overlay */}
-      <LinearGradient
-        colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.92)', '#000']}
-        locations={[0, 0.3, 0.6, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-      {/* Left panel overlay */}
-      <LinearGradient
-        colors={['rgba(0,0,0,0.97)', 'rgba(0,0,0,0.7)', 'transparent']}
-        style={[StyleSheet.absoluteFill, { width: W * 0.52 }]}
-        start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}
-      />
-
-      {/* Back button */}
+      {Backdrop}
       <BackBtn onPress={() => navigation.goBack()} />
+      <View style={s.page}>
+        <View style={s.badge}><Text style={s.badgeTxt}>{badge}</Text></View>
+        <Text style={s.titleBig} numberOfLines={2}>{title}</Text>
+        {Chips}
+        {!!detail.synopsis && <Text style={s.synopsis} numberOfLines={3}>{detail.synopsis}</Text>}
 
-      <View style={s.layout}>
-        {/* ── Left: info ── */}
-        <View style={s.infoPanel}>
-          {/* Fixed top */}
-          <View style={s.infoTop}>
-            <View style={s.badgeRow}>
-              {!!detail.age_rating && (
-                <View style={s.ageBadge}><Text style={s.ageBadgeTxt}>{detail.age_rating}+</Text></View>
-              )}
-              {isSeries && !!detail.total_seasons && (
-                <View style={s.tagBadge}><Text style={s.tagBadgeTxt}>{detail.total_seasons} temporada{detail.total_seasons > 1 ? 's' : ''}</Text></View>
-              )}
-              {isSeries && !!detail.status && (
-                <View style={[s.tagBadge, detail.status === 'ongoing' && s.tagBadgeGreen]}>
-                  <Text style={s.tagBadgeTxt}>{detail.status === 'ongoing' ? 'Em exibição' : 'Encerrada'}</Text>
-                </View>
-              )}
-            </View>
-
-            <Text style={s.title} numberOfLines={2}>{detail.title || detail.name}</Text>
-            {!!detail.original_title && detail.original_title !== (detail.title || detail.name) && (
-              <Text style={s.originalTitle} numberOfLines={1}>Título original: {detail.original_title}</Text>
-            )}
-
-            <View style={s.metaRow}>
-              {!!(detail.year || detail.year_start) && (
-                <Text style={s.metaItem}>{detail.year || detail.year_start}</Text>
-              )}
-              {!!detail.duration && (
-                <Text style={s.metaItem}>{detail.duration} min</Text>
-              )}
-              {detail.rating > 0 && (
-                <View style={s.ratingChip}>
-                  <Ionicons name="star" size={r(12)} color="#f59e0b" />
-                  <Text style={s.ratingTxt}>{Number(detail.rating).toFixed(1)}</Text>
-                </View>
-              )}
-            </View>
-
-            {Array.isArray(detail.genres) && detail.genres.length > 0 && (
-              <View style={s.genreRow}>
-                {detail.genres.slice(0, 4).map(g => (
-                  <View key={g} style={s.genreChip}>
-                    <Text style={s.genreTxt}>{g}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* Flexible middle: synopsis + info extra */}
-          <View style={s.synopsisBlock}>
-            {!!detail.synopsis && (
-              <Text style={s.synopsis} numberOfLines={8}>{detail.synopsis}</Text>
-            )}
-
-            {/* Ficha tecnica — usa dados que ja existem mas nunca apareciam aqui */}
-            <View style={s.infoGrid}>
-              {!isSeries && versions.length > 0 && (
-                <View style={s.infoRow}>
-                  <Text style={s.infoLabel}>Versões disponíveis</Text>
-                  <Text style={s.infoValue}>{versions.map(v => v.label).join(' · ')}</Text>
-                </View>
-              )}
-              {isSeries && !!detail.total_seasons && (
-                <View style={s.infoRow}>
-                  <Text style={s.infoLabel}>Temporadas</Text>
-                  <Text style={s.infoValue}>{detail.total_seasons}</Text>
-                </View>
-              )}
-              {!!detail.year_start && (
-                <View style={s.infoRow}>
-                  <Text style={s.infoLabel}>Estreia</Text>
-                  <Text style={s.infoValue}>
-                    {detail.year_start}{detail.year_end && detail.year_end !== detail.year_start ? ` – ${detail.year_end}` : detail.status === 'ongoing' ? ' – presente' : ''}
-                  </Text>
-                </View>
-              )}
-              {detail.views > 0 && (
-                <View style={s.infoRow}>
-                  <Text style={s.infoLabel}>Visualizações</Text>
-                  <Text style={s.infoValue}>{detail.views.toLocaleString('pt-BR')}</Text>
-                </View>
-              )}
-            </View>
-          </View>
-
-          {/* Fixed bottom: buttons + season selector */}
-          <View style={s.infoBottom}>
-            {/* Filmes: botões empilhados */}
-            {!isSeries && (
-              <View style={s.actions}>
-                {versions.map((v, i) => (
-                  <ActionBtn
-                    key={v.key}
-                    label={i === 0 ? `Assistir · ${v.label}` : v.label}
-                    icon={i === 0 ? 'play' : v.icon}
-                    primary={i === 0}
-                    hasTVPreferredFocus={i === 0}
-                    onPress={() => playMovie(v.key)}
-                  />
-                ))}
-                <ActionBtn
-                  label="Assistir juntos"
-                  icon="people"
-                  onPress={() => setChooser(buildMovieParams(versions[0]?.key))}
-                />
-                {!!continueId && <ActionBtn label="Tirar do Continuar assistindo" icon="close" onPress={removeContinue} />}
-                {watched.enabled && (
-                  <ActionBtn
-                    label={watched.has(watchedType(), item.id) ? 'Visto' : 'Marcar visto'}
-                    icon={watched.has(watchedType(), item.id) ? 'checkmark-circle' : 'checkmark-circle-outline'}
-                    onPress={toggleWatched}
-                  />
-                )}
-                <ActionBtn
-                  label={watchlistId ? 'Na Minha Lista' : 'Minha Lista'}
-                  icon={watchlistId ? 'checkmark' : 'add'}
-                  onPress={toggleWatchlist}
-                />
-              </View>
-            )}
-
-            {/* Séries: botão Assistir */}
-            {isSeries && !!firstEp && (
-              <View style={s.seriesStack}>
-                <ActionBtn
-                  label={`Assistir T${firstEp.season_number}E${String(firstEp.episode_number).padStart(2, '0')}`}
-                  icon="play"
-                  primary
-                  hasTVPreferredFocus
-                  onPress={() => playEpisode(firstEp)}
-                />
-                {!firstEp.iptv && (
-                  <ActionBtn
-                    label="Assistir juntos"
-                    icon="people"
-                    onPress={() => setChooser(buildEpisodeParams(firstEp))}
-                  />
-                )}
-                {!!continueId && <ActionBtn label="Tirar do Continuar assistindo" icon="close" onPress={removeContinue} />}
-                {watched.enabled && (
-                  <ActionBtn
-                    label={watched.has(watchedType(), item.id) ? 'Visto' : 'Marcar visto'}
-                    icon={watched.has(watchedType(), item.id) ? 'checkmark-circle' : 'checkmark-circle-outline'}
-                    onPress={toggleWatched}
-                  />
-                )}
-                <ActionBtn
-                  label={watchlistId ? 'Na Minha Lista' : 'Minha Lista'}
-                  icon={watchlistId ? 'checkmark' : 'add'}
-                  onPress={toggleWatchlist}
-                />
-              </View>
-            )}
-          </View>
+        <View style={s.actions}>
+          {actions.map((a, i) => (
+            <ActionBtn key={a.key} label={a.label} icon={a.icon} primary={a.primary} hasTVPreferredFocus={i === 0} onPress={a.onPress} />
+          ))}
         </View>
 
-        <TogetherChooser
-          visible={!!chooser}
-          title={chooser?.title}
-          onCreate={() => watchTogether(chooser)}
-          onJoin={code => joinTogether(navigation, code)}
-          onClose={() => setChooser(null)}
-        />
-
-        {/* ── Right: episode list ── */}
-        {isSeries && (
-          <View style={s.epPanel}>
-            {/* Header */}
-            <View style={s.epHeader}>
-              <SeasonDropdown seasons={seasons} season={season} onSelect={selectSeason} />
-              {!loading && (
-                <Text style={s.epHeaderCount}>{currentEps.length} ep.</Text>
-              )}
-            </View>
-
-            {/* Separator */}
-            <View style={s.epHeaderLine} />
-
+        {isSeries ? (
+          <>
+            {Tabs(false)}
             {loading ? (
-              <View style={s.epLoading}>
-                <ActivityIndicator color="#C81D2C" size="large" />
-              </View>
+              <ActivityIndicator color="#C81D2C" size="large" style={{ marginTop: r(30) }} />
             ) : (
               <FlatList
                 ref={epListRef}
-                data={currentEps}
+                horizontal
+                data={[...currentEps, { more: true, id: 'more' }]}
                 keyExtractor={ep => String(ep.id)}
-                showsVerticalScrollIndicator={false}
+                showsHorizontalScrollIndicator={false}
                 removeClippedSubviews={false}
                 extraData={[history, watched]}
-                contentContainerStyle={{ paddingBottom: r(40) }}
-                renderItem={({ item: ep, index }) => (
-                  <EpisodeItem
-                    ref={index === 0 ? firstEpRef : null}
+                contentContainerStyle={{ gap: r(16), paddingVertical: r(8), paddingRight: r(60) }}
+                style={{ flexGrow: 0 }}
+                renderItem={({ item: ep }) => ep.more ? (
+                  <MoreCard onPress={() => setView('list')} />
+                ) : (
+                  <EpisodeCard
                     ep={ep}
                     mark={history.marks[String(ep.id)]}
-                    seen={!!history.marks[String(ep.id)]?.done || watched.has('series', item.id)}
+                    seen={isSeen(ep)}
                     isLast={history.last?.id === String(ep.id)}
                     onPress={playEpisode}
                   />
                 )}
               />
             )}
-          </View>
+          </>
+        ) : similar.length > 0 && (
+          <>
+            <Text style={s.sectionTitle}>Títulos parecidos</Text>
+            <FlatList
+              horizontal
+              data={similar}
+              keyExtractor={it => String(it.id)}
+              showsHorizontalScrollIndicator={false}
+              removeClippedSubviews={false}
+              contentContainerStyle={{ gap: r(16), paddingVertical: r(8), paddingRight: r(60) }}
+              style={{ flexGrow: 0 }}
+              renderItem={({ item: it }) => (
+                <SimilarCard item={it} onPress={x => navigation.push('Detail', { item: x, type: 'movie' })} />
+              )}
+            />
+          </>
         )}
       </View>
+      {TogetherModal}
     </View>
   );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  epBar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: r(6), backgroundColor: 'rgba(255,255,255,0.3)' },
-  epBarFill: { height: '100%', backgroundColor: '#C81D2C' },
-  epSeenBadge: { position: 'absolute', top: r(6), left: r(6), backgroundColor: '#16A34A', borderRadius: r(4), paddingHorizontal: r(8), paddingVertical: r(3), zIndex: 2 },
-  epSeenTxt: { color: '#fff', fontSize: r(15), fontWeight: '800' },
-  epLast: { color: '#C81D2C', fontSize: r(15), fontWeight: '800', letterSpacing: 1, marginBottom: r(2) },
-  root: { flex: 1, backgroundColor: '#000' },
-  layout: { flex: 1, flexDirection: 'row' },
+  root: { flex: 1, backgroundColor: '#0F0E11', flexDirection: 'row' },
+  center: { justifyContent: 'center', alignItems: 'center' },
 
-  // Back
   backBtn: {
     position: 'absolute', top: r(20), left: r(20), zIndex: 30,
     flexDirection: 'row', alignItems: 'center', gap: r(8),
@@ -707,186 +697,70 @@ const s = StyleSheet.create({
   backBtnFoc: { borderColor: '#fff', backgroundColor: 'rgba(255,255,255,0.12)' },
   backBtnTxt: { color: '#fff', fontSize: r(15), fontWeight: '700' },
 
-  // Info panel — content starts from top, uses all available space
-  infoPanel: {
-    width: W * 0.44,
-    paddingTop: r(68),
-    paddingHorizontal: r(44),
-    paddingBottom: r(28),
-    flexDirection: 'column',
-    justifyContent: 'flex-start',
-  },
-  infoTop: { marginBottom: r(10) },
+  page: { flex: 1, paddingTop: r(70), paddingHorizontal: r(60), paddingBottom: r(20), justifyContent: 'flex-end' },
+  badge: { alignSelf: 'flex-start', backgroundColor: '#C81D2C', borderRadius: r(6), paddingHorizontal: r(12), paddingVertical: r(4) },
+  badgeTxt: { color: '#fff', fontSize: r(14), fontWeight: '800' },
+  titleBig: { color: '#fff', fontSize: r(56), fontWeight: '900', lineHeight: r(64), marginTop: r(10), marginBottom: r(12), maxWidth: W * 0.6 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: r(10), marginBottom: r(14) },
+  chip: { backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: r(8), paddingHorizontal: r(12), paddingVertical: r(5) },
+  chipTxt: { color: '#fff', fontSize: r(15), fontWeight: '700' },
+  synopsis: { color: '#E5E5EA', fontSize: r(17), lineHeight: r(26), maxWidth: W * 0.5, marginBottom: r(18) },
 
-  badgeRow: { flexDirection: 'row', gap: r(8), marginBottom: r(14), flexWrap: 'wrap' },
-  ageBadge: {
-    backgroundColor: '#C81D2C', borderRadius: r(4),
-    paddingHorizontal: r(8), paddingVertical: r(3),
-  },
-  ageBadgeTxt: { color: '#fff', fontSize: r(12), fontWeight: '900' },
-  tagBadge: {
-    backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: r(4),
-    paddingHorizontal: r(10), paddingVertical: r(3),
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
-  },
-  tagBadgeGreen: { backgroundColor: 'rgba(34,197,94,0.15)', borderColor: 'rgba(34,197,94,0.3)' },
-  tagBadgeTxt: { color: '#ccc', fontSize: r(12), fontWeight: '600' },
-
-  title: {
-    fontSize: r(42), fontWeight: '900', color: '#fff',
-    lineHeight: r(50), marginBottom: r(10),
-    textShadowColor: 'rgba(0,0,0,0.9)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: r(6),
-  },
-
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: r(12), marginBottom: r(10), flexWrap: 'wrap' },
-  metaItem: { color: '#888', fontSize: r(14) },
-  ratingChip: {
-    flexDirection: 'row', alignItems: 'center', gap: r(4),
-    backgroundColor: 'rgba(245,158,11,0.12)', borderRadius: r(6),
-    paddingHorizontal: r(8), paddingVertical: r(2),
-  },
-  ratingTxt: { color: '#f59e0b', fontSize: r(14), fontWeight: '700' },
-
-  genreRow: { flexDirection: 'row', gap: r(6), flexWrap: 'wrap', marginBottom: r(4) },
-  genreChip: {
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)',
-    borderRadius: r(16), paddingHorizontal: r(10), paddingVertical: r(3),
-  },
-  genreTxt: { color: '#888', fontSize: r(12) },
-
-  synopsisBlock: { marginBottom: r(20), gap: r(16) },
-  synopsis: {
-    color: '#aaa', fontSize: r(15), lineHeight: r(24),
-  },
-  originalTitle: { color: '#666', fontSize: r(13), fontStyle: 'italic', marginBottom: r(10) },
-
-  infoGrid: { gap: r(10) },
-  infoRow: { flexDirection: 'row', gap: r(10) },
-  infoLabel: { color: '#555', fontSize: r(12.5), fontWeight: '700', width: r(150), flexShrink: 0 },
-  infoValue: { color: '#bbb', fontSize: r(13), flex: 1, lineHeight: r(19) },
-
-  infoBottom: { marginTop: r(4) },
-
-  // Action buttons
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: r(8), marginBottom: r(8) },
-  actionBtn: { height: r(44), paddingHorizontal: r(20), justifyContent: 'center', borderRadius: 999, borderWidth: r(3), borderColor: 'transparent' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: r(10), marginBottom: r(20) },
+  actionBtn: { height: r(48), paddingHorizontal: r(22), justifyContent: 'center', borderRadius: 999, borderWidth: r(3), borderColor: 'transparent' },
   actionBtnPri: { backgroundColor: '#C81D2C' },
   actionBtnSec: { backgroundColor: '#26232B' },
   actionBtnFoc: { borderColor: '#fff' },
   actionBtnRow: { flexDirection: 'row', alignItems: 'center', gap: r(8) },
-  actionBtnIcon: {
-    width: r(32), height: r(32), borderRadius: r(16),
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    justifyContent: 'center', alignItems: 'center',
-  },
-  actionBtnIconDark: { backgroundColor: 'rgba(0,0,0,0.12)' },
-  actionBtnTxt: { fontSize: r(15), fontWeight: '800', color: '#fff' },
-  actionBtnSub: { fontSize: r(12), color: 'rgba(255,255,255,0.55)', marginTop: r(1) },
+  actionBtnTxt: { fontSize: r(16), fontWeight: '800', color: '#fff' },
 
-  // Series stacked: Assistir then season selector below
-  seriesStack: { flexDirection: 'row', flexWrap: 'wrap', gap: r(8), marginBottom: r(8) },
+  tabRow: { flexDirection: 'row', flexWrap: 'wrap', gap: r(10), marginBottom: r(10) },
+  tab: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#1F1D24', borderRadius: r(12), paddingHorizontal: r(20), paddingVertical: r(10), borderWidth: r(3), borderColor: 'transparent' },
+  tabFull: { width: r(300) },
+  tabSel: { backgroundColor: '#fff' },
+  tabFoc: { borderColor: '#FF7A85' },
+  tabTxt: { color: '#fff', fontSize: r(16), fontWeight: '800' },
+  tabTxtSel: { color: '#0F0E11' },
+  tabCount: { color: '#9A97A3', fontSize: r(13), fontWeight: '700' },
 
-  // Season dropdown
-  seasonDropBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: r(10),
-    paddingHorizontal: r(18), paddingVertical: r(10),
-    borderRadius: r(8), borderWidth: 2, borderColor: 'rgba(255,255,255,0.12)',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  seasonDropBtnFoc: {
-    borderColor: '#fff',
-    backgroundColor: 'rgba(255,255,255,0.14)',
-  },
-  seasonDropTxt: { fontSize: r(15), fontWeight: '800', color: '#fff' },
-  seasonPanel: {
-    position: 'absolute', top: r(52), left: 0, zIndex: 50,
-    minWidth: r(240),
-    backgroundColor: 'rgba(12,12,14,0.98)',
-    borderRadius: r(12), borderWidth: 1, borderColor: 'rgba(255,255,255,0.10)',
-    paddingVertical: r(10),
-    shadowColor: '#000', shadowOpacity: 0.8, shadowRadius: r(20), elevation: 16,
-  },
-  seasonPanelTitle: {
-    fontSize: r(10), fontWeight: '800', color: 'rgba(255,255,255,0.3)',
-    textTransform: 'uppercase', letterSpacing: 1.5,
-    paddingHorizontal: r(18), paddingBottom: r(8),
-  },
-  seasonItem: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: r(18), paddingVertical: r(13),
-    borderRadius: r(8), marginHorizontal: r(6),
-    borderWidth: 2, borderColor: 'transparent',
-  },
-  seasonItemFoc: {
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderColor: 'rgba(255,255,255,0.5)',
-  },
-  seasonItemTxt: { fontSize: r(15), fontWeight: '500', color: 'rgba(255,255,255,0.65)' },
-  seasonItemTxtActive: { color: '#fff', fontWeight: '800' },
+  sectionTitle: { color: '#fff', fontSize: r(20), fontWeight: '800', marginBottom: r(6) },
 
-  // Episode panel
-  epPanel: {
-    flex: 1, paddingTop: r(20),
-    paddingLeft: r(8), paddingRight: r(28),
-  },
-  epHeader: { flexDirection: 'row', alignItems: 'baseline', gap: r(10), marginBottom: r(8) },
-  epHeaderTitle: { color: '#fff', fontSize: r(18), fontWeight: '800' },
-  epHeaderCount: { color: '#444', fontSize: r(13), fontWeight: '600' },
-  epHeaderLine: { height: 1, backgroundColor: 'rgba(255,255,255,0.07)', marginBottom: r(8) },
-  epLoading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  epCard: { width: r(300), borderRadius: r(14), borderWidth: r(3), borderColor: 'transparent', padding: r(4) },
+  epCardFoc: { borderColor: '#fff' },
+  epCardThumb: { width: '100%', aspectRatio: 16 / 9, borderRadius: r(10), overflow: 'hidden', backgroundColor: '#1F1D24' },
+  epCardNum: { color: '#3A3742', fontSize: r(40), fontWeight: '900' },
+  epCardText: { paddingTop: r(8), paddingHorizontal: r(4) },
+  epCardTitle: { color: '#fff', fontSize: r(15), fontWeight: '800' },
+  epCardMeta: { color: '#9A97A3', fontSize: r(13), marginTop: r(2) },
+  moreCard: { justifyContent: 'center', alignItems: 'center', gap: r(10), backgroundColor: '#1F1D24', aspectRatio: 16 / 9 },
+  moreTxt: { color: '#fff', fontSize: r(16), fontWeight: '800', textAlign: 'center' },
+  simCard: { width: r(150), aspectRatio: 2 / 3, borderRadius: r(12), overflow: 'hidden', backgroundColor: '#1F1D24', borderWidth: r(3), borderColor: 'transparent' },
+  simTxt: { color: '#ccc', fontSize: r(14), fontWeight: '700', textAlign: 'center', padding: r(8) },
 
-  // Episode item
-  epItem: {
-    borderRadius: r(10), marginBottom: r(4),
-    borderWidth: 2, borderColor: 'transparent',
-    overflow: 'hidden',
-  },
-  epItemFoc: {
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderColor: 'rgba(255,255,255,0.18)',
-  },
-  epItemOff: { opacity: 0.35 },
-  epAccent: {
-    position: 'absolute', left: 0, top: r(10), bottom: r(10),
-    width: r(3), backgroundColor: '#C81D2C', borderRadius: r(2),
-    zIndex: 1,
-  },
-  epInner: {
-    flexDirection: 'row', alignItems: 'center',
-    gap: r(12), padding: r(10),
-  },
+  seenBadge: { position: 'absolute', top: r(6), left: r(6), backgroundColor: '#16A34A', borderRadius: r(4), paddingHorizontal: r(8), paddingVertical: r(3), zIndex: 2 },
+  seenTxt: { color: '#fff', fontSize: r(13), fontWeight: '800' },
+  epBar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: r(6), backgroundColor: 'rgba(255,255,255,0.3)' },
+  epBarFill: { height: '100%', backgroundColor: '#C81D2C' },
+  lastTxt: { color: '#FF7A85', fontSize: r(12), fontWeight: '800', letterSpacing: 1 },
 
-  epThumb: {
-    width: EP_W, height: EP_H,
-    borderRadius: r(6), overflow: 'hidden',
-    backgroundColor: '#18161B', flexShrink: 0,
-    borderWidth: 2, borderColor: 'transparent',
-  },
-  epThumbFoc: { borderColor: 'rgba(255,255,255,0.3)' },
-  epThumbPh: { justifyContent: 'center', alignItems: 'center' },
-  epThumbNum: { color: '#2D2A33', fontSize: r(28), fontWeight: '900' },
-  epThumbOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center', alignItems: 'center',
-  },
-  epDurBadge: {
-    position: 'absolute', bottom: r(4), right: r(4),
-    backgroundColor: 'rgba(0,0,0,0.78)',
-    paddingHorizontal: r(5), paddingVertical: r(2), borderRadius: r(4),
-  },
-  epDurTxt: { color: '#ccc', fontSize: r(11), fontWeight: '600' },
+  // Todos os episódios
+  listLeft: { width: r(400), paddingTop: r(50), paddingLeft: r(60) },
+  listTitle: { color: '#fff', fontSize: r(40), fontWeight: '900', lineHeight: r(46) },
+  listSub: { color: '#B8B5C0', fontSize: r(16), marginTop: r(8) },
+  listRight: { flex: 1, paddingRight: r(60), paddingLeft: r(20) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: r(18), backgroundColor: '#1F1D24', borderRadius: r(18), padding: r(12), borderWidth: r(3), borderColor: 'transparent' },
+  rowFoc: { borderColor: '#fff' },
+  rowThumb: { width: r(200), aspectRatio: 16 / 9, borderRadius: r(10), overflow: 'hidden', backgroundColor: '#15131A' },
+  rowTitle: { color: '#fff', fontSize: r(20), fontWeight: '800' },
+  rowSyn: { color: '#9A97A3', fontSize: r(14), lineHeight: r(20), marginTop: r(4) },
+  rowDur: { color: '#B8B5C0', fontSize: r(15), fontWeight: '600' },
 
-  epText: { flex: 1 },
-  epCode: { color: '#555', fontSize: r(11), fontWeight: '700', marginBottom: r(3), letterSpacing: 0.5 },
-  epTitle: { color: '#bbb', fontSize: r(14), fontWeight: '600', marginBottom: r(4), lineHeight: r(18) },
-  epTitleFoc: { color: '#fff', fontWeight: '800' },
-  epSynopsis: { color: '#555', fontSize: r(12), lineHeight: r(17) },
-  epUnavail: { color: '#413D47', fontSize: r(12), fontStyle: 'italic', marginTop: r(4) },
-
-  epArrow: {
-    width: r(28), height: r(28), borderRadius: r(14),
-    backgroundColor: '#C81D2C',
-    justifyContent: 'center', alignItems: 'center', flexShrink: 0,
-  },
+  // Informações
+  infoWrap: { flex: 1, paddingTop: r(40), paddingHorizontal: r(60) },
+  infoCols: { flex: 1, flexDirection: 'row', gap: r(50), marginTop: r(20) },
+  infoCard: { flex: 1, alignSelf: 'flex-start', backgroundColor: 'rgba(31,29,36,0.7)', borderRadius: r(24), borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', paddingHorizontal: r(26), paddingVertical: r(10) },
+  infoRow: { flexDirection: 'row', justifyContent: 'space-between', gap: r(20), paddingVertical: r(16) },
+  infoRowLine: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.1)' },
+  infoLabel: { color: '#9A97A3', fontSize: r(17) },
+  infoValue: { color: '#fff', fontSize: r(17), fontWeight: '800', flexShrink: 1, textAlign: 'right' },
 });
