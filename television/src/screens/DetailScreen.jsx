@@ -361,6 +361,14 @@ export default function DetailScreen({ navigation, route }) {
     setSeason(found.season_number);
   }, [history, episodes]);
 
+  // Deixa as imagens das fileiras já baixadas, para não "carregar" quando o foco passa
+  useEffect(() => {
+    const urls = [];
+    episodes.forEach(e => { if (e.thumbnail_url) urls.push(e.thumbnail_url); });
+    similar.forEach(i => { if (i.poster_url) urls.push(i.poster_url); });
+    urls.slice(0, 80).forEach(u => { try { Image.prefetch(u); } catch {} });
+  }, [episodes, similar]);
+
   const seasons = [...new Set(episodes.map(e => e.season_number))].sort((a, b) => a - b);
   const currentEps = episodes
     .filter(e => e.season_number === season)
@@ -661,6 +669,8 @@ export default function DetailScreen({ navigation, route }) {
                 keyExtractor={ep => String(ep.id)}
                 showsHorizontalScrollIndicator={false}
                 removeClippedSubviews={false}
+                initialNumToRender={20}
+                windowSize={9}
                 extraData={[history, watched]}
                 contentContainerStyle={{ gap: r(16), paddingVertical: r(8), paddingRight: r(60) }}
                 style={{ flexGrow: 0 }}
@@ -687,6 +697,8 @@ export default function DetailScreen({ navigation, route }) {
               keyExtractor={it => String(it.id)}
               showsHorizontalScrollIndicator={false}
               removeClippedSubviews={false}
+              initialNumToRender={12}
+              windowSize={9}
               contentContainerStyle={{ gap: r(16), paddingVertical: r(8), paddingRight: r(60) }}
               style={{ flexGrow: 0 }}
               renderItem={({ item: it }) => (

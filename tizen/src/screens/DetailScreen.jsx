@@ -89,7 +89,7 @@ function EpisodeCard({ ep, index, focused, mark, seen, backdrop }) {
         background: 'linear-gradient(135deg, ' + TINTS[index % TINTS.length] + ', #14121A)', border: '1px solid rgba(255,255,255,0.12)',
         boxShadow: focused ? RING : 'none',
       }}>
-        {img && <img src={img} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: ep.thumbnail_url ? 1 : 0.35 }} />}
+        {img && <img src={img} alt="" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: ep.thumbnail_url ? 1 : 0.35 }} />}
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.55), transparent 55%)' }} />
         <div style={{ position: 'absolute', top: 14, left: 14, minWidth: 38, height: 38, borderRadius: 11, background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 20, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 8px' }}>{ep.episode_number}</div>
         {pct > 0 && (
@@ -126,7 +126,7 @@ function SimilarCard({ item, index, focused }) {
       background: 'linear-gradient(135deg, ' + TINTS[index % TINTS.length] + ', #14121A)', border: '1px solid rgba(255,255,255,0.12)',
       boxShadow: focused ? RING : 'none',
     }}>
-      {img && <img src={img} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+      {img && <img src={img} alt="" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.9), transparent 62%)' }} />
       <div style={{ position: 'absolute', left: 18, right: 18, bottom: 14, fontSize: 23, fontWeight: 800, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.title || item.name}</div>
     </div>
@@ -138,7 +138,7 @@ function HRow({ index, step, children }) {
   const off = Math.max(0, (index - 3) * step);
   return (
     <div style={{ overflow: 'hidden', paddingTop: 8, paddingBottom: 6, marginLeft: -8, paddingLeft: 8 }}>
-      <div style={{ display: 'flex', gap: 24, transform: 'translateX(-' + off + 'px)', transition: 'transform 0.2s ease' }}>{children}</div>
+      <div style={{ display: 'flex', gap: 24, transform: 'translate3d(-' + off + 'px,0,0)', willChange: 'transform', transition: 'transform 0.2s ease' }}>{children}</div>
     </div>
   );
 }
@@ -166,7 +166,7 @@ function EpisodeRow({ ep, focused, mark, seen, innerRef, onClick }) {
       boxShadow: focused ? RING : 'none', opacity: hasFile ? 1 : 0.4,
     }}>
       <div style={{ position: 'relative', width: 255, height: 143, borderRadius: 18, overflow: 'hidden', flexShrink: 0, background: '#18161B' }}>
-        {ep.thumbnail_url && <img src={ep.thumbnail_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+        {ep.thumbnail_url && <img src={ep.thumbnail_url} alt="" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
         <div style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -30, marginTop: -30, width: 60, height: 60, borderRadius: 16, background: 'rgba(0,0,0,0.65)', border: '1px solid rgba(255,255,255,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
           <Glyph name="play" size={30} />
         </div>
@@ -395,6 +395,17 @@ export default function DetailScreen() {
 
   const versions = isSeries ? [] : ['dubbing','subtitled','cinema','4k','color','bw'].filter(k => detail && detail['file_' + k]);
   const currentEps = episodes.filter(e => e.season_number === season);
+
+  // Deixa as imagens da fileira já baixadas e decodificadas, para não "carregar" quando o foco passa
+  const warmRef = useRef([]);
+  useEffect(() => {
+    const urls = [];
+    episodes.forEach(e => { if (e.thumbnail_url) urls.push(e.thumbnail_url); });
+    (allEpisodes || []).forEach(e => { if (e.season_number === season && e.thumbnail_url) urls.push(e.thumbnail_url); });
+    similar.forEach(i => { const u = i.backdrop_url || i.poster_url; if (u) urls.push(u); });
+    const imgs = urls.slice(0, 80).map(u => { const im = new Image(); im.decoding = 'async'; im.src = u; return im; });
+    warmRef.current = imgs;
+  }, [episodes, similar, allEpisodes]);
   const firstEp = currentEps[0];
   // O que o botão principal toca: de onde parou, o próximo depois de um concluído, ou o primeiro
   const epList = allEpisodes.length ? allEpisodes : currentEps;
