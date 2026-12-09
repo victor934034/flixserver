@@ -6,7 +6,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useAuth } from '../../contexts/AuthContext';
 
-const TabMark = ({ focused }) => <View style={focused ? styles.markOn : styles.mark} />;
+// Ícone de cada aba: cheio quando a aba está aberta, só contorno quando não.
+const icon = (on, off) => ({ focused, color }) => (
+  <Ionicons name={focused ? on : off} size={22} color={color} />
+);
+const ICONS = {
+  index: icon('home', 'home-outline'),
+  filmes: icon('film', 'film-outline'),
+  series: icon('albums', 'albums-outline'),
+  busca: icon('search', 'search-outline'),
+  downloads: icon('download', 'download-outline'),
+  iptv: icon('tv', 'tv-outline'),
+  perfil: icon('person', 'person-outline'),
+};
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
@@ -48,49 +60,49 @@ export default function TabsLayout() {
           name="index"
           options={{
             title: 'Início',
-            tabBarIcon: TabMark,
+            tabBarIcon: ICONS.index,
           }}
         />
         <Tabs.Screen
           name="filmes"
           options={{
             title: 'Filmes',
-            tabBarIcon: TabMark,
+            tabBarIcon: ICONS.filmes,
           }}
         />
         <Tabs.Screen
           name="series"
           options={{
             title: 'Séries',
-            tabBarIcon: TabMark,
+            tabBarIcon: ICONS.series,
           }}
         />
         <Tabs.Screen
           name="busca"
           options={{
             title: 'Buscar',
-            tabBarIcon: TabMark,
+            tabBarIcon: ICONS.busca,
           }}
         />
         <Tabs.Screen
           name="downloads"
           options={{
             title: 'Baixados',
-            tabBarIcon: TabMark,
+            tabBarIcon: ICONS.downloads,
           }}
         />
         <Tabs.Screen
           name="iptv"
           options={{
             title: 'IPTV',
-            tabBarIcon: TabMark,
+            tabBarIcon: ICONS.iptv,
           }}
         />
         <Tabs.Screen
           name="perfil"
           options={{
             title: 'Perfil',
-            tabBarIcon: TabMark,
+            tabBarIcon: ICONS.perfil,
           }}
         />
       </Tabs>

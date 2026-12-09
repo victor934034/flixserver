@@ -95,8 +95,7 @@ export default function ProfileSelectScreen() {
         else setOffline(true);
         return;
       }
-      const saved = await loadSavedProfile(data);
-      if (saved) router.replace('/(tabs)');
+      // Toda vez que o app abre, a pessoa escolhe o perfil (como na Netflix)
     }).catch(() => {}); // o app pode estar reabrindo: a nova tela refaz a escolha
   }, [fetchProfiles]);
 

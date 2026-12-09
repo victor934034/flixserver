@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -12,6 +12,7 @@ import { DownloadProvider } from '../contexts/DownloadContext';
 import { ParentalProvider } from '../contexts/ParentalContext';
 import { ProfileProvider, useProfile } from '../contexts/ProfileContext';
 import WhatsNewModal from '../components/WhatsNewModal';
+import IntroAnimation from '../components/IntroAnimation';
 import TutorialHost from '../components/TutorialHost';
 import api from '../lib/api';
 import { isGuestRoute, promptLogin } from '../lib/guest';
@@ -290,6 +291,7 @@ function RootLayout() {
                   <Stack.Screen name="iptv-player" options={{ headerShown: false, animation: 'fade', gestureEnabled: false, orientation: 'landscape' }} />
                   <Stack.Screen name="iptv-plans" options={{ headerShown: false, animation: 'slide_from_bottom', presentation: 'modal' }} />
                 </Stack>
+                <IntroAnimation />
               </ParentalProvider>
             </DownloadProvider>
           </ProfileProvider>

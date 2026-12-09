@@ -8,6 +8,8 @@ export const CHANGELOG = [
     version: '2.0.0',
     items: [
       'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
+      'Barra de baixo com ícones: Início, Filmes, Séries, Buscar, Baixados, IPTV e Perfil.',
+      'Animação de entrada ao abrir o app e escolha do perfil toda vez, como na Netflix.',
       'Busca, Minha Lista, Histórico, Cronologias, IPTV, planos e Assistir juntos foram redesenhados.',
       'Na página de cada filme e série agora aparecem títulos parecidos.',
     ],

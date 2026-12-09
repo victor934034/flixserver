@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 export const VERSION = '2.0.0';
 const ITEMS = [
   'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
+  'Toda vez que abrir o app, uma animação de entrada aparece e você escolhe quem vai assistir, como na Netflix.',
   'Na TV, o botão selecionado agora fica com um contorno branco, fácil de ver de longe.',
   'IPTV: os canais favoritos agora ficam na sua conta e aparecem iguais no celular, no site e na TV.',
   'IPTV: nova lista “Vistos agora” e, quem tem favoritos, já abre neles.',

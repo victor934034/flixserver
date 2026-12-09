@@ -184,10 +184,8 @@ export default function ProfileSelectScreen({ navigation }) {
   };
 
   useEffect(() => {
-    fetchProfiles().then(async data => {
-      const saved = await loadSavedProfile(data);
-      if (saved) navigation.replace('Home');
-    });
+    // Toda vez que o app abre, a pessoa escolhe o perfil (como na Netflix)
+    fetchProfiles();
   }, []);
 
   async function handleSelect(profile) {

@@ -10,6 +10,7 @@ import { useProfile } from '../contexts/ProfileContext';
 export const VERSION = '2.0.0';
 const ITEMS = [
   'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
+  'Toda vez que abrir o app, uma animação de entrada aparece e você escolhe quem vai assistir, como na Netflix.',
   'Na TV, o botão selecionado agora fica com um contorno branco, fácil de ver de longe.',
   'As telas agora se ajustam ao tamanho de cada TV, inclusive em caixinhas e com a letra do sistema aumentada.',
   'IPTV: os canais favoritos agora ficam na sua conta e aparecem iguais no celular, no site e na TV.',
