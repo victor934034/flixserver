@@ -1159,7 +1159,12 @@ export default function HomeScreen() {
           openMenuFor(item);
         }
       }
-      if (k === KEY.DOWN)  { e.preventDefault(); setGenreZone('off'); }
+      if (k === KEY.DOWN)  {
+        e.preventDefault();
+        // Veio do banner: desce para a primeira linha da grade (antes ficava no banner)
+        if (hasBanner && rowFocus === 0) { setRowFocus(1); setColFocus(0); }
+        setGenreZone('off');
+      }
       if (k === KEY.UP)    { e.preventDefault(); if (hasBanner) { setRowFocus(0); setGenreZone('off'); } }
       if (k === KEY.RIGHT) { e.preventDefault(); setToolbarIdx(i => Math.min(toolbarItems.length - 1, i + 1)); }
       if (k === KEY.LEFT)  {
@@ -1176,6 +1181,13 @@ export default function HomeScreen() {
       if (k === KEY.DOWN)  { e.preventDefault(); if (genreIdx < opts.length - 1) setGenreIdx(i => i + 1); }
       if (k === KEY.LEFT || k === KEY.RIGHT) { e.preventDefault(); setGenreZone('button'); }
       if (k === KEY.ENTER) { e.preventDefault(); if (opts[genreIdx]) applyMenu(openMenu, opts[genreIdx].value); setGenreZone('button'); }
+      return;
+    }
+    // Do banner, DOWN para primeiro nos filtros (Categoria, Data, Nota, Ordem) e só depois na grade
+    if (k === KEY.DOWN && isCatalogNav && hasBanner && rowFocus === 0 && toolbarItems.length > 0) {
+      e.preventDefault();
+      setToolbarIdx(0);
+      setGenreZone('button');
       return;
     }
     if (k === KEY.UP && isCatalogNav && rowFocus === 0) {

@@ -647,7 +647,7 @@ export default function HomeScreen({ navigation }) {
   // inalcançáveis (nunca recebiam foco vindo de lugar nenhum).
   function catalogFirstFocusRef() {
     if (activeNav === 1 || activeNav === 2) {
-      return (catalogGenres.length > 0 ? genreBtnRef.current : searchBtnRef.current) || getRowRef(0).current;
+      return (catalogGenres.length > 0 ? genreBtnRef.current : hasVod ? sourceBtnRef.current : dateBtnRef.current) || searchBtnRef.current || getRowRef(0).current;
     }
     return getRowRef(0).current;
   }
