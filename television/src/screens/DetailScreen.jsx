@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View, Text, StyleSheet, Image, Pressable,
-  FlatList, ActivityIndicator, Dimensions, BackHandler,
+  FlatList, ScrollView, ActivityIndicator, Dimensions, BackHandler,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -89,10 +89,11 @@ function Chip({ children, bg, color }) {
 }
 
 // ─── Aba (temporada / informações): selecionada = branca com texto escuro ─────
-function Tab({ label, selected, onPress, full, count }) {
+function Tab({ label, selected, onPress, full, count, preferred }) {
   const [foc, setFoc] = useState(false);
   return (
     <TVPressable
+      hasTVPreferredFocus={preferred}
       onPress={onPress}
       onFocus={() => setFoc(true)}
       onBlur={() => setFoc(false)}
@@ -206,6 +207,9 @@ export default function DetailScreen({ navigation, route }) {
   const seasonPickedRef = useRef(false);
   const [view, setView] = useState('detail'); // 'detail' | 'list' | 'info'
   const viewRef = useRef('detail');
+  const [dropOpen, setDropOpen] = useState(false);
+  const dropRef = useRef(false);
+  useEffect(() => { dropRef.current = dropOpen; }, [dropOpen]);
   const listBackRef = useRef(false);
   const [similar, setSimilar] = useState([]);
   useEffect(() => { viewRef.current = view; }, [view]);
@@ -215,6 +219,7 @@ export default function DetailScreen({ navigation, route }) {
 
   useEffect(() => {
     const h = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (dropRef.current) { setDropOpen(false); return true; }
       const v = viewRef.current;
       if (v === 'info') { setView(listBackRef.current ? 'list' : 'detail'); return true; }
       if (v === 'list') { setView('detail'); return true; }
@@ -499,13 +504,27 @@ export default function DetailScreen({ navigation, route }) {
     />
   );
 
+  // Temporadas num menu (com muitas temporadas as abas não cabiam na tela)
   const Tabs = (selectedInfo) => (
     <View style={s.tabRow}>
-      {seasons.map(sv => (
-        <Tab key={sv} label={`Temporada ${sv}`} selected={!selectedInfo && sv === season}
-          onPress={() => { selectSeason(sv); setView('detail'); }} />
-      ))}
-      <Tab label="Informações" selected={selectedInfo} onPress={() => { listBackRef.current = false; setView('info'); }} />
+      {seasons.length > 1 && (
+        <View>
+          <Tab label={`Temporada ${season}  ▾`} selected={!selectedInfo} onPress={() => setDropOpen(o => !o)} />
+          {dropOpen && (
+            <View style={[s.dropPanel, selectedInfo && { bottom: undefined, top: r(60) }]}>
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {seasons.map(sv => (
+                  <Tab key={sv} full label={`Temporada ${sv}`} selected={sv === season} preferred={sv === season}
+                    onPress={() => { selectSeason(sv); setDropOpen(false); setView('detail'); }} />
+                ))}
+              </ScrollView>
+            </View>
+          )}
+        </View>
+      )}
+      {selectedInfo !== undefined && (
+        <Tab label="Informações" selected={selectedInfo} onPress={() => { listBackRef.current = false; setView('info'); }} />
+      )}
     </View>
   );
 
@@ -717,6 +736,7 @@ const s = StyleSheet.create({
   tabRow: { flexDirection: 'row', flexWrap: 'wrap', gap: r(10), marginBottom: r(10) },
   tab: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#1F1D24', borderRadius: r(12), paddingHorizontal: r(20), paddingVertical: r(10), borderWidth: r(3), borderColor: 'transparent' },
   tabFull: { width: r(300) },
+  dropPanel: { position: 'absolute', bottom: r(60), left: 0, zIndex: 40, width: r(320), maxHeight: r(330), backgroundColor: 'rgba(24,22,28,0.98)', borderRadius: r(18), padding: r(8) },
   tabSel: { backgroundColor: '#fff' },
   tabFoc: { borderColor: '#FF7A85' },
   tabTxt: { color: '#fff', fontSize: r(16), fontWeight: '800' },

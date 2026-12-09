@@ -253,6 +253,8 @@ export default function DetailScreen() {
   const [section,   setSection]   = useState('actions'); // na página: 'actions' | 'tabs' | 'row'
   const [actIdx,    setActIdx]    = useState(0);
   const [tabIdx,    setTabIdx]    = useState(0);
+  const [dropOpen,  setDropOpen]  = useState(false); // lista de temporadas aberta
+  const [dropIdx,   setDropIdx]   = useState(0);
   const [rowIdx,    setRowIdx]    = useState(0);
   const [listZone,  setListZone]  = useState('right');  // na lista: 'left' (temporadas) | 'right' (episódios)
   const [leftIdx,   setLeftIdx]   = useState(0);
@@ -542,7 +544,7 @@ export default function DetailScreen() {
   }
 
   const st = useRef({});
-  st.current = { view, section, actIdx, tabIdx, rowIdx, listZone, leftIdx, listIdx, infoIdx, seasons, currentEps, actions, isSeries, season, epSeconds, similar, id };
+  st.current = { view, section, actIdx, tabIdx, rowIdx, listZone, leftIdx, listIdx, infoIdx, seasons, currentEps, actions, dropOpen, dropIdx, isSeries, season, epSeconds, similar, id };
 
   useKeyDown(e => {
     const s = st.current;
@@ -553,12 +555,11 @@ export default function DetailScreen() {
 
     if (s.view === 'info') {
       if (back) { e.preventDefault(); setView('list'); return; }
-      const total = s.seasons.length + 1;
-      if (k === KEY.LEFT)  { e.preventDefault(); setInfoIdx(i => Math.max(0, i - 1)); }
-      if (k === KEY.RIGHT) { e.preventDefault(); setInfoIdx(i => Math.min(total - 1, i + 1)); }
+      if (k === KEY.LEFT)  { e.preventDefault(); setInfoIdx(0); }
+      if (k === KEY.RIGHT) { e.preventDefault(); setInfoIdx(1); }
       if (k === KEY.ENTER) {
         e.preventDefault();
-        if (s.infoIdx < s.seasons.length) { setSeason(s.seasons[s.infoIdx]); setLeftIdx(s.infoIdx); setListIdx(0); setListZone('right'); setView('list'); }
+        if (s.infoIdx === 0) { setLeftIdx(Math.max(0, s.seasons.indexOf(s.season))); setListIdx(0); setListZone('right'); setView('list'); }
       }
       return;
     }
@@ -585,6 +586,14 @@ export default function DetailScreen() {
     }
 
     // página do título
+    if (s.dropOpen) {
+      e.preventDefault();
+      if (back) { setDropOpen(false); return; }
+      if (k === KEY.UP)   setDropIdx(i => Math.max(0, i - 1));
+      if (k === KEY.DOWN) setDropIdx(i => Math.min(s.seasons.length - 1, i + 1));
+      if (k === KEY.ENTER) { setSeason(s.seasons[s.dropIdx]); setRowIdx(0); setDropOpen(false); }
+      return;
+    }
     if (back) { e.preventDefault(); navigate(-1); return; }
     if (s.section === 'actions') {
       if (k === KEY.LEFT)  { e.preventDefault(); setActIdx(i => Math.max(0, i - 1)); }
@@ -598,11 +607,9 @@ export default function DetailScreen() {
       return;
     }
     if (s.section === 'tabs') {
-      if (k === KEY.LEFT)  { e.preventDefault(); setTabIdx(i => Math.max(0, i - 1)); }
-      if (k === KEY.RIGHT) { e.preventDefault(); setTabIdx(i => Math.min(s.seasons.length - 1, i + 1)); }
       if (k === KEY.UP)    { e.preventDefault(); setSection('actions'); }
       if (k === KEY.DOWN)  { e.preventDefault(); setSection('row'); setRowIdx(0); }
-      if (k === KEY.ENTER) { e.preventDefault(); setSeason(s.seasons[s.tabIdx]); setRowIdx(0); }
+      if (k === KEY.ENTER) { e.preventDefault(); setDropIdx(Math.max(0, s.seasons.indexOf(s.season))); setDropOpen(true); }
       return;
     }
     // fileira de baixo: episódios (séries) ou títulos parecidos (filmes)
@@ -691,8 +698,8 @@ export default function DetailScreen() {
       <div style={{ width: '100%', height: '100%', background: '#0F0E11', position: 'relative', overflow: 'hidden' }}>
         {Backdrop}
         <div style={{ position: 'absolute', left: 84, top: 60, display: 'flex', gap: 12 }}>
-          {seasons.map((sv, i) => <SeasonTab key={sv} label={'Temporada ' + sv} focused={infoIdx === i} />)}
-          <SeasonTab label="Informações" selected focused={infoIdx === seasons.length} />
+          {seasons.length > 0 && <SeasonTab label={'Temporada ' + season + ' ▾'} focused={infoIdx === 0} />}
+          <SeasonTab label="Informações" selected focused={infoIdx === 1} />
         </div>
         <div style={{ position: 'absolute', left: 84, top: 180, width: 860 }}>
           <span style={{ display: 'inline-block', background: ACCENT, color: '#fff', borderRadius: 8, padding: '5px 14px', fontSize: 19, fontWeight: 800 }}>{badge}</span>
@@ -784,8 +791,18 @@ export default function DetailScreen() {
 
       <div style={{ position: 'absolute', left: 84, right: 0, bottom: 34 }}>
         {showTabs && (
-          <div style={{ display: 'flex', gap: 12, marginBottom: 18 }}>
-            {seasons.map((sv, i) => <SeasonTab key={sv} label={'Temporada ' + sv} selected={sv === season} focused={section === 'tabs' && tabIdx === i} />)}
+          <div style={{ position: 'relative', display: 'flex', marginBottom: 18 }}>
+            <SeasonTab label={'Temporada ' + season + '  ▾'} selected focused={section === 'tabs' && !dropOpen} />
+            {dropOpen && (
+              <div style={{ position: 'absolute', left: 0, bottom: 66, zIndex: 20, width: 380, maxHeight: 420, overflow: 'hidden', background: 'rgba(24,22,28,0.98)', borderRadius: 24, padding: 12, boxShadow: '0 16px 50px rgba(0,0,0,0.7)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {(() => {
+                  const vis = 6, start = Math.max(0, Math.min(dropIdx - 2, seasons.length - vis));
+                  return seasons.slice(start, start + vis).map((sv, j) => (
+                    <SeasonTab key={sv} full label={'Temporada ' + sv} selected={sv === season} focused={start + j === dropIdx} />
+                  ));
+                })()}
+              </div>
+            )}
           </div>
         )}
         {isSeries && !showTabs && <div style={{ fontSize: 27, fontWeight: 800, color: '#fff', marginBottom: 12 }}>Episódios · Temporada {season}</div>}
