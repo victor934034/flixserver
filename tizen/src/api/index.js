@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { ageFilter } from '../lib/ageGate.js';
 
-const BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) || '';
+const BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) || ((typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV) ? '' : 'https://movies0-movie.mgf7wb.easypanel.host');
 export { BASE_URL };
 
 const api = axios.create({ baseURL: BASE_URL, timeout: 15000 });
