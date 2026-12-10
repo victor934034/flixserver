@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet, PanResponder,
-  ActivityIndicator, StatusBar, useWindowDimensions,
+  ActivityIndicator, StatusBar,
   Animated, FlatList, Image, Platform, Linking, AppState, ScrollView, BackHandler,
 } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
@@ -177,7 +177,6 @@ function PlayerScreen() {
   const iptvMeta = useMemo(() => { try { return params.iptvMeta ? JSON.parse(params.iptvMeta) : {}; } catch { return {}; } }, [params.iptvMeta]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
 
   // Só mudam quando se troca de episódio/filme
   const versions = useMemo(() => normalizeVersions(params.versions ? JSON.parse(params.versions) : { dubbing: params.url }), [params.versions, params.url]);
@@ -1362,8 +1361,10 @@ function PlayerScreen() {
     );
   }
 
+  // Sem largura/altura fixas: no Android o tamanho da janela pode vir sem a faixa da barra de
+  // navegação, e os controles ficavam mais estreitos que o vídeo (aparecia com zoom).
   return (
-    <View style={{ flex: 1, backgroundColor: '#000', width, height }}>
+    <View style={{ flex: 1, backgroundColor: '#000' }}>
 
       {/* ── Video ── */}
       <Animated.View style={[StyleSheet.absoluteFill, Z.frameStyle]}>
