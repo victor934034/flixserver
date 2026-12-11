@@ -9,6 +9,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useProfile, AVATARS, getAvatar } from '../contexts/ProfileContext';
 import api from '../lib/api';
 import CachedImage from '../components/CachedImage';
+import { confirmDialog } from '../lib/confirm';
+import { pickProfilePhoto } from '../lib/profilePhoto';
 
 const isUrl = (s) => typeof s === 'string' && s.startsWith('http');
 
@@ -62,6 +64,7 @@ export default function ProfileSelectScreen() {
   const [saving, setSaving] = useState(false);
   const [presetAvatars, setPresetAvatars] = useState([]);
   const [avatarTab, setAvatarTab] = useState('fotos'); // 'fotos' | 'emoji'
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // PIN pra abrir um perfil protegido
   const [pinPrompt, setPinPrompt] = useState(null); // perfil pendente de confirmação
@@ -166,19 +169,28 @@ export default function ProfileSelectScreen() {
   }
 
   async function handleDelete(profile) {
-    Alert.alert('Excluir perfil', `Excluir "${profile.name}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Excluir', style: 'destructive', onPress: async () => {
-          try {
-            await api.delete(`/profiles/${profile.id}`);
-            fetchProfiles();
-          } catch (e) {
-            Alert.alert('Erro', e.response?.data?.error || 'Erro ao excluir');
-          }
-        },
-      },
-    ]);
+    const ok = await confirmDialog({
+      title: 'Excluir perfil?',
+      message: `O perfil "${profile.name}" e o histórico dele serão apagados.`,
+      confirmText: 'Excluir',
+      icon: 'person-remove-outline',
+    });
+    if (!ok) return;
+    try {
+      await api.delete(`/profiles/${profile.id}`);
+      fetchProfiles();
+    } catch (e) {
+      Alert.alert('Erro', e.response?.data?.error || 'Erro ao excluir');
+    }
+  }
+
+  // Foto da galeria: só vale depois de tocar em Salvar, como as outras fotos
+  async function handleGallery() {
+    if (uploadingPhoto) return;
+    setUploadingPhoto(true);
+    const url = await pickProfilePhoto();
+    setUploadingPhoto(false);
+    if (url) { setSelectedAvatar(url); setAvatarTab('fotos'); }
   }
 
   async function handleSelect(profile) {
@@ -280,12 +292,15 @@ export default function ProfileSelectScreen() {
             <Text style={styles.modalTitle}>{editing ? 'Editar perfil' : 'Novo perfil'}</Text>
 
             {/* Preview grande do avatar */}
-            <View style={styles.previewWrap}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Escolher foto da galeria" style={styles.previewWrap} onPress={handleGallery} activeOpacity={0.85}>
               <AvatarCircle avatarId={selectedAvatar} size={96} />
+              {uploadingPhoto && (
+                <View style={styles.previewLoading}><ActivityIndicator color="#fff" /></View>
+              )}
               <View style={styles.previewEditBadge}>
                 <Ionicons name="camera" size={14} color="#fff" />
               </View>
-            </View>
+            </TouchableOpacity>
 
             {/* Campo de nome */}
             <TextInput
@@ -345,15 +360,20 @@ export default function ProfileSelectScreen() {
 
             {/* Conteúdo do tab */}
             {avatarTab === 'fotos' ? (
-              presetAvatars.length === 0 ? (
-                <View style={styles.emptyAvatars}>
-                  <Ionicons name="images-outline" size={32} color="#39353F" />
-                  <Text style={styles.emptyAvatarsText}>
-                    {isKids ? 'Nenhuma foto infantil disponível' : 'Nenhuma foto disponível ainda'}
-                  </Text>
-                </View>
-              ) : (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.avatarRow} contentContainerStyle={{ paddingHorizontal: 4 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.avatarRow} contentContainerStyle={{ paddingHorizontal: 4 }}>
+                  <TouchableOpacity accessibilityRole="button" onPress={handleGallery} style={styles.avatarOpt} activeOpacity={0.75}>
+                    <View style={styles.galleryOpt}>
+                      <Ionicons name="images-outline" size={24} color="#fff" />
+                    </View>
+                    <Text style={styles.avatarOptLabel}>Galeria</Text>
+                  </TouchableOpacity>
+                  {isUrl(selectedAvatar) && !presetAvatars.some(p => p.url === selectedAvatar) && (
+                    <View style={[styles.avatarOpt, styles.avatarOptSelected]}>
+                      <CachedImage source={{ uri: selectedAvatar }} style={styles.avatarOptImg} />
+                      <View style={styles.selectedBadge}><Ionicons name="checkmark" size={12} color="#fff" /></View>
+                      <Text style={styles.avatarOptLabel}>Sua foto</Text>
+                    </View>
+                  )}
                   {presetAvatars.map(av => {
                     const selected = selectedAvatar === av.url;
                     return (
@@ -373,8 +393,7 @@ export default function ProfileSelectScreen() {
                       </TouchableOpacity>
                     );
                   })}
-                </ScrollView>
-              )
+              </ScrollView>
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.avatarRow} contentContainerStyle={{ paddingHorizontal: 4 }}>
                 {AVATARS.map(av => {
@@ -495,6 +514,8 @@ const styles = StyleSheet.create({
     borderWidth: 2, borderColor: '#18161B',
   },
 
+  previewLoading: { ...StyleSheet.absoluteFillObject, borderRadius: 21, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
+  galleryOpt: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#2D2A33', borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#5A5560', alignItems: 'center', justifyContent: 'center' },
   nameInput: {
     width: '100%', backgroundColor: '#1e1e1e', color: '#fff',
     padding: 14, borderRadius: 12, fontSize: 16,

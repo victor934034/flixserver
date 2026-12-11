@@ -4,6 +4,24 @@ const { authMiddleware } = require('../middleware/auth');
 
 router.use(authMiddleware);
 
+// Foto do perfil escolhida da galeria (JPG/PNG/WEBP até 4 MB). Devolve o endereço da imagem;
+// quem chama salva ele no campo "avatar" do perfil, igual às fotos prontas.
+const { uploadFile } = require('../services/backblaze');
+const { photoUpload, imageKind } = require('../services/photoUpload');
+const profilePhoto = photoUpload(4);
+router.post('/photo', (req, res, next) => profilePhoto.single('file')(req, res, err => {
+  if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'A foto pode ter no máximo 4 MB.' : 'Envie uma imagem válida.' });
+  next();
+}), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Envie uma imagem JPG, PNG ou WEBP.' });
+    const kind = imageKind(req.file.buffer);
+    if (!kind) return res.status(400).json({ error: 'Arquivo de imagem inválido.' });
+    const result = await uploadFile(req.file.buffer, `profile-photos/${req.user.id}_${Date.now()}${kind.ext}`, kind.mime);
+    res.json({ url: result.cdnUrl });
+  } catch (e) { res.status(500).json({ error: 'Não foi possível enviar a foto.' }); }
+});
+
 router.get('/', async (req, res) => {
   const { data, error } = await supabase
     .from('profiles').select('*').eq('user_id', req.user.id).order('created_at');

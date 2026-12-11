@@ -16,6 +16,7 @@ import ArrivedNotice from '../../components/ArrivedNotice';
 import IptvNotice from '../../components/IptvNotice';
 import api from '../../lib/api';
 import { onePerTitle } from '../../lib/skipRules';
+import { confirmDialog } from '../../lib/confirm';
 import { useProfile } from '../../contexts/ProfileContext';
 
 function ContinueCard({ item, onRemove }) {
@@ -170,21 +171,21 @@ export default function HomeScreen() {
     } catch {}
   }, [activeProfile?.id]);
 
-  const removeContinue = useCallback((item) => {
-    Alert.alert('Continuar assistindo', `Tirar "${item.title}" da lista?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Tirar', style: 'destructive', onPress: async () => {
-          try {
-            await api.delete(`/history/${item.id}`);
-            // Em série o servidor tira todos os episódios pela metade, então a tela também
-            setContinueItems(list => list.filter(o => o.id !== item.id && !(item.content_type === 'episode' && item.series_id && o.series_id === item.series_id)));
-          } catch {
-            Alert.alert('Continuar assistindo', 'Não foi possível remover. Tente de novo.');
-          }
-        },
-      },
-    ]);
+  const removeContinue = useCallback(async (item) => {
+    const ok = await confirmDialog({
+      title: 'Tirar de "Continuar assistindo"?',
+      message: `"${item.title}" some desta lista. Você pode voltar a assistir quando quiser.`,
+      confirmText: 'Tirar',
+      icon: 'eye-off-outline',
+    });
+    if (!ok) return;
+    try {
+      await api.delete(`/history/${item.id}`);
+      // Em série o servidor tira todos os episódios pela metade, então a tela também
+      setContinueItems(list => list.filter(o => o.id !== item.id && !(item.content_type === 'episode' && item.series_id && o.series_id === item.series_id)));
+    } catch {
+      Alert.alert('Continuar assistindo', 'Não foi possível remover. Tente de novo.');
+    }
   }, []);
 
   const loadHome = useCallback(() => {

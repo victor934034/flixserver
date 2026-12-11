@@ -14,6 +14,7 @@ import { ProfileProvider, useProfile } from '../contexts/ProfileContext';
 import WhatsNewModal from '../components/WhatsNewModal';
 import IntroAnimation from '../components/IntroAnimation';
 import TutorialHost from '../components/TutorialHost';
+import ConfirmHost from '../components/ConfirmHost';
 import api from '../lib/api';
 import { isGuestRoute, promptLogin } from '../lib/guest';
 
@@ -292,6 +293,7 @@ function RootLayout() {
                   <Stack.Screen name="iptv-plans" options={{ headerShown: false, animation: 'slide_from_bottom', presentation: 'modal' }} />
                 </Stack>
                 <IntroAnimation />
+                <ConfirmHost />
               </ParentalProvider>
             </DownloadProvider>
           </ProfileProvider>

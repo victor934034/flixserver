@@ -7,6 +7,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../lib/api';
+import { confirmDialog } from '../lib/confirm';
 
 const H_PADDING = 16;
 const GAP = 10;
@@ -46,25 +47,23 @@ export default function MinhaListaScreen() {
     router.push(route);
   };
 
-  const remove = (item) => {
-    Alert.alert('Remover da lista', `Remover "${item.title || item.name}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Remover',
-        style: 'destructive',
-        onPress: async () => {
-          const id = wid(item);
-          setRemoving(id);
-          try {
-            await api.delete(`/watchlist/${id}`);
-            setItems(prev => prev.filter(i => wid(i) !== id));
-          } catch {
-            Alert.alert('Erro', 'Não foi possível remover. Tente novamente.');
-          }
-          setRemoving(null);
-        },
-      },
-    ]);
+  const remove = async (item) => {
+    const ok = await confirmDialog({
+      title: 'Remover da lista?',
+      message: `"${item.title || item.name}" sai da sua Minha Lista.`,
+      confirmText: 'Remover',
+      icon: 'heart-dislike-outline',
+    });
+    if (!ok) return;
+    const id = wid(item);
+    setRemoving(id);
+    try {
+      await api.delete(`/watchlist/${id}`);
+      setItems(prev => prev.filter(i => wid(i) !== id));
+    } catch {
+      Alert.alert('Erro', 'Não foi possível remover. Tente novamente.');
+    }
+    setRemoving(null);
   };
 
   const renderItem = ({ item }) => {

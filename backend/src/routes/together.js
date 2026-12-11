@@ -7,22 +7,10 @@ const { rooms, invites, createRoom, publicRoom } = require('../services/together
 const external = require('../services/iptvExternal');
 
 const IPTV_REF = /^(m:\d+|s:\d+:\d+x\d+)$/;
-const multer = require('multer');
 const { uploadFile } = require('../services/backblaze');
+const { photoUpload: makePhotoUpload, imageKind } = require('../services/photoUpload');
 
-const photoUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 2 * 1024 * 1024, files: 1 },
-  fileFilter: (req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
-});
-// confere a assinatura real do arquivo (não confia só no mimetype)
-function imageKind(buf) {
-  if (buf.length < 12) return null;
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { ext: '.jpg', mime: 'image/jpeg' };
-  if (buf.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { ext: '.png', mime: 'image/png' };
-  if (buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP') return { ext: '.webp', mime: 'image/webp' };
-  return null;
-}
+const photoUpload = makePhotoUpload(2);
 
 router.use(authMiddleware);
 router.use(rateLimit({ windowMs: 60 * 1000, max: 60, message: { error: 'Muitas requisições.' } }));

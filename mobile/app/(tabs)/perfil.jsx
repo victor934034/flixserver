@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, Linking, Switch, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, Linking, Switch, Platform, ActivityIndicator } from 'react-native';
 import { openStoreRating } from '../../lib/rate';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +15,8 @@ import { usePrefs, setPref } from '../../lib/prefs';
 import SupportBanner from '../../components/SupportBanner';
 import api from '../../lib/api';
 import { openTutorial } from '../../lib/tutorial';
+import { confirmDialog } from '../../lib/confirm';
+import { pickProfilePhoto } from '../../lib/profilePhoto';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.5';
 
@@ -60,7 +62,8 @@ export default function PerfilRoute() {
 function PerfilScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout, refreshUser } = useAuth();
-  const { activeProfile, clearProfile } = useProfile();
+  const { activeProfile, clearProfile, selectProfile } = useProfile();
+  const [savingPhoto, setSavingPhoto] = useState(false);
   const router = useRouter();
   const { downloads, active, totalBytes } = useDownloads();
   const { config: parentalConfig } = useParental();
@@ -71,11 +74,31 @@ function PerfilScreen() {
   const activeCount = Object.keys(active).length;
   const dlCount = downloads.length + activeCount;
 
-  const handleLogout = () =>
-    Alert.alert('Sair', 'Deseja encerrar sua sessão?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sair', style: 'destructive', onPress: logout },
-    ]);
+  const handleLogout = async () => {
+    const ok = await confirmDialog({
+      title: 'Sair da conta?',
+      message: 'Você precisará entrar de novo para continuar assistindo.',
+      confirmText: 'Sair',
+      icon: 'log-out-outline',
+    });
+    if (ok) logout();
+  };
+
+  // Troca a foto do perfil ativo por uma da galeria
+  const changePhoto = async () => {
+    if (!activeProfile?.id || savingPhoto) return;
+    setSavingPhoto(true);
+    try {
+      const url = await pickProfilePhoto();
+      if (url) {
+        await api.put(`/profiles/${activeProfile.id}`, { avatar: url });
+        await selectProfile({ ...activeProfile, avatar: url });
+      }
+    } catch (e) {
+      Alert.alert('Foto', e.response?.data?.error || 'Não foi possível salvar a foto.');
+    }
+    setSavingPhoto(false);
+  };
 
   const handleSwitchProfile = async () => {
     await clearProfile();
@@ -104,7 +127,12 @@ function PerfilScreen() {
     >
       <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
         <View style={styles.who}>
-          <ProfileAvatar profile={activeProfile} size={52} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Trocar foto do perfil" activeOpacity={0.8} onPress={changePhoto}>
+            <ProfileAvatar profile={activeProfile} size={52} />
+            <View style={styles.camBadge}>
+              {savingPhoto ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="camera" size={11} color="#fff" />}
+            </View>
+          </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={styles.name} numberOfLines={1}>{activeProfile?.name || user?.name || 'Usuário'}</Text>
             <Text style={styles.email} numberOfLines={1}>{user?.email}</Text>
@@ -379,6 +407,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 18, paddingHorizontal: 16 },
   avatar: { justifyContent: 'center', alignItems: 'center' },
   avatarPhoto: {},
+  camBadge: { position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: '#C81D2C', borderWidth: 2, borderColor: '#0F0E11', alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontWeight: '800', color: '#fff' },
   name: { fontSize: 18, fontWeight: '800', color: '#fff' },
   email: { fontSize: 12, color: '#8B8691', marginTop: 2 },
