@@ -33,7 +33,7 @@ async function notifyAdminIptvOrder({ userName, userEmail, planName, amount, pay
 
   const nextStep = activated
     ? '✅ Acesso ativado automaticamente no ONE X.'
-    : `${failure ? `⚠️ Ativação automática falhou: ${failure}\n\n` : ''}➡️ Crie ou renove a conta no ONE X (painel.onexx.sbs) e ative o pedido na aba Pedidos em /admin/iptv.`;
+    : `${failure ? `⚠️ Ativação automática falhou: ${failure}\n\n` : ''}➡️ Crie ou renove a conta no ONE X (painel.onex1.store) e ative o pedido na aba Pedidos em /admin/iptv.`;
   const message =
     `🆕 *NOVO PEDIDO IPTV*\n\n` +
     `👤 Nome: ${userName}\n` +

@@ -9,7 +9,7 @@ const external = require('../services/iptvExternal');
 const favorites = require('../services/iptvFavorites');
 
 // IPTV_SERVER_URL aceita vários servidores separados por vírgula
-// (ex: http://onexx.live,http://onexx.sbs,http://onexx.pro). O primeiro é o
+// (ex: http://onex1.site,http://onex1.store). O primeiro é o
 // principal; se ele cair, as chamadas ao painel tentam os seguintes.
 function xcServers() {
   const list = (process.env.IPTV_SERVER_URL || '').split(',').map(u => u.trim().replace(/\/$/, '')).filter(Boolean);
