@@ -368,12 +368,18 @@ export default function IptvScreen() {
         ))}
       </ScrollView>
 
-      <TouchableOpacity style={styles.catPick} activeOpacity={0.85} onPress={() => setCatModal(true)}>
+      <TouchableOpacity style={styles.catPick} activeOpacity={0.85} onPress={() => setCatModal(true)} accessibilityRole="button" accessibilityHint="Abre a lista de categorias com mais canais">
+        <Ionicons name="grid" size={20} color="#C81D2C" />
         <View style={{ flex: 1 }}>
-          <Text style={styles.catPickK}>Categoria</Text>
-          <Text style={styles.catPickV} numberOfLines={1}>{curCat?.category_name || 'Escolher categoria'}</Text>
+          <Text style={styles.catPickK} numberOfLines={1}>{curCat?.category_name || 'Escolher categoria'}</Text>
+          <Text style={styles.catPickV}>
+            {categories.length > 1 ? `Tem mais canais! Toque para ver as ${categories.length} categorias` : 'Toque para ver mais canais'}
+          </Text>
         </View>
-        <Ionicons name="caret-down" size={13} color="#C9C5CE" />
+        <View style={styles.catPickBtn}>
+          <Text style={styles.catPickBtnTxt}>Ver mais</Text>
+          <Ionicons name="caret-down" size={11} color="#fff" />
+        </View>
       </TouchableOpacity>
 
       <Modal visible={catModal} animationType="slide" transparent onRequestClose={() => setCatModal(false)}>
@@ -383,6 +389,7 @@ export default function IptvScreen() {
               <Text style={styles.cmTitle}>Escolha a categoria</Text>
               <TouchableOpacity onPress={() => setCatModal(false)} style={styles.cmClose}><Ionicons name="close" size={22} color="#fff" /></TouchableOpacity>
             </View>
+            <Text style={styles.cmHint}>Cada categoria tem canais diferentes. Toque em uma para ver o que tem dentro.</Text>
             <FlatList
               data={[...SPECIAL, ...categories]}
               keyExtractor={c => String(c.category_id)} numColumns={2}
@@ -446,9 +453,12 @@ export default function IptvScreen() {
 const styles = StyleSheet.create({
   toast:       { position: 'absolute', left: 24, right: 24, bottom: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#2D2A33', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
   toastTxt:    { color: '#fff', fontWeight: '700', fontSize: 14, flexShrink: 1 },
-  catPick: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1C1A20' },
+  catPick: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#1C1A20', borderWidth: 1, borderColor: 'rgba(200,29,44,0.55)' },
   catPickK: { color: '#fff', fontSize: 14, fontWeight: '800' },
-  catPickV: { color: '#8B8691', fontSize: 12, marginTop: 1 },
+  catPickV: { color: '#C9C5CE', fontSize: 12, marginTop: 2 },
+  catPickBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 30, paddingHorizontal: 11, borderRadius: 999, backgroundColor: '#C81D2C' },
+  catPickBtnTxt: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  cmHint: { color: '#A39FA9', fontSize: 13, lineHeight: 19, paddingHorizontal: 18 },
   cmOverlay:   { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
   cmSheet:     { maxHeight: '85%', backgroundColor: '#101010', borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   cmHead:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingBottom: 6 },
