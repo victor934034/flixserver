@@ -1374,14 +1374,8 @@ function PlayerScreen() {
           Já há {streamBlockInfo?.active ?? max} {streamBlockInfo?.active === 1 ? 'dispositivo reproduzindo' : 'dispositivos reproduzindo'} nesta conta.
         </Text>
         <Text style={{ color: '#666', fontSize: 13, textAlign: 'center', marginBottom: 32 }}>
-          Encerre a reprodução em outro dispositivo ou faça upgrade do seu plano para assistir em mais telas.
+          Encerre a reprodução em outro dispositivo para assistir aqui.
         </Text>
-        <TouchableOpacity
-          style={{ backgroundColor: '#C81D2C', paddingHorizontal: 32, paddingVertical: 14, borderRadius: 10, marginBottom: 14 }}
-          onPress={() => exitPlayer(() => router.replace('/subscription'))}
-        >
-          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>Ver planos</Text>
-        </TouchableOpacity>
         <TouchableOpacity
           style={{ paddingHorizontal: 32, paddingVertical: 14 }}
           onPress={() => exitPlayer()}

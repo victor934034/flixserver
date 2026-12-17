@@ -8,12 +8,10 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import HeroBanner from '../../components/HeroBanner';
 import ContentRow from '../../components/ContentRow';
-import SupportBanner from '../../components/SupportBanner';
 import CachedImage from '../../components/CachedImage';
 import SurpriseSheet from '../../components/SurpriseSheet';
 import Top10Row from '../../components/Top10Row';
 import ArrivedNotice from '../../components/ArrivedNotice';
-import IptvNotice from '../../components/IptvNotice';
 import api from '../../lib/api';
 import { onePerTitle } from '../../lib/skipRules';
 import { confirmDialog } from '../../lib/confirm';
@@ -307,7 +305,6 @@ export default function HomeScreen() {
       {hero && <HeroBanner items={featured.length ? featured : movies} />}
 
       <View style={styles.rows}>
-        <IptvNotice />
         <ArrivedNotice />
 
         {continueItems.length > 0 && (
@@ -329,7 +326,6 @@ export default function HomeScreen() {
 
         <ContentRow title="Filmes" items={movies} type="movie" />
         <ContentRow title="Séries" items={series} type="series" />
-        <SupportBanner />
 
         {recentEpisodes.length > 0 && (
           <View style={styles.continueSection}>

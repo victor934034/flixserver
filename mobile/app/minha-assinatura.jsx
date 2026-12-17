@@ -1,30 +1,26 @@
 import { useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Linking } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../lib/api';
+import { billingAvailable, MANAGE_URL } from '../lib/billing';
 
 const ACCENT = '#C81D2C';
 const fmtDate = (d) => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/\./g, '');
-const METHOD = { PIX: 'PIX', CREDIT_CARD: 'Cartão', BOLETO: 'Boleto' };
-const PAID = ['CONFIRMED', 'RECEIVED', 'RECEIVED_IN_CASH'];
 
 // Minha assinatura (design): ativa · teste grátis · expirada
 export default function MinhaAssinatura() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [me, setMe] = useState(null);
-  const [pays, setPays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(Date.now());
 
   useFocusEffect(useCallback(() => {
     let alive = true;
-    Promise.all([
-      api.get('/auth/me').then(r => r.data).catch(() => null),
-      api.get('/payments/mine').then(r => r.data).catch(() => []),
-    ]).then(([u, p]) => { if (alive) { setMe(u); setPays(p || []); setLoading(false); setNow(Date.now()); } });
+    api.get('/auth/me').then(r => r.data).catch(() => null)
+      .then(u => { if (alive) { setMe(u); setLoading(false); setNow(Date.now()); } });
     const t = setInterval(() => setNow(Date.now()), 30000);
     return () => { alive = false; clearInterval(t); };
   }, []));
@@ -32,10 +28,9 @@ export default function MinhaAssinatura() {
   const exp = me?.plan_expires_at ? new Date(me.plan_expires_at).getTime() : 0;
   const active = exp > now;
   const isTrial = me?.plan === 'trial';
-  const lastPaid = pays.find(p => PAID.includes(p.status));
   const msLeft = Math.max(0, exp - now);
   const days = Math.floor(msLeft / 86400000), hours = Math.floor((msLeft % 86400000) / 3600000), mins = Math.floor((msLeft % 3600000) / 60000);
-  const totalMs = lastPaid ? 30 * 86400000 : 7 * 86400000;
+  const totalMs = isTrial ? 7 * 86400000 : 30 * 86400000;
   const pct = Math.min(1, Math.max(0, msLeft / totalMs));
   const planName = me?.plan_name || (me?.plan ? String(me.plan).replace(/^\w/, c => c.toUpperCase()) : 'Plano');
 
@@ -61,8 +56,6 @@ export default function MinhaAssinatura() {
                   <Text style={s.days}>{Math.max(0, Math.ceil(msLeft / 86400000))} dias restantes</Text>
                 </View>
                 <View style={s.track}><View style={[s.fill, { width: `${pct * 100}%`, backgroundColor: '#22C55E' }]} /></View>
-                <TouchableOpacity style={s.btn} onPress={() => router.push('/subscription')}><Text style={s.btnTxt}>Renovar</Text></TouchableOpacity>
-                <TouchableOpacity style={s.ghost} onPress={() => router.push('/subscription')}><Text style={s.ghostTxt}>Trocar de plano</Text></TouchableOpacity>
               </View>
             </>
           )}
@@ -77,8 +70,6 @@ export default function MinhaAssinatura() {
                 ))}
               </View>
               <View style={s.track}><View style={[s.fill, { width: `${pct * 100}%`, backgroundColor: ACCENT }]} /></View>
-              <Text style={s.centerSm}>Assine agora e continue assistindo sem interrupção. Seu progresso e sua lista ficam salvos.</Text>
-              <TouchableOpacity style={s.btn} onPress={() => router.push('/subscription')}><Text style={s.btnTxt}>Assinar agora</Text></TouchableOpacity>
             </View>
           )}
 
@@ -86,44 +77,15 @@ export default function MinhaAssinatura() {
             <View style={[s.card, s.expCard]}>
               <View style={s.clockIcon}><Ionicons name="time-outline" size={32} color="#FBBF24" /></View>
               <Text style={s.expTitle}>Sua assinatura expirou</Text>
-              <Text style={s.centerSm}>{exp ? `O plano ${planName} terminou em ${fmtDate(exp)}. ` : ''}Renove para voltar a assistir — sua lista e o histórico continuam aqui.</Text>
-              <TouchableOpacity style={s.btn} onPress={() => router.push('/subscription')}><Text style={s.btnTxt}>Renovar plano</Text></TouchableOpacity>
-              <TouchableOpacity style={s.ghost} onPress={() => router.push('/subscription')}><Text style={s.ghostTxt}>Ver outros planos</Text></TouchableOpacity>
+              <Text style={s.centerSm}>{exp ? `O plano ${planName} terminou em ${fmtDate(exp)}. ` : ''}Sua lista e o histórico continuam aqui.</Text>
               {me?.trial_used_at ? <Text style={[s.centerSm, { marginTop: 4 }]}>Teste grátis indisponível — já utilizado nesta conta.</Text> : null}
             </View>
           )}
-
-          {lastPaid && (
-            <View style={s.last}>
-              <View>
-                <Text style={s.k}>Último pagamento</Text>
-                <Text style={s.lastV}>{METHOD[lastPaid.method] || lastPaid.method} · {fmtDate(lastPaid.created_at)}</Text>
-              </View>
-            </View>
-          )}
-          {pays.length > 0 && (
-            <View style={s.card}>
-              <Text style={s.k}>HISTÓRICO</Text>
-              {pays.slice(0, 8).map(p => (
-                <View key={p.id} style={s.hRow}>
-                  <View style={{ flex: 1 }}><Text style={s.hT}>{p.plan_name || (p.kind === 'iptv' ? 'IPTV' : 'Plano')}</Text><Text style={s.k}>{METHOD[p.method] || p.method} · {fmtDate(p.created_at)}</Text></View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={s.hT}>R$ {Number(p.amount).toFixed(2).replace('.', ',')}</Text>
-                    <Text style={[s.st, PAID.includes(p.status) ? { color: '#4ADE80' } : p.status === 'PENDING' ? { color: '#FBBF24' } : { color: '#F87171' }]}>
-                      {PAID.includes(p.status) ? 'Pago' : p.status === 'PENDING' ? 'Pendente' : p.status === 'OVERDUE' ? 'Vencido' : 'Estornado'}
-                    </Text>
-                    {p.status === 'PENDING' && p.provider === 'mercado_pago' && (
-                      <TouchableOpacity accessibilityRole="button" onPress={() => router.push({
-                        pathname: '/checkout',
-                        params: { checkout_id: p.id, kind: p.kind, plan_id: p.plan_id || '', amount: String(p.amount) },
-                      })}>
-                        <Text style={[s.st, { color: '#fff', paddingVertical: 6 }]}>Ver pagamento</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-              ))}
-            </View>
+          {billingAvailable && (
+            <>
+              <TouchableOpacity style={s.btn} onPress={() => router.push('/subscription')}><Text style={s.btnTxt}>Ver planos</Text></TouchableOpacity>
+              <TouchableOpacity style={s.ghost} onPress={() => Linking.openURL(MANAGE_URL)}><Text style={s.ghostTxt}>Gerenciar na Google Play</Text></TouchableOpacity>
+            </>
           )}
         </ScrollView>
       )}

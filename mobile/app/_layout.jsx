@@ -12,7 +12,6 @@ import { DownloadProvider } from '../contexts/DownloadContext';
 import { ParentalProvider } from '../contexts/ParentalContext';
 import { ProfileProvider, useProfile } from '../contexts/ProfileContext';
 import WhatsNewModal from '../components/WhatsNewModal';
-import RecadoAssinatura from '../components/RecadoAssinatura';
 import IntroAnimation from '../components/IntroAnimation';
 import TutorialHost from '../components/TutorialHost';
 import ConfirmHost from '../components/ConfirmHost';
@@ -94,10 +93,10 @@ async function registerPushToken() {
 
 const accountRoutes = new Set(['subscription', 'profile-select', 'autorizar-tv']);
 
-// Telas que abrem sem escolher perfil antes: conta, IPTV e pagamento.
+// Telas que abrem sem escolher perfil antes: conta e IPTV.
 function isOpenRoute(segments) {
   const [first, second] = segments;
-  return accountRoutes.has(first) || first === 'checkout' || String(first || '').startsWith('iptv')
+  return accountRoutes.has(first) || String(first || '').startsWith('iptv')
     || (first === '(tabs)' && second === 'iptv');
 }
 
@@ -220,9 +219,7 @@ function AppGate() {
   // O passo a passo vem antes das novidades (que esperam ele decidir se abre).
   return token && activeProfile ? (
     <TutorialHost userId={user?.id} name={activeProfile.name}>
-      <RecadoAssinatura>
-        <WhatsNewModal />
-      </RecadoAssinatura>
+      <WhatsNewModal />
     </TutorialHost>
   ) : null;
 }

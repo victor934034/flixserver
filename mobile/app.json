@@ -13,7 +13,7 @@
       "package": "com.flixhome.app",
       "softwareKeyboardLayoutMode": "resize",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 21,
+      "versionCode": 22,
       "permissions": ["android.permission.MODIFY_AUDIO_SETTINGS"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
@@ -80,10 +80,11 @@
       [
         "react-native-google-mobile-ads",
         {
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "androidAppId": "ca-app-pub-8700039766797156~6789979368",
           "iosAppId": "ca-app-pub-3940256099942544~1458002511"
         }
       ],
+      "expo-iap",
       ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
     ],
     "experiments": {

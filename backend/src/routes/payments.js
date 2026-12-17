@@ -4,6 +4,7 @@ const { authMiddleware } = require('../middleware/auth');
 const { adminMiddleware } = require('../middleware/admin');
 const asaas = require('../services/asaas');
 const mercadoPago = require('../services/mercadoPago');
+const googlePlay = require('../services/googlePlay');
 const crypto = require('crypto');
 
 async function getPlansConfig() {
@@ -33,6 +34,33 @@ router.get('/plans', async (req, res) => {
   } catch (e) {
     console.error('[payments] GET /plans error:', e.message);
     res.status(500).json({ error: 'Erro ao carregar planos: ' + e.message });
+  }
+});
+
+// ───────── Google Play (app Android) ─────────
+router.get('/google/config', async (req, res) => {
+  try {
+    const plans = (await getPlansConfig()).filter(p => p.active).map(p => {
+      const g = googlePlay.productFor(p.id);
+      return g && { plan_id: p.id, name: p.name, max_streams: p.max_streams || 1, duration_days: p.duration_days, ...g };
+    }).filter(Boolean);
+    res.json({ enabled: googlePlay.enabled(), plans });
+  } catch (e) {
+    console.error('[google play] config:', e.message);
+    res.status(500).json({ error: 'Erro ao carregar planos' });
+  }
+});
+
+router.post('/google/verify', authMiddleware, async (req, res) => {
+  const token = String(req.body?.purchase_token || '');
+  if (!token || token.length > 2000) return res.status(400).json({ error: 'Compra inválida.' });
+  if (!googlePlay.enabled()) return res.status(503).json({ error: 'Compra pela Google Play ainda não está configurada.' });
+  try {
+    res.json(await googlePlay.applyPurchase(supabase, req.user.id, token));
+  } catch (e) {
+    if (e instanceof googlePlay.PurchaseError) return res.status(e.status).json({ error: e.message });
+    console.error('[google play] verify:', e.response?.status || e.message);
+    res.status(503).json({ error: 'Não foi possível confirmar a compra agora. Toque em "Restaurar compra" daqui a pouco.' });
   }
 });
 

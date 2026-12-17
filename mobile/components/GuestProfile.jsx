@@ -8,7 +8,6 @@ const FREE = [
   ['film-outline', 'Ver os filmes e séries do catálogo'],
   ['search-outline', 'Buscar títulos e ver os detalhes'],
   ['albums-outline', 'Conhecer as cronologias'],
-  ['tv-outline', 'Ver os planos de IPTV'],
 ];
 const ACCOUNT = [
   ['play-circle-outline', 'Assistir e continuar de onde parou'],

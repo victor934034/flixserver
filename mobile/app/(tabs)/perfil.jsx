@@ -12,7 +12,6 @@ import { useDownloads, fmtBytes } from '../../contexts/DownloadContext';
 import { useParental } from '../../contexts/ParentalContext';
 import CachedImage from '../../components/CachedImage';
 import { usePrefs, setPref } from '../../lib/prefs';
-import SupportBanner from '../../components/SupportBanner';
 import api from '../../lib/api';
 import { openTutorial } from '../../lib/tutorial';
 import { confirmDialog } from '../../lib/confirm';
@@ -111,9 +110,7 @@ function PerfilScreen() {
   const [chatUnread, setChatUnread] = useState(0);
   const [adminUnread, setAdminUnread] = useState(0);
   const [telegram, setTelegram] = useState('');
-  const [referral, setReferral] = useState(false); // só aparece quando o admin liga
   useFocusEffect(useCallback(() => {
-    api.get('/referrals/me').then(r => setReferral(!!r.data?.enabled)).catch(() => {});
     api.get('/chat/unread').then(r => setChatUnread(r.data?.unread || 0)).catch(() => {});
     api.get('/settings').then(r => setTelegram(r.data?.telegram_link || '')).catch(() => {});
     if (user?.is_admin) api.get('/chat/admin/unread').then(r => setAdminUnread(r.data?.unread || 0)).catch(() => {});
@@ -179,7 +176,6 @@ function PerfilScreen() {
         </View>
       )}
 
-      <View style={{ marginTop: 14 }}><SupportBanner /></View>
 
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>Minha Conta</Text>
@@ -187,21 +183,10 @@ function PerfilScreen() {
           <MenuItem
             icon="card-outline"
             label="Minha assinatura"
-            desc="Plano, validade e pagamentos"
+            desc="Situação e validade do acesso"
             onPress={() => router.push('/minha-assinatura')}
           />
           <View style={styles.gap} />
-          {referral && (
-            <>
-              <MenuItem
-                icon="gift-outline"
-                label="Indique um amigo"
-                desc="3 amigos no IPTV = 1 mês grátis"
-                onPress={() => router.push('/indicar')}
-              />
-              <View style={styles.gap} />
-            </>
-          )}
           <MenuItem
             icon="heart-outline"
             label="Minha Lista"
@@ -331,15 +316,6 @@ function PerfilScreen() {
             onPress={() => Alert.alert('Sobre', `Flixhome v${APP_VERSION}\nSua plataforma de streaming.`)}
           />
           <View style={styles.gap} />
-          <MenuItem
-            icon="star-outline"
-            label="Apoie o Projeto"
-            desc="Gosta do Flixhome? Deixe seu apoio"
-            onPress={() => Alert.alert(
-              'Apoie o Flixhome',
-              'Se você gosta do app e quer ajudar a manter o projeto no ar, considere fazer uma doação de qualquer valor. Todo apoio é bem-vindo e ajuda muito!\n\nObrigado por fazer parte da comunidade.',
-            )}
-          />
         </View>
       </View>
 

@@ -68,7 +68,7 @@ async function sendExpiryWarnings(supabase) {
         await sendPush(
           [u.push_token],
           '⚠️ Assinatura FlixHome',
-          `Sua assinatura expira ${label}. Renove para continuar assistindo!`,
+          `Sua assinatura expira ${label}.`,
           { screen: 'subscription' }
         );
       }
@@ -93,7 +93,7 @@ async function sendExpiryWarnings(supabase) {
         await sendPush(
           [u.push_token],
           '📺 IPTV FlixHome',
-          `Sua assinatura IPTV expira ${label}. Renove para continuar assistindo!`,
+          `Sua assinatura IPTV expira ${label}.`,
           { screen: 'iptv' }
         );
       }

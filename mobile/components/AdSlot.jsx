@@ -64,7 +64,6 @@ export default function AdSlot({ type, id }) {
             onAdLoaded={() => adEvent('impression', 'banner')}
             onPaid={p => adEvent('paid', 'banner', { value: p?.value, currency: p?.currency })}
             onAdFailedToLoad={() => setBanner(null)} />
-          <TouchableOpacity onPress={() => router.push('/subscription')}><Text style={styles.premium}>Assinar e tirar os anúncios</Text></TouchableOpacity>
         </View>
       )}
     </View>

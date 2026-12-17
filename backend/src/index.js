@@ -432,6 +432,14 @@ httpServer.listen(PORT, localApi ? '127.0.0.1' : undefined, () => {
   expireIptv();
   setInterval(expireIptv, 60 * 1000).unref();
 
+  // Cron: confere renovações, cancelamentos e reembolsos das assinaturas da Google Play
+  const googlePlay = require('./services/googlePlay');
+  if (googlePlay.enabled()) {
+    const runGoogleSweep = () => googlePlay.sweep(supabase).catch(e => console.error('[cron] google play:', e.message));
+    setTimeout(runGoogleSweep, 60 * 1000);
+    setInterval(runGoogleSweep, 60 * 60 * 1000);
+  }
+
   // Cron: avisa quem tem a série na "Minha Lista" quando sai episódio novo
   const { sendNewEpisodeAlerts } = require('./services/notifications');
   const runEpisodeAlerts = () =>

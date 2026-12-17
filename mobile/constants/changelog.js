@@ -5,6 +5,12 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
+    version: '2.0.4',
+    items: [
+      'Agora a assinatura é feita pela própria Google Play.',
+    ],
+  },
+  {
     version: '2.0.3',
     items: [
       'Chat ao vivo: a caixa de escrever agora fica em cima do teclado, para você ver o que está digitando.',
@@ -15,7 +21,7 @@ export const CHANGELOG = [
   {
     version: '2.0.2',
     items: [
-      'Olhe tudo à vontade: catálogo, comentários e conversa com a gente ficam abertos. A assinatura só aparece na hora de assistir ou baixar.',
+      'Olhe tudo à vontade: catálogo, comentários e conversa com a gente ficam abertos.',
       'IPTV: o botão de categoria agora mostra que há muito mais canais dentro das categorias.',
     ],
   },
@@ -25,7 +31,7 @@ export const CHANGELOG = [
       'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
       'Barra de baixo com ícones: Início, Filmes, Séries, Buscar, Baixados, IPTV e Perfil.',
       'Animação de entrada ao abrir o app e escolha do perfil toda vez, como na Netflix.',
-      'Busca, Minha Lista, Histórico, Cronologias, IPTV, planos e Assistir juntos foram redesenhados.',
+      'Busca, Minha Lista, Histórico, Cronologias, IPTV, e Assistir juntos foram redesenhados.',
       'Na página de cada filme e série agora aparecem títulos parecidos.',
     ],
   },
@@ -64,7 +70,6 @@ export const CHANGELOG = [
       'O que você assiste do IPTV entra no Continuar assistindo e volta de onde parou.',
       'Legendas em português buscadas automaticamente, inclusive para o que vem do IPTV.',
       'Com o IPTV você tem mais de 60 mil filmes, séries e canais ao vivo.',
-      'Indique 3 amigos que assinem o IPTV e ganhe 1 mês grátis (Perfil → Indique um amigo).',
       'Vídeos em formato que o aparelho não toca (HEVC 10 bits) agora são convertidos sozinhos.',
     ],
   },
@@ -91,7 +96,7 @@ export const CHANGELOG = [
     version: '1.5.0',
     items: [
       '📺 Teste o IPTV grátis por 4 horas: abra o IPTV e toque em “Testar grátis”. Vale uma vez por pessoa.',
-      'O IPTV agora é liberado automaticamente depois do pagamento.',
+      'O IPTV agora é liberado automaticamente assim que o acesso é confirmado.',
     ],
   },
   {
@@ -146,8 +151,7 @@ export const CHANGELOG = [
     items: [
       'Nova área de IPTV: canais ao vivo por categoria, favoritos e troca rápida de canal no player.',
       'Assistir juntos ganhou convite, sala de espera, avatares e chat para combinar a sessão com os amigos.',
-      'Novas telas de planos, teste grátis, pagamento e Minha Assinatura.',
-      'Agora você pode apoiar o FlixHome diretamente pelo app.',
+      'Teste grátis e tela de situação da conta.',
       'Filtros de filmes e séries ficaram mais completos para encontrar exatamente o que assistir.',
       'Player de TV ao vivo mais estável, sem voltar para a tela de carregamento a cada oscilação.',
     ],

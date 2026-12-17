@@ -296,7 +296,7 @@ export default function IptvScreen() {
         <Text style={styles.promoTitle}>IPTV ao vivo</Text>
         <Text style={styles.promoSub}>Mais de 60 mil conteúdos</Text>
       </LinearGradient>
-      {trial?.used ? <Text style={styles.stateNote}>Seu teste grátis acabou. Assine para continuar assistindo.</Text> : null}
+      {trial?.used ? <Text style={styles.stateNote}>Seu teste grátis acabou.</Text> : null}
       {trialErr ? <Text style={[styles.stateNote, { color: '#F87171' }]}>{trialErr}</Text> : null}
       {trial?.available ? (
         <TouchableOpacity style={styles.bigBtn} onPress={startTrial} disabled={trialBusy} activeOpacity={0.9}>
@@ -308,9 +308,6 @@ export default function IptvScreen() {
           <Text style={styles.bigBtnTxt}>Entrar para usar o IPTV</Text>
         </TouchableOpacity>
       ) : null}
-      <TouchableOpacity style={trial?.available ? styles.softBtn : styles.bigBtn} onPress={() => router.push('/iptv-plans')} activeOpacity={0.9}>
-        <Text style={styles.bigBtnTxt}>Ver planos a partir de R$ 11,90</Text>
-      </TouchableOpacity>
       <TouchableOpacity style={styles.ghostBtn} onPress={() => router.push('/iptv-fornecedor')} activeOpacity={0.9}>
         <Text style={styles.ghostTxt}>Já tenho IPTV de outro fornecedor</Text>
       </TouchableOpacity>
@@ -341,9 +338,9 @@ export default function IptvScreen() {
             <Text style={styles.activeTxt}>Meu fornecedor · Editar</Text>
           </TouchableOpacity>
         ) : trial?.expires_at ? (
-          <TouchableOpacity style={styles.activeBadge} onPress={() => router.push('/iptv-plans')}>
-            <Text style={styles.activeTxt}>Teste até {new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · Assinar</Text>
-          </TouchableOpacity>
+          <View style={styles.activeBadge}>
+            <Text style={styles.activeTxt}>Teste até {new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</Text>
+          </View>
         ) : <View style={styles.activeBadge}><Text style={styles.activeTxt}>IPTV ativo</Text></View>}
       </View>
 
