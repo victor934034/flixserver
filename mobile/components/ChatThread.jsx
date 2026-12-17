@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, Image,
-  KeyboardAvoidingView, Platform, Alert, Linking, Modal, ActivityIndicator, Keyboard,
+  Alert, Linking, Modal, ActivityIndicator, Keyboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -89,7 +89,9 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
+  // quanto o teclado cobre desta área (0 = fechado, ou o Android já encolheu a tela)
+  const [keyboard, setKeyboard] = useState({ open: false, cover: 0 });
+  const rootRef = useRef(null);
   const [pending, setPending] = useState(null);
   const [viewImage, setViewImage] = useState(null);
   const [viewVideo, setViewVideo] = useState(null);
@@ -99,8 +101,12 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
   const sendDisabled = saving || (!text.trim() && (!!editing || !pending));
 
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    // mede onde a conversa termina e onde o teclado começa, em vez de confiar no ajuste do Android
+    const fit = (top) => rootRef.current?.measureInWindow((x, y, w, h) => setKeyboard({ open: true, cover: Math.max(0, y + h - top) }));
+    const show = Keyboard.addListener('keyboardDidShow', e => fit(e.endCoordinates.screenY));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard({ open: false, cover: 0 }));
+    const now = Keyboard.isVisible() && Keyboard.metrics();
+    if (now) setTimeout(() => fit(now.screenY), 100);
     return () => { show.remove(); hide.remove(); };
   }, []);
 
@@ -256,11 +262,7 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={0}
-    >
+    <View ref={rootRef} collapsable={false} style={{ flex: 1, paddingBottom: keyboard.cover }}>
       {loading ? (
         <View style={styles.center}><ActivityIndicator color="#C81D2C" /></View>
       ) : messages.length === 0 ? (
@@ -311,7 +313,7 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
         </View>
       )}
 
-      <View style={[styles.composer, { paddingBottom: keyboardVisible ? 8 : Math.max(insets.bottom, 8) }]}>
+      <View style={[styles.composer, { paddingBottom: keyboard.open ? 8 : Math.max(insets.bottom, 8) }]}>
         {!editing && (
           <TouchableOpacity style={styles.attachBtn} onPress={choose} accessibilityLabel="Anexar arquivo">
             <Ionicons name="attach" size={22} color="#fff" />
@@ -350,7 +352,7 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
         </Modal>
       )}
       {viewVideo && <VideoModal url={viewVideo} onClose={() => setViewVideo(null)} />}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

@@ -18,6 +18,8 @@ import { useParental } from '../../contexts/ParentalContext';
 import { useProfile } from '../../contexts/ProfileContext';
 import { useRequireLogin } from '../../lib/guest';
 import { useRequirePlan } from '../../lib/plan';
+import { useWatchGate } from '../../lib/ads';
+import AdSlot from '../../components/AdSlot';
 
 async function checkInList(contentId) {
   try {
@@ -42,6 +44,7 @@ export default function FilmeDetail() {
   const { activeProfile } = useProfile();
   const requireLogin = useRequireLogin();
   const requirePlan = useRequirePlan();
+  const watchGate = useWatchGate();
   const [movieProgress, setMovieProgress] = useState(0);
   const [togetherOpen, setTogetherOpen] = useState(false);
   const [picked, setPicked] = useState(null);
@@ -115,7 +118,6 @@ export default function FilmeDetail() {
 
   const play = async (version) => {
     if (!requireLogin('Entre ou crie sua conta para assistir.')) return;
-    if (!(await requirePlan())) return;
     const urls = {
       dubbing: movie.file_dubbing,
       subtitled: movie.file_subtitled,
@@ -128,6 +130,7 @@ export default function FilmeDetail() {
     // Check parental controls
     const allowed = await checkAccess(movie);
     if (!allowed) return;
+    if (!(await watchGate('movie', movie.id))) return;
 
     // If downloaded, use local file
     const dlStatus = getStatus(movie.id, version);
@@ -269,6 +272,7 @@ export default function FilmeDetail() {
         )}
 
         {!!movie.synopsis && <Text style={styles.synopsis}>{movie.synopsis}</Text>}
+        <AdSlot type="movie" id={movie.id} />
         {movie.genres?.length > 0 && <Text style={styles.genreText}>{movie.genres.join(' · ')}</Text>}
 
         <View style={styles.extras}>

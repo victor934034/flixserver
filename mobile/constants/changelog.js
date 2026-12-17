@@ -5,6 +5,14 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
+    version: '2.0.3',
+    items: [
+      'Chat ao vivo: a caixa de escrever agora fica em cima do teclado, para você ver o que está digitando.',
+      'Player bloqueado: o cadeado some sozinho; toque na tela para ele voltar.',
+      'Sair do player ficou suave, sem a tela distorcer.',
+    ],
+  },
+  {
     version: '2.0.2',
     items: [
       'Olhe tudo à vontade: catálogo, comentários e conversa com a gente ficam abertos. A assinatura só aparece na hora de assistir ou baixar.',

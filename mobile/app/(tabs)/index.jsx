@@ -18,7 +18,7 @@ import api from '../../lib/api';
 import { onePerTitle } from '../../lib/skipRules';
 import { confirmDialog } from '../../lib/confirm';
 import { useProfile } from '../../contexts/ProfileContext';
-import { useRequirePlan } from '../../lib/plan';
+import { useWatchGate } from '../../lib/ads';
 
 function ContinueCard({ item, onRemove }) {
   const router = useRouter();
@@ -27,7 +27,7 @@ function ContinueCard({ item, onRemove }) {
   const H = 90;
   const progress = item.duration > 0 ? Math.min(item.progress / item.duration, 1) : 0;
 
-  const requirePlan = useRequirePlan();
+  const watchGate = useWatchGate();
 
   const handlePress = async () => {
     if (pressing) return;
@@ -43,7 +43,6 @@ function ContinueCard({ item, onRemove }) {
     }
     // Episodes: fetch episode data and navigate directly to player
     // This avoids the intermediate serie screen in the nav stack (no gray screen on back)
-    if (!(await requirePlan())) return;
     setPressing(true);
     try {
       const episodeId = item.episode_id || item.content_id;
@@ -52,6 +51,7 @@ function ContinueCard({ item, onRemove }) {
       const url = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
       if (!url) { setPressing(false); return; }
       const seriesId = item.series_id || item.content_id;
+      if (!(await watchGate('series', ep.series_id || seriesId))) { setPressing(false); return; }
 
       // Busca a lista de episodios da serie so pra achar o proximo - sem
       // isso (pulando direto do Continuar Assistindo pra o player) o botao

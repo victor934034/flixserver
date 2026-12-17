@@ -22,6 +22,8 @@ import TogetherOverlay from '../components/TogetherOverlay';
 import { useProfile } from '../contexts/ProfileContext';
 import { useAuth } from '../contexts/AuthContext';
 import { planAllows } from '../lib/plan';
+import useSmoothExit from '../lib/smoothExit';
+import { adDecision } from '../lib/ads';
 import { useDownloads } from '../contexts/DownloadContext';
 import NetInfo from '@react-native-community/netinfo';
 import { getPref } from '../lib/prefs';
@@ -165,11 +167,18 @@ function fmtMs(ms) {
 export default function PlayerRoute() {
   const { token, user } = useAuth();
   const router = useRouter();
+  const { id, type, seriesId } = useLocalSearchParams();
   const [allowed, setAllowed] = useState(false);
   // rede de segurança: sem plano, nenhum caminho (convite, sala, atalho) toca o vídeo
   useEffect(() => {
     if (!token) return;
-    planAllows(user).then(ok => (ok ? setAllowed(true) : router.replace('/subscription')));
+    (async () => {
+      // título do próprio dono: sem plano também toca (o anúncio já passou antes de chegar aqui)
+      const own = type === 'movie' ? id : type === 'episode' ? seriesId : null;
+      const ok = await planAllows(user)
+        || (!!own && (await adDecision(type === 'movie' ? 'movie' : 'series', own, 'interstitial', { peek: true })).free);
+      if (ok) setAllowed(true); else router.replace('/subscription');
+    })();
   }, [token]);
   // sem conta, a trava do _layout volta a tela e pede o login
   return token && allowed ? <PlayerScreen /> : <View style={{ flex: 1, backgroundColor: '#000' }} />;
@@ -336,6 +345,19 @@ function PlayerScreen() {
   // Botões flutuantes (pular abertura, próximo): com os controles abertos ficam acima da linha do tempo
   const floatingBottom = Math.max(insets.bottom, 14) + (ctrlVisible ? 124 : 24);
   const [locked, setLocked] = useState(false);
+  // bloqueado, o cadeado some sozinho; um toque na tela mostra de novo
+  const [lockHint, setLockHint] = useState(false);
+  const lockHintRef = useRef(null);
+  const showLockHint = () => {
+    setLockHint(true);
+    clearTimeout(lockHintRef.current);
+    lockHintRef.current = setTimeout(() => setLockHint(false), 3000);
+  };
+  useEffect(() => {
+    if (locked) showLockHint();
+    return () => clearTimeout(lockHintRef.current);
+  }, [locked]);
+  const smooth = useSmoothExit();
   const [brightness, setBrightness] = useState(0.8);
   const [volume, setVolume] = useState(1);
   const supportsVolumeBoost = Platform.OS === 'android' && typeof player.volumeBoost === 'number';
@@ -540,7 +562,8 @@ function PlayerScreen() {
         NavigationBar.setVisibilityAsync('visible').catch(() => {});
         NavigationBar.setPositionAsync('relative').catch(() => {});
       }
-      ScreenOrientation.unlockAsync().catch(() => {});
+      // saindo pelo caminho normal, a tela já está travada em pé
+      if (!smooth.done.current) ScreenOrientation.unlockAsync().catch(() => {});
       KeepAwake.deactivateKeepAwake('player');
       clearTimeout(hideTimerRef.current);
       clearInterval(sleepRef.current);
@@ -1662,11 +1685,13 @@ function PlayerScreen() {
 
       {/* ── TELA BLOQUEADA ── */}
       {locked && (
-        <TouchableOpacity style={styles.lockScreen} onPress={() => setLocked(false)} activeOpacity={1}>
-          <View style={styles.unlockPill}>
-            <Ionicons name="lock-closed" size={13} color="#fff" />
-            <Text style={styles.unlockText}>Toque para desbloquear</Text>
-          </View>
+        <TouchableOpacity style={styles.lockScreen} onPress={showLockHint} activeOpacity={1}>
+          {lockHint && (
+            <TouchableOpacity style={styles.unlockPill} onPress={() => setLocked(false)}>
+              <Ionicons name="lock-closed" size={13} color="#fff" />
+              <Text style={styles.unlockText}>Toque para desbloquear</Text>
+            </TouchableOpacity>
+          )}
         </TouchableOpacity>
       )}
 
@@ -2039,6 +2064,7 @@ function PlayerScreen() {
       )}
 
       {tg.active && <TogetherOverlay tg={tg} visible={ctrlVisible} onLeave={() => exitPlayer()} />}
+      {smooth.leaving && <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', zIndex: 999, elevation: 999 }]} />}
     </View>
   );
 }

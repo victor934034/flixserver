@@ -116,39 +116,3 @@ node tmdb-bot.js \
 
 Ou use a interface do Admin em `/admin/importar`.
 
-## GoAnime na VPS
-
-O painel administrativo **GoAnime · Filmes e séries** fica em `/admin/goanime`.
-As imagens Docker da API e do Flixhome incluem o GoAnime para Linux e o ffprobe.
-Na aplicação que executa a API, monte um volume persistente em
-`/var/lib/flixhome-goanime` e configure:
-
-```env
-GOANIME_VPS_ENABLED=1
-GOANIME_VPS_DIR=/var/lib/flixhome-goanime
-GOANIME_VPS_MAX_FILE_GB=25
-GOANIME_VPS_CONCURRENCY=3
-```
-
-Use uma instância da API para esse volume de fila. Dimensione o volume para os
-downloads simultâneos e os arquivos que aguardam publicação. O limite por arquivo é opcional.
-O envio reutiliza as credenciais de Backblaze, Supabase e TMDB já configuradas
-na API. Para instalações com frontend e API em apps separados, passe
-`FLIXHOME_API_ORIGIN=https://api.seudominio.com` como argumento de build do
-frontend. O Docker Compose já aponta o frontend para o serviço da API.
-
-Marque uma ou mais temporadas completas ou selecione uma faixa de episódios
-em uma temporada. Para filmes, o item é o filme inteiro. A VPS processa até
-três itens em paralelo por padrão. O limite aceita de 1 a 6 itens.
-A fila tenta de novo automaticamente após 30 segundos, 2 minutos e 10 minutos,
-e depois a cada 30 minutos enquanto houver erro. O painel também oferece
-**Tentar agora**. Em caso de erro de upload, a fila reutiliza o arquivo validado
-no volume. Após confirmar que a versão está no catálogo, a fila registra o
-resultado e apaga o arquivo local. Ao iniciar, também limpa cópias de itens
-concluídos em versões anteriores. A publicação nova dispara o aviso de conteúdo.
-
-A fila consulta StartFlix, TopCine, PobreFlix e Pluto TV até obter o vídeo
-completo no idioma solicitado. Se a fonte servir um HLS compatível e completo,
-a VPS converte o arquivo para MP4 antes da publicação. O Pluto TV entra como
-alternativa quando identifica a versão em português. Use títulos próprios, de
-domínio público ou com autorização para download e publicação.

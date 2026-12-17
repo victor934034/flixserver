@@ -21,11 +21,6 @@ services:
       CDN_BASE_URL: ${CDN_BASE_URL}
       JWT_SECRET: ${JWT_SECRET}
       FRONTEND_URL: ${FRONTEND_URL}
-      GOANIME_VPS_ENABLED: ${GOANIME_VPS_ENABLED:-0}
-      GOANIME_VPS_CONCURRENCY: ${GOANIME_VPS_CONCURRENCY:-3}
-      GOANIME_VPS_DIR: /var/lib/flixhome-goanime
-    volumes:
-      - goanime-data:/var/lib/flixhome-goanime
     networks:
       - flixhome
 
@@ -52,5 +47,3 @@ networks:
   flixhome:
     driver: bridge
 
-volumes:
-  goanime-data:

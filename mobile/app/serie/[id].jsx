@@ -20,6 +20,8 @@ import { useParental } from '../../contexts/ParentalContext';
 import { useProfile } from '../../contexts/ProfileContext';
 import { useRequireLogin } from '../../lib/guest';
 import { useRequirePlan } from '../../lib/plan';
+import { useWatchGate } from '../../lib/ads';
+import AdSlot from '../../components/AdSlot';
 import { loadExtraEpisodes, loadIptvRows, keyOfRef, iptvSubtitles } from '../../lib/iptvEpisodes';
 
 export default function SerieDetail() {
@@ -44,6 +46,7 @@ export default function SerieDetail() {
   const { activeProfile } = useProfile();
   const requireLogin = useRequireLogin();
   const requirePlan = useRequirePlan();
+  const watchGate = useWatchGate();
   const [epSeconds, setEpSeconds] = useState({});
   const [epMarks, setEpMarks] = useState({}); // visto / pela metade, por episódio
   const [lastEp, setLastEp] = useState(null); // último episódio assistido desta série
@@ -302,7 +305,6 @@ export default function SerieDetail() {
 
   const playEp = async (ep, preferredVersion, resumeSec, replace = false) => {
     if (!requireLogin('Entre ou crie sua conta para assistir.')) return;
-    if (!(await requirePlan())) return;
     const version = preferredVersion || (ep.file_dubbing ? 'dubbing' : ep.file_subtitled ? 'subtitled' : ep.file_cinema ? 'cinema' : ep.file_color ? 'color' : 'bw');
     const remoteUrl = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
     if (!remoteUrl) return;
@@ -310,6 +312,7 @@ export default function SerieDetail() {
     // Parental check using series age rating
     const allowed = await checkAccess(serie);
     if (!allowed) return;
+    if (!(await watchGate(ep.iptv ? 'iptv' : 'series', id))) return;
 
     // episódio do IPTV: busca a legenda em português na hora (os nossos já têm a legenda cadastrada)
     const iptvSubs = ep.iptv ? await iptvSubtitles({ tmdb: serie.tmdb_id, kind: 'episode', season: ep.season_number, episode: ep.episode_number }) : null;
@@ -431,6 +434,7 @@ export default function SerieDetail() {
         )}
 
         {!!serie.synopsis && <Text style={styles.synopsis}>{serie.synopsis}</Text>}
+        <AdSlot type="series" id={id} />
 
         <View style={styles.extras}>
           <TouchableOpacity style={styles.extra} onPress={() => handleVote('like')} disabled={likeLoading}>

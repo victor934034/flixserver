@@ -15,6 +15,7 @@ import api from '../lib/api';
 import { useVideoZoom, fitLabel } from '../lib/videoZoom';
 import { ZoomPanel, ZoomToast } from '../components/VideoZoom';
 import { makeSafeCastHooks } from '../lib/castSafe';
+import useSmoothExit from '../lib/smoothExit';
 
 // Chromecast: o módulo nativo só existe em build (não no Expo Go) — sem ele o botão some e o player segue normal.
 const isExpoGo = require('expo-constants').default?.executionEnvironment === 'storeClient';
@@ -143,6 +144,8 @@ export default function IptvPlayerScreen() {
   const fade = (show) => { setCtrlOn(show); Animated.timing(ctrl, { toValue: show ? 1 : 0, duration: 220, useNativeDriver: true }).start(); };
   const schedHide = useCallback(() => { clearTimeout(hideT.current); hideT.current = setTimeout(() => fade(false), 4000); }, []);
 
+  const smooth = useSmoothExit();
+
   useEffect(() => {
     StatusBar.setHidden(true, 'fade');
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
@@ -150,7 +153,7 @@ export default function IptvPlayerScreen() {
     schedHide();
     return () => {
       StatusBar.setHidden(false, 'fade');
-      ScreenOrientation.unlockAsync().catch(() => {});
+      if (!smooth.done.current) ScreenOrientation.unlockAsync().catch(() => {});
       KeepAwake.deactivateKeepAwake('iptv-player');
       clearTimeout(hideT.current); clearTimeout(hintT.current);
     };
@@ -389,6 +392,7 @@ export default function IptvPlayerScreen() {
           />
         </View>
       )}
+      {smooth.leaving && <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', zIndex: 999, elevation: 999 }]} />}
     </View>
   );
 }
