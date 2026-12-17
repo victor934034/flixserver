@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -93,28 +93,11 @@ async function registerPushToken() {
 
 const accountRoutes = new Set(['subscription', 'profile-select', 'autorizar-tv']);
 
-// Telas abertas mesmo sem plano do app: o IPTV (o servidor só libera canais para quem
-// tem acesso ou está no teste) e o pagamento.
+// Telas que abrem sem escolher perfil antes: conta, IPTV e pagamento.
 function isOpenRoute(segments) {
   const [first, second] = segments;
   return accountRoutes.has(first) || first === 'checkout' || String(first || '').startsWith('iptv')
     || (first === '(tabs)' && second === 'iptv');
-}
-
-async function checkSubscription(user, router, canRedirect) {
-  try {
-    const { data } = await api.get('/settings');
-    if (data.subscription_enabled !== 'true') return;
-    let freshUser = user;
-    try {
-      const meRes = await api.get('/auth/me');
-      if (meRes.data?.id) freshUser = meRes.data;
-    } catch {}
-    const now = Date.now();
-    const hasValid = freshUser?.plan && freshUser?.plan_expires_at
-      && new Date(freshUser.plan_expires_at).getTime() > now;
-    if (!hasValid && canRedirect()) router.replace('/subscription');
-  } catch {}
 }
 
 function handleNotificationTap(data, router) {
@@ -145,7 +128,6 @@ function AppGate() {
   const router = useRouter();
   const navState = useRootNavigationState();
   const checkedRef = useRef(false);
-  const appStateRef = useRef(AppState.currentState);
   const notifCheckedRef = useRef(false);
   // null/true = considera online ate a primeira checagem real do NetInfo
   // confirmar o contrario - evita falso positivo de "offline" no instante
@@ -219,25 +201,8 @@ function AppGate() {
       registerPushToken();
     }
 
-    if (inAuth) { router.replace('/(tabs)'); return; }
-
-    if (!isOpenRoute(segmentsRef.current)) {
-      checkSubscription(user, router, () => screenRef.current === screen && !isOpenRoute(segmentsRef.current));
-    }
+    if (inAuth) router.replace('/(tabs)');
   }, [token, loading, segments, navState?.key]);
-
-  useEffect(() => {
-    if (!token || loading) return;
-    const sub = AppState.addEventListener('change', (nextState) => {
-      if (appStateRef.current.match(/inactive|background/) && nextState === 'active') {
-        if (!isOpenRoute(segmentsRef.current)) {
-          checkSubscription(user, router, () => screenRef.current === screen && !isOpenRoute(segmentsRef.current));
-        }
-      }
-      appStateRef.current = nextState;
-    });
-    return () => sub.remove();
-  }, [token, loading, user, segments]);
 
   useEffect(() => {
     if (!navState?.key || loading || !token) return;
@@ -279,7 +244,7 @@ function RootLayout() {
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="profile-select" />
                   <Stack.Screen name="autorizar-tv" />
-                  <Stack.Screen name="subscription" options={{ gestureEnabled: false }} />
+                  <Stack.Screen name="subscription" options={{ orientation: 'portrait_up' }} />
                   <Stack.Screen name="filme/[id]" />
                   <Stack.Screen name="serie/[id]" />
                   <Stack.Screen name="historico" />

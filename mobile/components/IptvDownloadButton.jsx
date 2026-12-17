@@ -3,12 +3,14 @@ import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } fr
 import { Ionicons } from '@expo/vector-icons';
 import { useDownloads } from '../contexts/DownloadContext';
 import { useParental } from '../contexts/ParentalContext';
+import { useRequirePlan } from '../lib/plan';
 import { iptvDownloadId } from '../lib/iptvEpisodes';
 
 // item: { ref, version, url, title, type: 'movie'|'episode', posterUrl, thumbnailUrl, episodeLabel, meta, tmdb }
 export default function IptvDownloadButton({ item, style }) {
   const { getStatus, startDownload, cancelDownload, deleteDownload } = useDownloads();
   const { checkAccess } = useParental();
+  const requirePlan = useRequirePlan();
   const id = iptvDownloadId(item.ref);
   const st = getStatus(id, item.version);
 
@@ -26,6 +28,7 @@ export default function IptvDownloadButton({ item, style }) {
       ]);
     }
     if (!(await checkAccess({ age_rating: '18' }))) return undefined;
+    if (!(await requirePlan())) return undefined;
     // um download que falhou continua na fila: tira antes de tentar de novo
     if (st.state === 'error') await cancelDownload(id, item.version);
     return startDownload(id, item.version, item.url, {

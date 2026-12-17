@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView,
-  ActivityIndicator, Alert, Linking, BackHandler, AppState,
+  ActivityIndicator, Alert, Linking, AppState,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PlanPicker, { brl, priceOf } from '../components/PlanPicker';
@@ -19,7 +19,7 @@ const TABS = [
 
 export default function SubscriptionScreen() {
   const insets = useSafeAreaInsets();
-  const { logout, refreshUser } = useAuth();
+  const { refreshUser } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams();
 
@@ -39,13 +39,11 @@ export default function SubscriptionScreen() {
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
-      return () => {
-        focused.current = false;
-        sub.remove();
-      };
+      return () => { focused.current = false; };
     }, [])
   );
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 
   // Teste de IPTV: reconsulta sempre que a tela volta a aparecer
   useFocusEffect(useCallback(() => {
@@ -161,7 +159,7 @@ export default function SubscriptionScreen() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }} showsVerticalScrollIndicator={false}>
         <View style={styles.topRow}>
           <Text style={styles.logo}><Text style={{ color: '#fff' }}>FLIX</Text><Text style={{ color: '#FF7A85' }}>HOME</Text></Text>
-          <TouchableOpacity accessibilityLabel="Sair" onPress={logout} style={styles.circleBtn} hitSlop={8}><Ionicons name="log-out-outline" size={20} color="#fff" /></TouchableOpacity>
+          <TouchableOpacity accessibilityLabel="Fechar" onPress={close} style={styles.circleBtn} hitSlop={8}><Ionicons name="close" size={22} color="#fff" /></TouchableOpacity>
         </View>
         <Text style={styles.h1}>Assista sem limites.</Text>
         <Text style={styles.lead}>Escolha o plano ideal para você e sua família.</Text>

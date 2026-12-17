@@ -18,6 +18,7 @@ import api from '../../lib/api';
 import { onePerTitle } from '../../lib/skipRules';
 import { confirmDialog } from '../../lib/confirm';
 import { useProfile } from '../../contexts/ProfileContext';
+import { useRequirePlan } from '../../lib/plan';
 
 function ContinueCard({ item, onRemove }) {
   const router = useRouter();
@@ -25,6 +26,8 @@ function ContinueCard({ item, onRemove }) {
   const W = 150;
   const H = 90;
   const progress = item.duration > 0 ? Math.min(item.progress / item.duration, 1) : 0;
+
+  const requirePlan = useRequirePlan();
 
   const handlePress = async () => {
     if (pressing) return;
@@ -40,6 +43,7 @@ function ContinueCard({ item, onRemove }) {
     }
     // Episodes: fetch episode data and navigate directly to player
     // This avoids the intermediate serie screen in the nav stack (no gray screen on back)
+    if (!(await requirePlan())) return;
     setPressing(true);
     try {
       const episodeId = item.episode_id || item.content_id;

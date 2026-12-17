@@ -146,7 +146,7 @@ export default function SubscriptionScreen() {
       else { logout(); }
     } else if (k === KEY.BACK) {
       e.preventDefault();
-      if (hasValidSubscription()) navigate(-1); else logout();
+      if (window.history.length > 1) navigate(-1); else navigate('/');
     }
   }, []);
 
@@ -346,7 +346,7 @@ export default function SubscriptionScreen() {
           <div style={{ order: 2, marginLeft: 'auto', display: 'flex', gap: 22, fontSize: 20, color: '#A3A3A3', alignItems: 'center' }}>
             <span><b style={{ border: '2px solid #666', borderRadius: 8, padding: '3px 10px', marginRight: 8, color: '#E5E5E5' }}>◀ ▶</b>Escolher</span>
             <span><b style={{ border: '2px solid #666', borderRadius: 8, padding: '3px 10px', marginRight: 8, color: '#E5E5E5' }}>OK</b>Selecionar</span>
-            <span><b style={{ border: '2px solid #666', borderRadius: 8, padding: '3px 10px', marginRight: 8, color: '#E5E5E5' }}>Voltar</b>Sair</span>
+            <span><b style={{ border: '2px solid #666', borderRadius: 8, padding: '3px 10px', marginRight: 8, color: '#E5E5E5' }}>Voltar</b>Fechar</span>
           </div>
         </div>
       )}

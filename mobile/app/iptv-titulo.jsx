@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../lib/api';
 import { useParental } from '../contexts/ParentalContext';
 import { useProfile } from '../contexts/ProfileContext';
+import { useRequirePlan } from '../lib/plan';
 import { loadIptvRows, iptvListId, iptvDownloadId } from '../lib/iptvEpisodes';
 import IptvEpisodeList, { playIptv, iptvPlayerParams } from '../components/IptvEpisodeList';
 import IptvDownloadButton from '../components/IptvDownloadButton';
@@ -21,6 +22,7 @@ export default function IptvTitleScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { checkAccess } = useParental();
+  const requirePlan = useRequirePlan();
   const { activeProfile } = useProfile();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -94,6 +96,7 @@ export default function IptvTitleScreen() {
   // sem classificação de idade: o controle parental trata como 18
   const playMovie = async (version) => {
     if (!(await checkAccess({ age_rating: '18' }))) return;
+    if (!(await requirePlan())) return;
     const saved = getStatus(iptvDownloadId(`m:${id}`), version);
     const versions = saved.state === 'done' ? { ...data.versions, [version]: saved.filePath } : data.versions;
     playIptv(router, data.title, versions, version, data.poster_url, base(version));
@@ -113,6 +116,7 @@ export default function IptvTitleScreen() {
   })();
   const playSeries = async () => {
     if (!pick || !(await checkAccess({ age_rating: '18' }))) return;
+    if (!(await requirePlan())) return;
     const e = pick.ep;
     playIptv(router, `${data.title} · T${e.season_number}E${String(e.episode_number).padStart(2, '0')} · ${e.title}`,
       e.versions, e.versions.dubbing ? 'dubbing' : 'subtitled', data.poster_url, base('', e));

@@ -12,6 +12,7 @@ import TutorialHost from './src/components/TutorialHost';
 import IntroAnimation from './src/components/IntroAnimation';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { ProfileProvider, useProfile } from './src/contexts/ProfileContext';
+import { planAllows } from './src/lib/plan';
 
 // Exibe notificações mesmo com o app em primeiro plano
 Notifications.setNotificationHandler({
@@ -36,6 +37,16 @@ const navTheme = {
   ...DefaultTheme,
   colors: { ...DefaultTheme.colors, background: '#000' },
 };
+
+// Sem plano, o vídeo não abre: no lugar dele entra a tela de assinatura.
+function PlayerGate(props) {
+  const { user } = useAuth();
+  const [allowed, setAllowed] = React.useState(false);
+  React.useEffect(() => {
+    planAllows(user).then(ok => (ok ? setAllowed(true) : props.navigation.replace('Subscription')));
+  }, []);
+  return allowed ? <PlayerScreen {...props} /> : <View style={{ flex: 1, backgroundColor: '#000' }} />;
+}
 
 // Garante que, uma vez logado, sempre exista um perfil ativo antes de
 // deixar navegar pro resto do app — mesmo comportamento do app mobile.
@@ -82,7 +93,7 @@ function AppNavigator() {
           {props => <><ProfileGate {...props} /><HomeScreen {...props} /></>}
         </Stack.Screen>
         <Stack.Screen name="Detail" component={DetailScreen} />
-        <Stack.Screen name="Player" component={PlayerScreen} />
+        <Stack.Screen name="Player" component={PlayerGate} />
         <Stack.Screen name="Subscription" component={SubscriptionScreen} />
         <Stack.Screen name="Iptv" component={IptvScreen} />
         <Stack.Screen name="IptvTitle" component={IptvTitleScreen} />

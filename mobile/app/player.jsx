@@ -21,6 +21,7 @@ import { useTogether } from '../lib/together';
 import TogetherOverlay from '../components/TogetherOverlay';
 import { useProfile } from '../contexts/ProfileContext';
 import { useAuth } from '../contexts/AuthContext';
+import { planAllows } from '../lib/plan';
 import { useDownloads } from '../contexts/DownloadContext';
 import NetInfo from '@react-native-community/netinfo';
 import { getPref } from '../lib/prefs';
@@ -162,9 +163,16 @@ function fmtMs(ms) {
 }
 
 export default function PlayerRoute() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const router = useRouter();
+  const [allowed, setAllowed] = useState(false);
+  // rede de segurança: sem plano, nenhum caminho (convite, sala, atalho) toca o vídeo
+  useEffect(() => {
+    if (!token) return;
+    planAllows(user).then(ok => (ok ? setAllowed(true) : router.replace('/subscription')));
+  }, [token]);
   // sem conta, a trava do _layout volta a tela e pede o login
-  return token ? <PlayerScreen /> : <View style={{ flex: 1, backgroundColor: '#000' }} />;
+  return token && allowed ? <PlayerScreen /> : <View style={{ flex: 1, backgroundColor: '#000' }} />;
 }
 
 function PlayerScreen() {

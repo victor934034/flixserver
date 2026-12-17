@@ -17,6 +17,7 @@ import { useDownloads } from '../../contexts/DownloadContext';
 import { useParental } from '../../contexts/ParentalContext';
 import { useProfile } from '../../contexts/ProfileContext';
 import { useRequireLogin } from '../../lib/guest';
+import { useRequirePlan } from '../../lib/plan';
 
 async function checkInList(contentId) {
   try {
@@ -40,6 +41,7 @@ export default function FilmeDetail() {
   const { checkAccess } = useParental();
   const { activeProfile } = useProfile();
   const requireLogin = useRequireLogin();
+  const requirePlan = useRequirePlan();
   const [movieProgress, setMovieProgress] = useState(0);
   const [togetherOpen, setTogetherOpen] = useState(false);
   const [picked, setPicked] = useState(null);
@@ -113,6 +115,7 @@ export default function FilmeDetail() {
 
   const play = async (version) => {
     if (!requireLogin('Entre ou crie sua conta para assistir.')) return;
+    if (!(await requirePlan())) return;
     const urls = {
       dubbing: movie.file_dubbing,
       subtitled: movie.file_subtitled,
@@ -153,7 +156,7 @@ export default function FilmeDetail() {
     router.push({ pathname: '/player', params: playerParams });
   };
 
-  const handleDownload = (version, url) => {
+  const handleDownload = async (version, url) => {
     if (!requireLogin('Entre para baixar e assistir sem internet.')) return;
     const st = getStatus(movie.id, version);
     if (st.state === 'done') {
@@ -171,6 +174,7 @@ export default function FilmeDetail() {
         { text: 'Cancelar', style: 'destructive', onPress: () => cancelDownload(movie.id, version) },
       ]);
     } else {
+      if (!(await requirePlan())) return;
       startDownload(movie.id, version, url, {
         title: movie.title,
         type: 'movie',

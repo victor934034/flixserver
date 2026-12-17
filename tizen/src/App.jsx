@@ -49,12 +49,17 @@ class ErrorBoundary extends React.Component {
 
 // ── Route guards ──────────────────────────────────────────────────────────────
 function Guard({ children }) {
-  const { user, loading, activeProfile, hasValidSubscription } = useAuth();
+  const { user, loading, activeProfile } = useAuth();
   if (loading) return <Blank />;
   if (!user) return <Navigate to="/login" replace />;
-  if (!hasValidSubscription()) return <Navigate to="/subscription" replace />;
   if (!activeProfile) return <Navigate to="/profile-select" replace />;
   return children;
+}
+
+// A assinatura só é cobrada na hora de assistir; o catálogo é livre
+function PlayGuard({ children }) {
+  const { hasValidSubscription } = useAuth();
+  return <Guard>{hasValidSubscription() ? children : <Navigate to="/subscription" replace />}</Guard>;
 }
 
 // IPTV abre mesmo sem plano do app (teste de 4h): o servidor só libera canais para quem tem acesso
@@ -77,10 +82,9 @@ function SubscriptionGate() {
 }
 
 function ProfileGate() {
-  const { user, loading, hasValidSubscription } = useAuth();
+  const { user, loading } = useAuth();
   if (loading) return <Blank />;
   if (!user) return <Navigate to="/login" replace />;
-  if (!hasValidSubscription()) return <Navigate to="/subscription" replace />;
   return <ProfileSelectScreen />;
 }
 
@@ -207,7 +211,7 @@ export default function App() {
                 <Route path="/profile-select" element={<ProfileGate />} />
                 <Route path="/"               element={<Guard><HomeScreen /></Guard>} />
                 <Route path="/detail"         element={<Guard><DetailScreen /></Guard>} />
-                <Route path="/player"         element={<Guard><PlayerScreen /></Guard>} />
+                <Route path="/player"         element={<PlayGuard><PlayerScreen /></PlayGuard>} />
                 <Route path="/iptv"           element={<IptvGuard><IptvScreen /></IptvGuard>} />
                 <Route path="/iptv-channels"  element={<IptvGuard><IptvChannelsScreen /></IptvGuard>} />
                 <Route path="/iptv-player"    element={<IptvGuard><IptvPlayerScreen /></IptvGuard>} />

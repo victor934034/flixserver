@@ -7,8 +7,9 @@ import { useProfile } from '../contexts/ProfileContext';
 
 // Novidades mostradas na primeira abertura de cada versão.
 // A CADA versão com mudança para o usuário, troque VERSION e ITEMS.
-export const VERSION = '2.0.0';
+export const VERSION = '2.0.2';
 const ITEMS = [
+  'Olhe tudo à vontade: a assinatura só aparece na hora de assistir.',
   'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
   'Toda vez que abrir o app, uma animação de entrada aparece e você escolhe quem vai assistir, como na Netflix.',
   'Na TV, o botão selecionado agora fica com um contorno branco, fácil de ver de longe.',

@@ -6,6 +6,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useParental } from '../contexts/ParentalContext';
 import { useProfile } from '../contexts/ProfileContext';
+import { useRequirePlan } from '../lib/plan';
 import { loadIptvRows, resumeOf, iptvSubtitles, iptvDownloadId } from '../lib/iptvEpisodes';
 import { useDownloads } from '../contexts/DownloadContext';
 import IptvDownloadButton from './IptvDownloadButton';
@@ -35,6 +36,7 @@ const keyOf = (e) => `${e.season_number}x${e.episode_number}`;
 export default function IptvEpisodeList({ episodes, seriesTitle, posterUrl, vodId, tmdb }) {
   const router = useRouter();
   const { checkAccess } = useParental();
+  const requirePlan = useRequirePlan();
   const { activeProfile } = useProfile();
   const { getStatus } = useDownloads();
   const seasons = [...new Set(episodes.map(e => e.season_number))].sort((a, b) => a - b);
@@ -67,6 +69,7 @@ export default function IptvEpisodeList({ episodes, seriesTitle, posterUrl, vodI
 
   const play = async (episode, version) => {
     if (!(await checkAccess({ age_rating: '18' }))) return;
+    if (!(await requirePlan())) return;
     const title = `${seriesTitle} · ${code(episode)} · ${episode.title}`;
     // se já foi baixado, toca o arquivo do aparelho
     const saved = vodId ? getStatus(iptvDownloadId(`s:${vodId}:${keyOf(episode)}`), version) : null;

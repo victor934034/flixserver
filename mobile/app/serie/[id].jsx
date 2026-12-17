@@ -19,6 +19,7 @@ import { useDownloads } from '../../contexts/DownloadContext';
 import { useParental } from '../../contexts/ParentalContext';
 import { useProfile } from '../../contexts/ProfileContext';
 import { useRequireLogin } from '../../lib/guest';
+import { useRequirePlan } from '../../lib/plan';
 import { loadExtraEpisodes, loadIptvRows, keyOfRef, iptvSubtitles } from '../../lib/iptvEpisodes';
 
 export default function SerieDetail() {
@@ -42,6 +43,7 @@ export default function SerieDetail() {
   const { checkAccess } = useParental();
   const { activeProfile } = useProfile();
   const requireLogin = useRequireLogin();
+  const requirePlan = useRequirePlan();
   const [epSeconds, setEpSeconds] = useState({});
   const [epMarks, setEpMarks] = useState({}); // visto / pela metade, por episódio
   const [lastEp, setLastEp] = useState(null); // último episódio assistido desta série
@@ -228,6 +230,7 @@ export default function SerieDetail() {
   const [seasonQueueRunning, setSeasonQueueRunning] = useState(false);
   const handleSeasonDownload = async () => {
     if (!requireLogin('Entre para baixar e assistir sem internet.')) return;
+    if (!(await requirePlan())) return;
     if (seasonQueueRunning) { seasonQueueAbort.current = true; return; }
     const pending = currentEps.filter(ep => {
       if (ep.iptv) return false;
@@ -265,7 +268,7 @@ export default function SerieDetail() {
     );
   };
 
-  const handleEpDownload = (ep) => {
+  const handleEpDownload = async (ep) => {
     if (ep.iptv) return;
     if (!requireLogin('Entre para baixar e assistir sem internet.')) return;
     const version = ep.file_dubbing ? 'dubbing' : ep.file_subtitled ? 'subtitled' : ep.file_cinema ? 'cinema' : ep.file_color ? 'color' : 'bw';
@@ -284,6 +287,7 @@ export default function SerieDetail() {
         { text: 'Cancelar', style: 'destructive', onPress: () => cancelDownload(ep.id, version) },
       ]);
     } else {
+      if (!(await requirePlan())) return;
       startDownload(ep.id, version, url, {
         title: serie.title,
         type: 'episode',
@@ -298,6 +302,7 @@ export default function SerieDetail() {
 
   const playEp = async (ep, preferredVersion, resumeSec, replace = false) => {
     if (!requireLogin('Entre ou crie sua conta para assistir.')) return;
+    if (!(await requirePlan())) return;
     const version = preferredVersion || (ep.file_dubbing ? 'dubbing' : ep.file_subtitled ? 'subtitled' : ep.file_cinema ? 'cinema' : ep.file_color ? 'color' : 'bw');
     const remoteUrl = ep.file_dubbing || ep.file_subtitled || ep.file_cinema || ep.file_color || ep.file_bw;
     if (!remoteUrl) return;

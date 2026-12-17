@@ -761,17 +761,6 @@ export default function HomeScreen({ navigation }) {
     setSidebarOpen(false);
   }, []);
 
-  // Subscription gate
-  useEffect(() => {
-    api.get('/settings').then(({ data }) => {
-      if (data.subscription_enabled !== 'true') return;
-      api.get('/auth/me').then(({ data: me }) => {
-        const valid = me?.plan && me?.plan_expires_at && new Date(me.plan_expires_at).getTime() > Date.now();
-        if (!valid) navigation.replace('Subscription');
-      }).catch(() => {});
-    }).catch(() => {});
-  }, []);
-
   // Atualização automática: confere a versão do catálogo e recarrega sozinho
   const loadDataRef = useRef(null);
   useEffect(() => {

@@ -5,6 +5,13 @@
 // REGRA: toda publicação com mudança para o usuário ganha entrada nova aqui.
 export const CHANGELOG = [
   {
+    version: '2.0.2',
+    items: [
+      'Olhe tudo à vontade: catálogo, comentários e conversa com a gente ficam abertos. A assinatura só aparece na hora de assistir ou baixar.',
+      'IPTV: o botão de categoria agora mostra que há muito mais canais dentro das categorias.',
+    ],
+  },
+  {
     version: '2.0.0',
     items: [
       'Visual novo em todas as telas, com botões maiores e mais fáceis de achar.',
