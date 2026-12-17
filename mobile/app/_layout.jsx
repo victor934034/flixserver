@@ -12,6 +12,7 @@ import { DownloadProvider } from '../contexts/DownloadContext';
 import { ParentalProvider } from '../contexts/ParentalContext';
 import { ProfileProvider, useProfile } from '../contexts/ProfileContext';
 import WhatsNewModal from '../components/WhatsNewModal';
+import RecadoAssinatura from '../components/RecadoAssinatura';
 import IntroAnimation from '../components/IntroAnimation';
 import TutorialHost from '../components/TutorialHost';
 import ConfirmHost from '../components/ConfirmHost';
@@ -219,7 +220,9 @@ function AppGate() {
   // O passo a passo vem antes das novidades (que esperam ele decidir se abre).
   return token && activeProfile ? (
     <TutorialHost userId={user?.id} name={activeProfile.name}>
-      <WhatsNewModal />
+      <RecadoAssinatura>
+        <WhatsNewModal />
+      </RecadoAssinatura>
     </TutorialHost>
   ) : null;
 }

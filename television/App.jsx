@@ -9,6 +9,7 @@ import * as Notifications from 'expo-notifications';
 import TogetherInvites from './src/components/TogetherInvites';
 import WhatsNew, { VERSION as CHANGELOG_VERSION } from './src/components/WhatsNew';
 import TutorialHost from './src/components/TutorialHost';
+import RecadoAssinatura from './src/components/RecadoAssinatura';
 import IntroAnimation from './src/components/IntroAnimation';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { ProfileProvider, useProfile } from './src/contexts/ProfileContext';
@@ -101,7 +102,9 @@ function AppNavigator() {
     </NavigationContainer>
     <TogetherInvites navigationRef={navRef} />
     <TutorialHost atHome={route === 'Home'} version={CHANGELOG_VERSION}>
-      <WhatsNew />
+      <RecadoAssinatura atHome={route === 'Home'} onPlans={() => navRef.current?.navigate('Subscription', { tab: 'iptv' })}>
+        <WhatsNew />
+      </RecadoAssinatura>
     </TutorialHost>
     <IntroAnimation />
     </>
