@@ -13,13 +13,23 @@
       "android": {
         "buildType": "apk"
       },
-      "channel": "production"
+      "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_ADMOB_BANNER": "ca-app-pub-8700039766797156/2605447490",
+        "EXPO_PUBLIC_ADMOB_INTERSTITIAL": "ca-app-pub-8700039766797156/3814587387",
+        "EXPO_PUBLIC_ADMOB_REWARDED": "ca-app-pub-8700039766797156/6618357468"
+      }
     },
     "production-aab": {
       "android": {
         "buildType": "app-bundle"
       },
-      "channel": "production"
+      "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_ADMOB_BANNER": "ca-app-pub-8700039766797156/2605447490",
+        "EXPO_PUBLIC_ADMOB_INTERSTITIAL": "ca-app-pub-8700039766797156/3814587387",
+        "EXPO_PUBLIC_ADMOB_REWARDED": "ca-app-pub-8700039766797156/6618357468"
+      }
     }
   },
   "submit": {

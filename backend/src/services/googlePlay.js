@@ -8,7 +8,9 @@ const jwt = require('jsonwebtoken');
 const axios = require('axios');
 
 const PACKAGE = process.env.GOOGLE_PLAY_PACKAGE || 'com.flixhome.app';
-const PERIODS = { mensal: 'monthly', trimestral: 'quarterly', anual: 'yearly' };
+// "trimestral5": no flixhome_5telas o ID "trimestral" foi criado errado (mensal) e não
+// pode ser reaproveitado na Play, então o trimestral desse produto tem outro ID.
+const PERIODS = { mensal: 'monthly', trimestral: 'quarterly', trimestral5: 'quarterly', anual: 'yearly' };
 const ACTIVE = new Set(['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED']);
 const EXPIRED = 'SUBSCRIPTION_STATE_EXPIRED';
 
@@ -31,7 +33,8 @@ function planIdFor(productId, basePlanId) {
 function productFor(planId) {
   const m = /^(monthly|quarterly|yearly)_(\d+)$/.exec(planId || '');
   if (!m) return null;
-  return { product_id: `flixhome_${m[2]}telas`, base_plan_id: Object.keys(PERIODS).find(k => PERIODS[k] === m[1]) };
+  const base = m[1] === 'quarterly' && m[2] === '5' ? 'trimestral5' : Object.keys(PERIODS).find(k => PERIODS[k] === m[1]);
+  return { product_id: `flixhome_${m[2]}telas`, base_plan_id: base };
 }
 
 let cached = { token: null, until: 0 };
