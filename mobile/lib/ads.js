@@ -69,6 +69,15 @@ export async function adDecision(type, id, format, { peek, kids } = {}) {
   }
 }
 
+// Faixas de publicidade das páginas (Início etc.): uma consulta serve para todas por um minuto
+let bannerAsk = null;
+export function bannerAllowed(kids) {
+  if (!bannerAsk || Date.now() - bannerAsk.at > 60000) {
+    bannerAsk = { at: Date.now(), p: adDecision('page', 'home', 'banner', { peek: true, kids }).then(d => !!d.show) };
+  }
+  return bannerAsk.p;
+}
+
 // Carrega o anúncio de tela cheia enquanto o servidor ainda decide, para o vídeo não esperar por ele.
 let pre = null;
 export function prefetchInterstitial() {

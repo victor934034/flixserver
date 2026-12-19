@@ -52,7 +52,9 @@ router.get('/decision', authMiddleware, async (req, res) => {
     if (platform !== 'android' || !me.known) return res.json({ ...nothing, reason: 'platform' });
     const config = await currentConfig();
     if (!config.enabled) return res.json({ ...nothing, reason: 'disabled' });
-    if (!(await ownTitle(type, id, config))) return res.json({ ...nothing, reason: 'not_eligible' });
+    // faixa nas páginas do app (Início etc.) não é de um título: só o banner vale
+    const page = type === 'page' && format === 'banner';
+    if (!page && !(await ownTitle(type, id, config))) return res.json({ ...nothing, reason: 'not_eligible' });
 
     const events = await history(req.user.id);
     const d = ads.decide({

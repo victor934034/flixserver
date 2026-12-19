@@ -11,6 +11,7 @@ import ContentRow from '../../components/ContentRow';
 import CachedImage from '../../components/CachedImage';
 import SurpriseSheet from '../../components/SurpriseSheet';
 import Top10Row from '../../components/Top10Row';
+import AdBanner from '../../components/AdBanner';
 import ArrivedNotice from '../../components/ArrivedNotice';
 import api from '../../lib/api';
 import { onePerTitle } from '../../lib/skipRules';
@@ -319,13 +320,17 @@ export default function HomeScreen() {
         )}
 
         <Top10Row items={top10} />
+        <AdBanner order={0} />
 
         {released.length > 0 && (
           <ContentRow title="Recém lançados" items={released} type="mixed" />
         )}
+        <AdBanner order={1} />
 
         <ContentRow title="Filmes" items={movies} type="movie" />
+        <AdBanner order={2} />
         <ContentRow title="Séries" items={series} type="series" />
+        <AdBanner order={3} />
 
         {recentEpisodes.length > 0 && (
           <View style={styles.continueSection}>
@@ -356,13 +361,17 @@ export default function HomeScreen() {
           </View>
         )}
 
+        <AdBanner order={4} />
+
         {recommended.length > 0 && (
           <ContentRow title="Recomendados pra você" items={recommended} type="mixed" />
         )}
+        <AdBanner order={5} />
 
         {popular.length > 0 && (
           <ContentRow title="Mais Assistidos" items={popular} type="mixed" />
         )}
+        <AdBanner order={6} />
 
         {collections.length > 0 && (
           <View style={styles.continueSection}>
@@ -388,6 +397,8 @@ export default function HomeScreen() {
             </ScrollView>
           </View>
         )}
+
+        <AdBanner order={7} />
 
         {isEmpty && (
           <View style={styles.empty}>

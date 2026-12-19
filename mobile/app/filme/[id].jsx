@@ -20,6 +20,7 @@ import { useRequireLogin } from '../../lib/guest';
 import { useRequirePlan } from '../../lib/plan';
 import { useWatchGate } from '../../lib/ads';
 import AdSlot from '../../components/AdSlot';
+import AdBanner from '../../components/AdBanner';
 
 async function checkInList(contentId) {
   try {
@@ -297,6 +298,7 @@ export default function FilmeDetail() {
         </View>
 
         <SimilarRow type="movie" id={movie.id} genres={movie.genres} />
+        <AdBanner slot="movie" />
         <Comments type="movie" id={String(movie.id)} />
       </View>
     </ScrollView>

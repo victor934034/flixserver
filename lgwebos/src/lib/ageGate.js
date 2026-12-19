@@ -1,10 +1,12 @@
 // Classificação do app na LG Content Store: até 14 anos.
 // Esta versão esconde o que passa disso — títulos 16+/18+, títulos sem
 // classificação, canais/categorias de IPTV adulto e os planos "com adulto".
-export const MAX_AGE = 14;
+// Só vale no pacote da loja (VITE_STORE_BUILD=1). No app instalado direto na TV o catálogo é o mesmo do celular.
+export const MAX_AGE = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_STORE_BUILD === '1') ? 14 : undefined;
 const HIDE_UNRATED = true; // título sem classificação não pode ser garantido como ≤ 14
 
 export function ageOk(v) {
+  if (MAX_AGE == null) return true;
   if (v == null || String(v).trim() === '') return !HIDE_UNRATED;
   const s = String(v).trim().toUpperCase();
   if (/^(L|LIVRE|ER|G|TV-G|TV-Y|TV-Y7|PG|TV-PG|PG-13|TV-14)$/.test(s)) return true;
@@ -28,6 +30,7 @@ function filterList(arr, url) {
 
 // Aplica o filtro em qualquer resposta: listas, {data:[...]} e {movies:[...], series:[...]}
 export function ageFilter(url, data) {
+  if (MAX_AGE == null) return data;
   if (Array.isArray(data)) return filterList(data, url);
   if (data && typeof data === 'object') {
     const out = { ...data };

@@ -6,7 +6,13 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 
 const PLAYERS = ['player', 'iptv-player'];
 
+// Desligado: girar a tela por baixo de um fundo preto, junto com o giro que a própria tela do
+// player já pede, deixava metade da tela preta e travava por 2 segundos ao entrar e ao sair.
+const ENABLED = false;
+const OFF = { leaving: false, done: { current: false } };
+
 export default function useSmoothExit() {
+  if (!ENABLED) return OFF;
   const navigation = useNavigation();
   const [leaving, setLeaving] = useState(false);
   const started = useRef(false);

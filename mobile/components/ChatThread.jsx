@@ -1,7 +1,7 @@
 // Conversa do chat de suporte no app (usuário e admin).
 // Tempo real por long polling: o servidor segura a requisição até chegar
 // mensagem nova (ou ~20s) — chega na hora, sem ficar consultando sem parar.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, Image,
   Alert, Linking, Modal, ActivityIndicator, Keyboard,
@@ -100,15 +100,23 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
   const text = editing ? editing.body : draft;
   const sendDisabled = saving || (!text.trim() && (!!editing || !pending));
 
-  useEffect(() => {
-    // mede onde a conversa termina e onde o teclado começa, em vez de confiar no ajuste do Android
-    const fit = (top) => rootRef.current?.measureInWindow((x, y, w, h) => setKeyboard({ open: true, cover: Math.max(0, y + h - top) }));
-    const show = Keyboard.addListener('keyboardDidShow', e => fit(e.endCoordinates.screenY));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard({ open: false, cover: 0 }));
-    const now = Keyboard.isVisible() && Keyboard.metrics();
-    if (now) setTimeout(() => fit(now.screenY), 100);
-    return () => { show.remove(); hide.remove(); };
+  const keyTop = useRef(null);
+  const fit = useCallback(() => {
+    if (keyTop.current == null) return;
+    rootRef.current?.measureInWindow((x, y, w, h) => setKeyboard({ open: true, cover: Math.max(0, Math.round(y + h - keyTop.current)) }));
   }, []);
+  useEffect(() => {
+    // mede onde a conversa termina e onde o teclado começa, em vez de confiar no ajuste do Android.
+    // O Android ainda está encolhendo a tela quando o teclado abre: mede de novo logo depois,
+    // senão a caixa de mensagem ficava metade escondida atrás do teclado.
+    const timers = [];
+    const measure = () => { fit(); timers.push(setTimeout(fit, 120), setTimeout(fit, 350)); };
+    const show = Keyboard.addListener('keyboardDidShow', e => { keyTop.current = e.endCoordinates.screenY; measure(); });
+    const hide = Keyboard.addListener('keyboardDidHide', () => { keyTop.current = null; setKeyboard({ open: false, cover: 0 }); });
+    const now = Keyboard.isVisible() && Keyboard.metrics();
+    if (now) { keyTop.current = now.screenY; timers.push(setTimeout(measure, 100)); }
+    return () => { show.remove(); hide.remove(); timers.forEach(clearTimeout); };
+  }, [fit]);
 
   function startEdit(message) {
     setEditing({ id: message.id, body: message.body || '' });
@@ -262,7 +270,7 @@ export default function ChatThread({ listUrl, sendUrl, me, emptyText }) {
   };
 
   return (
-    <View ref={rootRef} collapsable={false} style={{ flex: 1, paddingBottom: keyboard.cover }}>
+    <View ref={rootRef} collapsable={false} onLayout={fit} style={{ flex: 1, paddingBottom: keyboard.cover }}>
       {loading ? (
         <View style={styles.center}><ActivityIndicator color="#C81D2C" /></View>
       ) : messages.length === 0 ? (

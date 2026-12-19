@@ -22,6 +22,7 @@ import { useRequireLogin } from '../../lib/guest';
 import { useRequirePlan } from '../../lib/plan';
 import { useWatchGate } from '../../lib/ads';
 import AdSlot from '../../components/AdSlot';
+import AdBanner from '../../components/AdBanner';
 import { loadExtraEpisodes, loadIptvRows, keyOfRef, iptvSubtitles } from '../../lib/iptvEpisodes';
 
 export default function SerieDetail() {
@@ -575,6 +576,7 @@ export default function SerieDetail() {
         })}
       </View>
       <View style={{ paddingHorizontal: 16 }}><SimilarRow type="series" id={serie.id} genres={serie.genres} />
+        <AdBanner slot="series" />
         <Comments type="series" id={String(serie.id)} /></View>
       <View style={{ paddingBottom: 32 }} />
       <TogetherChooser

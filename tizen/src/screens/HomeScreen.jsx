@@ -464,7 +464,7 @@ const KB_ROWS = [
   ['y', 'z', '1', '2', '3', '4'],
   ['5', '6', '7', '8', '9', '0'],
 ];
-const SEARCH_COLS = 3;
+const SEARCH_COLS = 5;
 const SEARCH_LEFT_W = 370;
 
 function SearchPanel({ onSelect, onBack, typeFilter }) {
