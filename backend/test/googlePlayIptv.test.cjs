@@ -3,16 +3,19 @@ const assert = require('node:assert/strict');
 const { matchPlans } = require('../src/services/googlePlayIptv');
 const { applyPurchase } = require('../src/services/googlePlay');
 
-const prices = [1190, 1690, 2990, 5490, 9990];
-const periods = ['P1M', 'P1M', 'P3M', 'P6M', 'P1Y'];
-const months = [1, 1, 3, 6, 12];
-const productIds = [
+const prices = [1190, 1690, 2990, 5490, 9990, 1790, 2090, 4490, 8290, 14990];
+const familyPeriods = ['P1M', 'P1M', 'P3M', 'P6M', 'P1Y'];
+const familyMonths = [1, 1, 3, 6, 12];
+const familyProducts = [
   'flixhome_1canal', 'flixhome_1canal', 'flix_home_canais_trimestral',
   'flix_home_canais_semestral', 'flix_home_canais_anual',
 ];
+const periods = [...familyPeriods, ...familyPeriods];
+const months = [...familyMonths, ...familyMonths];
+const productIds = [...familyProducts, ...familyProducts];
 const plans = prices.map((price, i) => ({
-  id: `iptv-${i}`, name: '[ONE X] PACOTE SEM ADULTO', price: String(price / 100),
-  duration_months: months[i], max_streams: i === 1 ? 2 : 1, is_adult: false,
+  id: `iptv-${i}`, name: `[ONE X] PACOTE ${i < 5 ? 'SEM' : 'COM'} ADULTO`, price: String(price / 100),
+  duration_months: months[i], max_streams: i % 5 === 1 ? 2 : 1, is_adult: i >= 5,
 }));
 
 const products = [...new Set(productIds)].map(productId => ({
@@ -26,17 +29,18 @@ const products = [...new Set(productIds)].map(productId => ({
   }] : []),
 }));
 
-test('usa período e preço brasileiro do plano básico e distingue 1 e 2 telas', () => {
+test('vincula as duas versões dos cinco planos por período e preço, com 1 ou 2 telas', () => {
   const result = matchPlans(products, plans);
-  assert.deepEqual(result.map(p => [p.plan_id, p.base_plan_id, p.max_streams]),
-    plans.map((p, i) => [p.id, `base-${i}`, p.max_streams]));
+  const expected = [0, 1, 5, 6, 2, 7, 3, 8, 4, 9].map(i => [plans[i].id, `base-${i}`, plans[i].max_streams, plans[i].is_adult]);
+  assert.deepEqual(result.map(p => [p.plan_id, p.base_plan_id, p.max_streams, p.includes_16_plus]), expected);
 });
 
-test('não vincula preços ambíguos, pacotes adultos ou planos fechados a novas compras', () => {
+test('não vincula preço ambíguo, classificação divergente, outro fornecedor ou plano indisponível', () => {
   const catalog = structuredClone(products);
   catalog[1].basePlans[0].regionalConfigs[0].newSubscriberAvailability = false;
   const result = matchPlans(catalog, [
-    ...plans.slice(0, -1), { ...plans[0], id: 'ambiguous' }, { ...plans[4], is_adult: true },
+    ...plans.slice(0, 4), { ...plans[0], id: 'ambiguous' }, { ...plans[4], is_adult: true },
+    { ...plans[5], name: '[P2PRO] PACOTE COM ADULTO' },
   ]);
   assert.deepEqual(result.map(p => p.plan_id), ['iptv-1', 'iptv-3']);
 });

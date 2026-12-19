@@ -44,7 +44,7 @@ begin
   if p_active then
     select * into target from iptv_orders where payment_provider = 'google_play' and provider_payment_id = p_google_order_id for update;
     if not found then
-      select * into strict plan from iptv_plans where id = p_plan_id and is_adult = false;
+      select * into strict plan from iptv_plans where id = p_plan_id;
       insert into iptv_orders (user_id, user_name, user_email, plan_id, plan_name, amount,
         payment_provider, provider_payment_id, status, google_play_purchase_id, google_play_expires_at)
       values (p_user_id, buyer.name, buyer.email, plan.id, plan.name, p_amount,

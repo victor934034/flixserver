@@ -120,7 +120,9 @@ export default function PlayPlans({ plans, onClose, onDone, children, iptv = fal
   };
 
   const periodOf = (p) => iptv ? p.duration_months : (p.base_plan_id === 'trimestral5' ? 'trimestral' : p.base_plan_id);
-  const shown = plans.filter(p => periodOf(p) === period && offerOf(p)).sort((a, b) => a.max_streams - b.max_streams);
+  const shown = plans.filter(p => periodOf(p) === period && offerOf(p)).sort((a, b) => (
+    iptv ? Number(a.includes_16_plus) - Number(b.includes_16_plus) : 0
+  ) || a.max_streams - b.max_streams);
   const unit = periods.find(x => x[0] === period)?.[2];
 
   if (!iptv && loaded && !plans.some(offerOf)) return children;
@@ -145,7 +147,10 @@ export default function PlayPlans({ plans, onClose, onDone, children, iptv = fal
           const price = offerOf(p).displayPrice;
           return (
           <View key={keyOf(p)} style={s.card}>
-            <Text style={s.name}>{p.max_streams} {p.max_streams === 1 ? 'tela' : 'telas'}</Text>
+            <Text style={s.name}>
+              {iptv && (p.includes_16_plus ? 'Com filmes 16+ · ' : 'Sem filmes 16+ · ')}
+              {p.max_streams} {p.max_streams === 1 ? 'tela' : 'telas'}
+            </Text>
             <Text style={s.price}>{price} <Text style={s.unit}>{iptv && !p.auto_renewing ? 'pré-pago' : unit}</Text></Text>
             {iptv && <Text style={s.note}>{p.auto_renewing ? 'Renovação automática. Cancele pela Google Play.' : `Acesso por ${p.duration_months} ${p.duration_months === 1 ? 'mês' : 'meses'}.`}</Text>}
             <TouchableOpacity style={s.btn} onPress={() => buy(p)} disabled={!!busy}>

@@ -19,24 +19,28 @@ function matchPlans(products, plans) {
       const months = PERIODS[(base.autoRenewingBasePlanType || base.prepaidBasePlanType)?.billingPeriodDuration];
       const price = cents(base.regionalConfigs?.find(r => r.regionCode === 'BR' && r.newSubscriberAvailability)?.price);
       if (months !== PRODUCTS[product.productId] || !price) continue;
-      const candidates = plans.filter(p => p.is_adult === false && /^\[ONE X\].*\bSEM ADULTO\b/.test(p.name)
-        && p.duration_months === months && Math.round(Number(p.price) * 100) === price);
+      const candidates = plans.filter(p => {
+        const variant = /^\[ONE X\].*\b(SEM|COM) ADULTO\b/.exec(p.name)?.[1];
+        return variant && p.is_adult === (variant === 'COM') && p.duration_months === months
+          && Math.round(Number(p.price) * 100) === price;
+      });
       if (candidates.length !== 1) continue;
       const plan = candidates[0];
       matches.push({
-        plan_id: plan.id, max_streams: plan.max_streams, duration_months: months,
+        plan_id: plan.id, max_streams: plan.max_streams, duration_months: months, includes_16_plus: plan.is_adult,
         product_id: product.productId, base_plan_id: base.basePlanId,
         auto_renewing: !!base.autoRenewingBasePlanType, price_cents: price,
       });
     }
   }
-  return matches.sort((a, b) => a.duration_months - b.duration_months || a.max_streams - b.max_streams);
+  return matches.sort((a, b) => a.duration_months - b.duration_months
+    || Number(a.includes_16_plus) - Number(b.includes_16_plus) || a.max_streams - b.max_streams);
 }
 
 let cache;
 async function catalog(db, google) {
   const { data: plans, error } = await db.from('iptv_plans').select('id,name,price,duration_months,max_streams,is_adult')
-    .eq('is_active', true).eq('is_adult', false);
+    .eq('is_active', true);
   if (error) throw error;
   if (!plans?.length) return [];
   if (cache?.until > Date.now() && cache.google === google) return matchPlans(await cache.products, plans);
