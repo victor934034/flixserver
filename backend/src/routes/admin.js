@@ -1719,7 +1719,7 @@ router.post('/iptv', async (req, res) => {
         return res.status(400).json({ error: 'Informe uma validade futura.' });
       }
       Object.assign(values, { active: true, access_type: type, plan_id: type === 'plan' ? plan_id : null,
-        expires_at: new Date(expires).toISOString() });
+        expires_at: new Date(expires).toISOString(), google_play_order_id: null });
       query = supabase.from('iptv_credentials').upsert(values, { onConflict: 'user_id' });
     }
     const { data, error } = await query.select().maybeSingle();

@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  ActivityIndicator, TextInput, RefreshControl, AppState, Modal, ScrollView,
+  ActivityIndicator, TextInput, RefreshControl, AppState, Modal, ScrollView, Platform,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,8 +12,10 @@ import { Image } from 'react-native';
 import api from '../../lib/api';
 import { setQueue, iptvFav, isFavorite, streamUrl } from '../../lib/iptvStore';
 import { useAuth } from '../../contexts/AuthContext';
+import { billingAvailable } from '../../lib/billing';
 
 const CACHE_KEY = 'iptv_categories_cache';
+const playCheckout = Platform.OS === 'android' && billingAvailable;
 const FAV = '__fav';
 const RECENT = '__recent';
 const SPECIAL = [
@@ -308,6 +310,11 @@ export default function IptvScreen() {
           <Text style={styles.bigBtnTxt}>Entrar para usar o IPTV</Text>
         </TouchableOpacity>
       ) : null}
+      {token && playCheckout && (
+        <TouchableOpacity style={trial?.available ? styles.softBtn : styles.bigBtn} onPress={() => router.push('/iptv-plans')} activeOpacity={0.9}>
+          <Text style={styles.bigBtnTxt}>Ver planos de canais</Text>
+        </TouchableOpacity>
+      )}
       <TouchableOpacity style={styles.ghostBtn} onPress={() => router.push('/iptv-fornecedor')} activeOpacity={0.9}>
         <Text style={styles.ghostTxt}>Já tenho IPTV de outro fornecedor</Text>
       </TouchableOpacity>
@@ -338,9 +345,12 @@ export default function IptvScreen() {
             <Text style={styles.activeTxt}>Meu fornecedor · Editar</Text>
           </TouchableOpacity>
         ) : trial?.expires_at ? (
-          <View style={styles.activeBadge}>
-            <Text style={styles.activeTxt}>Teste até {new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</Text>
-          </View>
+          <TouchableOpacity style={styles.activeBadge} disabled={!playCheckout}
+            accessibilityLabel={playCheckout ? 'Ver planos de canais' : undefined} onPress={() => router.push('/iptv-plans')}>
+            <Text style={styles.activeTxt}>
+              Teste até {new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{playCheckout ? ' · Planos' : ''}
+            </Text>
+          </TouchableOpacity>
         ) : <View style={styles.activeBadge}><Text style={styles.activeTxt}>IPTV ativo</Text></View>}
       </View>
 

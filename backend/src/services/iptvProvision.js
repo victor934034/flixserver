@@ -60,9 +60,12 @@ async function provisionOrder(order) {
   if (running.has(order.id)) throw Object.assign(new Error('Este pedido já está sendo criado no painel'), { status: 409 });
   running.add(order.id);
   try {
-    const { data: current, error: orderError } = await supabase.from('iptv_orders').select('status').eq('id', order.id).maybeSingle();
+    const { data: current, error: orderError } = await supabase.from('iptv_orders').select('status,payment_provider,google_play_expires_at').eq('id', order.id).maybeSingle();
     if (orderError) throw orderError;
     if (current?.status !== 'pending') throw Object.assign(new Error('O pedido precisa estar pendente.'), { status: 409 });
+    if (current.payment_provider === 'google_play' && !(Date.parse(current.google_play_expires_at) > Date.now())) {
+      throw Object.assign(new Error('A compra na Google Play perdeu a validade.'), { status: 409 });
+    }
 
     const { data: plan, error: planError } = await supabase.from('iptv_plans').select('*').eq('id', order.plan_id).maybeSingle();
     if (planError) throw planError;

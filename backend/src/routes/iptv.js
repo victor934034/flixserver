@@ -70,6 +70,7 @@ router.get('/status', authMiddleware, async (req, res) => {
       .select('plan_name, amount, created_at')
       .eq('user_id', req.user.id)
       .eq('status', 'pending')
+      .or(`google_play_expires_at.is.null,google_play_expires_at.gt.${new Date().toISOString()}`)
       .order('created_at', { ascending: false })
       .limit(1)
       .single();

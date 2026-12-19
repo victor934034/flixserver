@@ -51,6 +51,16 @@ router.get('/google/config', async (req, res) => {
   }
 });
 
+router.get('/google/iptv/config', authMiddleware, async (req, res) => {
+  if (!googlePlay.enabled()) return res.json({ plans: [] });
+  try {
+    res.json({ plans: await googlePlay.iptvCatalog(supabase) });
+  } catch (e) {
+    console.error('[google play] catálogo IPTV:', e.response?.status || e.message);
+    res.status(503).json({ error: 'Planos de canais indisponíveis no momento.' });
+  }
+});
+
 router.post('/google/verify', authMiddleware, async (req, res) => {
   const token = String(req.body?.purchase_token || '');
   if (!token || token.length > 2000) return res.status(400).json({ error: 'Compra inválida.' });

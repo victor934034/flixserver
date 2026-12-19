@@ -6,6 +6,7 @@
 // mensal, trimestral e anual. Ex.: flixhome_2telas + mensal = plano monthly_2.
 const jwt = require('jsonwebtoken');
 const axios = require('axios');
+const iptv = require('./googlePlayIptv');
 
 const PACKAGE = process.env.GOOGLE_PLAY_PACKAGE || 'com.flixhome.app';
 // "trimestral5": no flixhome_5telas o ID "trimestral" foi criado errado (mensal) e não
@@ -54,15 +55,18 @@ async function accessToken() {
   return cached.token;
 }
 
-const api = async (method, path, body) => (await axios({
+const api = async (method, path, body, params) => (await axios({
   method, data: body, timeout: 15000,
-  url: `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE}/purchases/${path}`,
+  url: `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE}/${path}`,
+  params,
   headers: { Authorization: `Bearer ${await accessToken()}` },
 })).data;
 
 const google = {
-  get: (token) => api('get', `subscriptionsv2/tokens/${encodeURIComponent(token)}`),
-  acknowledge: (productId, token) => api('post', `subscriptions/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}:acknowledge`, {}),
+  get: (token) => api('get', `purchases/subscriptionsv2/tokens/${encodeURIComponent(token)}`),
+  acknowledge: (productId, token) => api('post', `purchases/subscriptions/${encodeURIComponent(productId)}/tokens/${encodeURIComponent(token)}:acknowledge`, {}),
+  list: (pageToken) => api('get', 'subscriptions', null, { pageToken, pageSize: 100 }),
+  order: (id) => api('get', `orders/${encodeURIComponent(id)}`),
 };
 
 const ms = (d) => (d ? new Date(d).getTime() : 0);
@@ -74,11 +78,15 @@ class PurchaseError extends Error {
 
 // Confere a compra no Google e reflete no usuário. Pode rodar quantas vezes for.
 async function applyPurchase(db, userId, token, deps = google) {
+  const checkedAt = new Date().toISOString();
   const info = await deps.get(token);
   const line = [...(info.lineItems || [])].sort((a, b) => ms(b.expiryTime) - ms(a.expiryTime))[0];
   const productId = line?.productId;
   const basePlanId = line?.offerDetails?.basePlanId;
   const planId = planIdFor(productId, basePlanId);
+  if (iptv.isIptvProduct(productId)) {
+    return iptv.apply({ db, userId, token, info, line, deps, checkedAt, PurchaseError, activeStates: ACTIVE });
+  }
   if (!planId) throw new PurchaseError('Assinatura não reconhecida.');
 
   const owner = info.externalAccountIdentifiers?.obfuscatedExternalAccountId;
@@ -139,4 +147,4 @@ async function sweep(db, deps = google) {
   }
 }
 
-module.exports = { enabled, planIdFor, productFor, applyPurchase, sweep, PurchaseError };
+module.exports = { enabled, planIdFor, productFor, applyPurchase, sweep, PurchaseError, iptvCatalog: db => iptv.catalog(db, google) };
