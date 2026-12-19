@@ -44,7 +44,18 @@ export default function MonetizacaoPage() {
   const setB = (k, v) => set({ abTest: { ...cfg.abTest, b: { ...cfg.abTest.b, [k]: v } } });
   async function publish() {
     setErr(''); setMsg('');
-    try { const r = await api.put('/ads/admin/config', cfg); setCfg(r.data); setMsg('Publicado'); loadHistory(); } catch (e) { fail(e); }
+    try {
+      const r = await api.put('/ads/admin/config', cfg);
+      // confere o que ficou salvo: lê de novo do servidor em vez de confiar só na resposta
+      const saved = (await api.get('/ads/admin/config', { params: { t: Date.now() } })).data;
+      setCfg(saved);
+      if (cfg.autoNewTitles && !saved.autoNewTitles) {
+        setErr('autoNewTitles' in r.data
+          ? 'O servidor recusou salvar "Todo título novo já entra com anúncio". Me avise.'
+          : 'O servidor ainda é uma versão antiga e não conhece a opção "Todo título novo já entra com anúncio". Faça o Deploy do backend.');
+      } else setMsg('Publicado');
+      loadHistory();
+    } catch (e) { fail(e); }
   }
   async function simulate() { try { setSim((await api.post('/ads/admin/simulate', cfg)).data); } catch (e) { fail(e); } }
   async function restore(id) {
