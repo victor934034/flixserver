@@ -27,13 +27,19 @@ router.get('/', async (req, res) => {
     const movieIds = items.filter(i => i.content_type === 'movie').map(i => i.content_id);
     const seriesIds = items.filter(i => i.content_type === 'series').map(i => i.content_id);
 
+    // Lista grande (centenas de títulos): um único .in() estoura o tamanho do endereço e a busca
+    // inteira falha, deixando tudo "Sem título". Busca em lotes.
+    const fetchIn = async (table, cols, ids) => {
+      const out = { data: [], error: null };
+      for (let i = 0; i < ids.length; i += 80) {
+        const r = await supabase.from(table).select(cols).in('id', ids.slice(i, i + 80));
+        if (r.error) out.error = r.error; else out.data.push(...(r.data || []));
+      }
+      return out;
+    };
     const [moviesRes, seriesRes] = await Promise.all([
-      movieIds.length > 0
-        ? supabase.from('movies').select('id, title, poster_url, year').in('id', movieIds)
-        : { data: [] },
-      seriesIds.length > 0
-        ? supabase.from('series').select('id, title, poster_url, year_start').in('id', seriesIds)
-        : { data: [] },
+      fetchIn('movies', 'id, title, poster_url, year', movieIds),
+      fetchIn('series', 'id, title, poster_url, year_start', seriesIds),
     ]);
 
     const moviesMap = Object.fromEntries((moviesRes.data || []).map(m => [m.id, m]));
@@ -43,12 +49,14 @@ router.get('/', async (req, res) => {
     // Só limpa quando as duas buscas deram certo, para um erro passageiro não apagar a lista.
     const lookupOk = !moviesRes.error && !seriesRes.error;
     const metaOf = (item) => (item.content_type === 'movie' ? moviesMap[item.content_id] : seriesMap[item.content_id]);
-    const orphans = lookupOk ? items.filter(i => !metaOf(i)) : [];
+    // se NENHUM título foi encontrado algo está errado na busca, não na lista: não apaga nada
+    const found = items.some(metaOf);
+    const orphans = lookupOk && found ? items.filter(i => !metaOf(i)) : [];
     if (orphans.length) {
-      supabase.from('watchlist').delete().in('id', orphans.map(o => o.id)).then(() => {}, () => {});
+      (async () => { const ids = orphans.map(o => o.id); for (let i = 0; i < ids.length; i += 80) await supabase.from('watchlist').delete().in('id', ids.slice(i, i + 80)); })().catch(() => {});
     }
 
-    const enriched = items.filter(i => !lookupOk || metaOf(i)).map(item => {
+    const enriched = items.filter(i => !lookupOk || !found || metaOf(i)).map(item => {
       const meta = metaOf(item);
       // `id` continua sendo o ID do conteúdo (as TVs navegam com ele), e o ID
       // da linha da lista vai em `watchlist_id` — antes o spread do meta
