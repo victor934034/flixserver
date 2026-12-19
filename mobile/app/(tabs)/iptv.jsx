@@ -55,6 +55,8 @@ export default function IptvScreen() {
   const [trialBusy, setTrialBusy] = useState(false);
   const [trialErr, setTrialErr] = useState('');
   const { token } = useAuth();
+  const [plansAvailableFor, setPlansAvailableFor] = useState(null);
+  const showPlayPlans = playCheckout && !!token && plansAvailableFor === token;
 
   const appStateRef = useRef(AppState.currentState);
   const statusRef   = useRef(status);
@@ -113,7 +115,17 @@ export default function IptvScreen() {
   }, [token]);
 
   // voltou de outra tela (ex.: cadastrou ou removeu o fornecedor próprio)
-  useFocusEffect(useCallback(() => { if (token) checkStatus(); }, [token, checkStatus]));
+  useFocusEffect(useCallback(() => {
+    if (!token) return;
+    checkStatus();
+    if (!playCheckout) return;
+
+    let focused = true;
+    api.get('/payments/google/iptv/config').then(({ data }) => {
+      if (focused) setPlansAvailableFor(data.plans?.length > 0 ? token : null);
+    }).catch(() => { if (focused) setPlansAvailableFor(null); });
+    return () => { focused = false; };
+  }, [token, checkStatus]));
 
   // Main load effect — re-runs on loadKey change
   useEffect(() => {
@@ -310,7 +322,7 @@ export default function IptvScreen() {
           <Text style={styles.bigBtnTxt}>Entrar para usar o IPTV</Text>
         </TouchableOpacity>
       ) : null}
-      {token && playCheckout && (
+      {showPlayPlans && (
         <TouchableOpacity style={trial?.available ? styles.softBtn : styles.bigBtn} onPress={() => router.push('/iptv-plans')} activeOpacity={0.9}>
           <Text style={styles.bigBtnTxt}>Ver planos de canais</Text>
         </TouchableOpacity>
@@ -345,10 +357,10 @@ export default function IptvScreen() {
             <Text style={styles.activeTxt}>Meu fornecedor · Editar</Text>
           </TouchableOpacity>
         ) : trial?.expires_at ? (
-          <TouchableOpacity style={styles.activeBadge} disabled={!playCheckout}
-            accessibilityLabel={playCheckout ? 'Ver planos de canais' : undefined} onPress={() => router.push('/iptv-plans')}>
+          <TouchableOpacity style={styles.activeBadge} disabled={!showPlayPlans}
+            accessibilityLabel={showPlayPlans ? 'Ver planos de canais' : undefined} onPress={() => router.push('/iptv-plans')}>
             <Text style={styles.activeTxt}>
-              Teste até {new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{playCheckout ? ' · Planos' : ''}
+              Teste até {new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{showPlayPlans ? ' · Planos' : ''}
             </Text>
           </TouchableOpacity>
         ) : <View style={styles.activeBadge}><Text style={styles.activeTxt}>IPTV ativo</Text></View>}

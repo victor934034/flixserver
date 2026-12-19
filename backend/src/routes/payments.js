@@ -54,6 +54,8 @@ router.get('/google/config', async (req, res) => {
 router.get('/google/iptv/config', authMiddleware, async (req, res) => {
   if (!googlePlay.enabled()) return res.json({ plans: [] });
   try {
+    const { error } = await supabase.from('iptv_orders').select('google_play_purchase_id').limit(0);
+    if (error) throw error;
     res.json({ plans: await googlePlay.iptvCatalog(supabase) });
   } catch (e) {
     console.error('[google play] catálogo IPTV:', e.response?.status || e.message);
