@@ -94,6 +94,7 @@ export default function MonetizacaoPage() {
           {[['Por formato', rep.byFormat], ['Por rede', rep.byNetwork], ['Por grupo A/B', rep.byVariant]].map(([k, o]) => (
             <p key={k} className={s.hint}>{k} (30 dias): {Object.entries(o).map(([n, v]) => `${n} ${money(v)}`).join(' · ') || 'sem dados'}</p>
           ))}
+          <p className={s.hint}>Anúncios que o AdMob não entregou (31 dias): {Object.entries(rep.adErrors || {}).map(([k, n]) => `${k} ×${n}`).join(' · ') || 'nenhum erro registrado'}</p>
           {advice.map(a => <p key={a} className={s.hint}>{a}</p>)}
         </div>
       )}

@@ -133,6 +133,8 @@ function report(events, { dailyGoal = DEFAULTS.dailyGoal, now = Date.now() } = {
     currencies: [...new Set(paid.map(e => e.currency).filter(Boolean))],
     byFormat: group('format'), byNetwork: group('network'), byPlatform: group('platform'), byVariant: group('variant'),
     impressions: impressions.length,
+    // por que o AdMob não entregou anúncio (código do SDK), últimos 31 dias
+    adErrors: events.filter(e => e.kind === 'error').reduce((o, e) => { const k = `${e.format || '?'}: ${e.placement || 'desconhecido'}`; o[k] = (o[k] || 0) + 1; return o; }, {}),
     fillRate: asked ? Math.min(100, Math.round(fullImp.length / asked * 100)) : null,
     ecpm,
     activeToday,

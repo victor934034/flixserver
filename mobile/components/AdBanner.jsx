@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { useProfile } from '../contexts/ProfileContext';
-import { adEvent, adsSupported, bannerAllowed, loadSdk, unitId } from '../lib/ads';
+import { adError, adEvent, adsSupported, bannerAllowed, loadSdk, unitId } from '../lib/ads';
 
 export default function AdBanner({ slot = 'home', order = 0 }) {
   const { user } = useAuth();
@@ -32,7 +32,7 @@ export default function AdBanner({ slot = 'home', order = 0 }) {
       <ads.BannerAd unitId={unitId('banner')} size={ads.BannerAdSize.ANCHORED_ADAPTIVE_BANNER} width={320}
         onAdLoaded={() => adEvent('impression', 'banner', { placement: slot })}
         onPaid={p => adEvent('paid', 'banner', { placement: slot, value: p?.value, currency: p?.currency })}
-        onAdFailedToLoad={() => setAds(null)} />
+        onAdFailedToLoad={(e) => { adError('banner', e); setAds(null); }} />
     </View>
   );
 }

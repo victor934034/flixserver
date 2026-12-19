@@ -49,6 +49,14 @@ export const unitId = (format) => {
   return __DEV__ ? sdk.TestIds[{ interstitial: 'INTERSTITIAL', rewarded: 'REWARDED', banner: 'ADAPTIVE_BANNER' }[format]] : null;
 };
 
+// motivo de o AdMob não ter entregue anúncio (no máximo um aviso por formato a cada 10 min)
+const lastErr = {};
+export function adError(format, err) {
+  if (Date.now() - (lastErr[format] || 0) < 600000) return;
+  lastErr[format] = Date.now();
+  adEvent('error', format, { placement: String(err?.code || err?.message || 'desconhecido').slice(0, 40) });
+}
+
 export const adEvent = (kind, format, extra) => api.post('/ads/events', { kind, format, ...extra }).catch(() => {});
 
 // diagnóstico temporário: o que o servidor respondeu da última vez
@@ -125,7 +133,7 @@ export async function showFullScreen(format) {
       on(ads.AdEventType.OPENED, () => { shown = true; adEvent('impression', format); });
       on(ads.AdEventType.PAID, p => adEvent('paid', format, { value: p?.value, currency: p?.currency }));
       on(ads.AdEventType.CLOSED, finish);
-      on(ads.AdEventType.ERROR, finish);
+      on(ads.AdEventType.ERROR, (e) => { adError(format, e); finish(); });
       if (rewarded) on(ads.RewardedAdEventType.EARNED_REWARD, () => { earned = true; });
       timer = setTimeout(finish, TIMEOUT); // sem inventário ou rede lenta: segue sem anúncio
       if (reuse && ad.loaded) go(); else if (!reuse) ad.load();

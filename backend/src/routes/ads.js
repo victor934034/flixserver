@@ -73,7 +73,7 @@ router.get('/decision', authMiddleware, async (req, res) => {
 // POST /api/ads/events { kind, format, placement, network, value, currency }
 router.post('/events', authMiddleware, async (req, res) => {
   const { kind, format, placement, network, value, currency } = req.body || {};
-  if (!['impression', 'paid', 'continued'].includes(kind)) return res.status(400).json({ error: 'Evento inválido' });
+  if (!['impression', 'paid', 'continued', 'error'].includes(kind)) return res.status(400).json({ error: 'Evento inválido' });
   if ((await account(req.user.id)).premium) return res.json({ ok: true });
   const config = await currentConfig();
   const amount = Number(value);

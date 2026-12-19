@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import { useProfile } from '../contexts/ProfileContext';
-import { adDecision, adEvent, adsSupported, loadSdk, showFullScreen, unitId } from '../lib/ads';
+import { adDecision, adError, adEvent, adsSupported, loadSdk, showFullScreen, unitId } from '../lib/ads';
 import api from '../lib/api';
 
 export default function AdSlot({ type, id }) {
@@ -63,7 +63,7 @@ export default function AdSlot({ type, id }) {
           <banner.BannerAd unitId={unitId('banner')} size={banner.BannerAdSize.ANCHORED_ADAPTIVE_BANNER} width={320}
             onAdLoaded={() => adEvent('impression', 'banner')}
             onPaid={p => adEvent('paid', 'banner', { value: p?.value, currency: p?.currency })}
-            onAdFailedToLoad={() => setBanner(null)} />
+            onAdFailedToLoad={(e) => { adError('banner', e); setBanner(null); }} />
         </View>
       )}
     </View>
