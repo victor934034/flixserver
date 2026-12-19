@@ -40,9 +40,11 @@ export default function MonetizacaoPage() {
 
   if (!cfg) return <div><h1 className={s.h1}>Monetização</h1>{err && <p className={s.err}>{err}</p>}</div>;
 
+  const current = cfg;
   const set = patch => setCfg({ ...cfg, ...patch });
   const setB = (k, v) => set({ abTest: { ...cfg.abTest, b: { ...cfg.abTest.b, [k]: v } } });
-  async function publish() {
+  async function publish(next) {
+    const cfg = next && !next.nativeEvent && next.formats ? next : current;
     setErr(''); setMsg('');
     try {
       const r = await api.put('/ads/admin/config', cfg);
@@ -113,7 +115,7 @@ export default function MonetizacaoPage() {
       <div className={s.panel}>
         <h2>Configuração</h2>
         <Toggle label="Publicidade ligada" on={cfg.enabled} onChange={v => set({ enabled: v })} />
-        <Toggle label="Todo título novo já entra com anúncio" on={!!cfg.autoNewTitles} onChange={v => set({ autoNewTitles: v })} />
+        <Toggle label="Todo título novo já entra com anúncio" on={!!cfg.autoNewTitles} onChange={v => { const next = { ...cfg, autoNewTitles: v }; setCfg(next); publish(next); }} />
         {cfg.autoNewTitles && <p className={s.hint}>Vale para filmes e séries adicionados a partir de quando você salvar. Os que já existem continuam como estão (marque em "Títulos com anúncio").</p>}
         {Object.entries(FORMATS).map(([k, label]) => <Toggle key={k} label={label} on={cfg.formats[k]} onChange={v => set({ formats: { ...cfg.formats, [k]: v } })} />)}
         {LIMITS.map(([k, label]) => (
@@ -131,7 +133,7 @@ export default function MonetizacaoPage() {
         ))}
         <div className={s.row}>
           <button className={s.btn2} onClick={simulate}>Simular (7 dias)</button>
-          <button className={s.btn} onClick={publish}>Publicar</button>
+          <button className={s.btn} onClick={() => publish()}>Publicar</button>
         </div>
         {sim && <p className={s.hint}>Nos mesmos {sim.proposed.requests} pedidos dos últimos 7 dias: hoje sairiam {sim.current.fullScreenAds} telas cheias; com a nova configuração, {sim.proposed.fullScreenAds}.</p>}
         {history.length > 1 && (
