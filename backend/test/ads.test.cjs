@@ -6,7 +6,7 @@ const MIN = 60000;
 const now = Date.parse('2026-12-17T15:00:00Z');
 const ago = (min, kind = 'impression', extra = {}) => ({ kind, format: 'interstitial', created_at: new Date(now - min * MIN).toISOString(), ...extra });
 const old = ago(3 * 24 * 60, 'seen');
-const config = ads.sanitize({ enabled: true });
+const config = ads.sanitize({ enabled: true, maxPerHour: 2, maxPerDay: 5, minGapMinutes: 20, rewardMinutes: 30 });
 const ask = (events, extra = {}) => ads.decide({ config, userId: 'u1', format: 'interstitial', events, now, ...extra });
 
 test('assinante nunca recebe anúncio, em nenhum formato', () => {
@@ -36,7 +36,7 @@ test('recompensa dá o período sem anúncio prometido', () => {
 });
 test('o painel não consegue exagerar nos limites', () => {
   const c = ads.sanitize({ enabled: true, maxPerHour: 99, maxPerDay: 99, minGapMinutes: 0, rewardMinutes: 7 });
-  assert.deepStrictEqual([c.maxPerHour, c.maxPerDay, c.minGapMinutes, c.rewardMinutes], [4, 12, 5, 30]);
+  assert.deepStrictEqual([c.maxPerHour, c.maxPerDay, c.minGapMinutes, c.rewardMinutes], [4, 12, 5, 60]);
 });
 test('simulação e relatório usam só o que aconteceu', () => {
   const requests = [ago(120, 'request', { user_id: 'a' }), ago(60, 'request', { user_id: 'a' }), ago(55, 'request', { user_id: 'a' })];
@@ -45,4 +45,8 @@ test('simulação e relatório usam só o que aconteceu', () => {
   assert.strictEqual(r.today, 0);
   assert.strictEqual(r.ecpm, null);
   assert.strictEqual(r.goal.impressionsNeeded, null);
+});
+test('padrão é leve: 1 por hora, 3 por dia, 45 min de intervalo', () => {
+  const c = ads.sanitize({ enabled: true });
+  assert.deepStrictEqual([c.maxPerHour, c.maxPerDay, c.minGapMinutes, c.rewardMinutes], [1, 3, 45, 60]);
 });

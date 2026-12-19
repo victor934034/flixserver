@@ -5,11 +5,11 @@ const FORMATS = ['interstitial', 'rewarded', 'banner'];
 const DEFAULTS = {
   enabled: false, // só liga depois de marcar os títulos próprios e criar os blocos no AdMob
   formats: { interstitial: true, rewarded: true, banner: true },
-  maxPerHour: 2,
-  maxPerDay: 5,
-  minGapMinutes: 20,
+  maxPerHour: 1,
+  maxPerDay: 3,
+  minGapMinutes: 45,
   graceMinutes: 5, // sem tela cheia nos primeiros minutos de quem é novo
-  rewardMinutes: 30, // 30, 60 ou 120
+  rewardMinutes: 60, // 30, 60 ou 120
   maxRewardsPerDay: 4,
   excludedEmails: [],
   dailyGoal: 90,
