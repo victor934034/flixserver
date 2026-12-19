@@ -35,6 +35,19 @@ test('vincula as duas versões dos cinco planos por período e preço, com 1 ou 
   assert.deepEqual(result.map(p => [p.plan_id, p.base_plan_id, p.max_streams, p.includes_16_plus]), expected);
 });
 
+test('vincula os trimestrais da Google Play pela variante mesmo quando os preços coincidem', () => {
+  const quarterly = structuredClone(products[1]);
+  const [withoutAdult, withAdult] = quarterly.basePlans;
+  withoutAdult.basePlanId = 'flix-home-1-canal-trial-sem';
+  withAdult.basePlanId = 'flix-home-1-canal-trial';
+  withAdult.regionalConfigs[0].price = withoutAdult.regionalConfigs[0].price;
+
+  assert.deepEqual(matchPlans([quarterly], plans).map(p => [p.base_plan_id, p.plan_id, p.price_cents]), [
+    ['flix-home-1-canal-trial-sem', 'iptv-2', 2990],
+    ['flix-home-1-canal-trial', 'iptv-7', 2990],
+  ]);
+});
+
 test('não vincula preço ambíguo, classificação divergente, outro fornecedor ou plano indisponível', () => {
   const catalog = structuredClone(products);
   catalog[1].basePlans[0].regionalConfigs[0].newSubscriberAvailability = false;

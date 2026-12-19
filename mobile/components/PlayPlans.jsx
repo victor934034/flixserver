@@ -6,6 +6,7 @@ import { useIAP, getAvailablePurchases } from 'expo-iap';
 import { useAuth } from '../contexts/AuthContext';
 import { MANAGE_URL } from '../lib/billing';
 import api from '../lib/api';
+import IptvPlayPlans from './IptvPlayPlans';
 
 const PERIODS = [['mensal', 'Mensal', 'por mês'], ['trimestral', 'Trimestral', 'a cada 3 meses'], ['anual', 'Anual', 'por ano']];
 const IPTV_PERIODS = [[1, 'Mensal', 'por mês'], [3, 'Trimestral', 'a cada 3 meses'], [6, 'Semestral', 'a cada 6 meses'], [12, 'Anual', 'por ano']];
@@ -19,8 +20,7 @@ const keyOf = (plan) => `${plan.product_id}/${plan.base_plan_id}`;
 export default function PlayPlans({ plans, onClose, onDone, children, iptv = false }) {
   const insets = useSafeAreaInsets();
   const { user, refreshUser } = useAuth();
-  const periods = iptv ? IPTV_PERIODS : PERIODS;
-  const [period, setPeriod] = useState(iptv ? (plans[0]?.duration_months || 1) : 'mensal');
+  const [period, setPeriod] = useState('mensal');
   const [busy, setBusy] = useState('');
 
   const confirm = useCallback(async (purchase, finish) => {
@@ -68,11 +68,11 @@ export default function PlayPlans({ plans, onClose, onDone, children, iptv = fal
       if (!iptv) return true;
       const phases = phasesOf(o);
       return (!o.id || o.id === p.base_plan_id) && phases.length === 1 && phases[0].priceCurrencyCode === 'BRL'
-        && Number(phases[0].priceAmountMicros) === p.price_cents * 10000;
+        && Number(phases[0].priceAmountMicros) > 0;
     });
   };
 
-  const trialOfferOf = (p) => {
+  const trialOfferOf = (p, offer) => {
     if (!p.auto_renewing) return null;
     const offers = subscriptions.find(s => s.id === p.product_id)?.subscriptionOffers || [];
     return offers.find(o => {
@@ -80,7 +80,7 @@ export default function PlayPlans({ plans, onClose, onDone, children, iptv = fal
       return o.basePlanIdAndroid === p.base_plan_id && o.offerTokenAndroid && phases.length === 2
         && phases[0].priceAmountMicros === '0' && phases[0].billingCycleCount === 1
         && /^P[1-9]\d*[DWMY]$/.test(phases[0].billingPeriod)
-        && phases[1].priceCurrencyCode === 'BRL' && Number(phases[1].priceAmountMicros) === p.price_cents * 10000;
+        && phases[1].priceCurrencyCode === 'BRL' && Number(phases[1].priceAmountMicros) === Number(phasesOf(offer)[0].priceAmountMicros);
     });
   };
 
@@ -119,52 +119,56 @@ export default function PlayPlans({ plans, onClose, onDone, children, iptv = fal
     } finally { setBusy(''); }
   };
 
-  const periodOf = (p) => iptv ? p.duration_months : (p.base_plan_id === 'trimestral5' ? 'trimestral' : p.base_plan_id);
-  const shown = plans.filter(p => periodOf(p) === period && offerOf(p)).sort((a, b) => (
-    iptv ? Number(a.includes_16_plus) - Number(b.includes_16_plus) : 0
-  ) || a.max_streams - b.max_streams);
-  const unit = periods.find(x => x[0] === period)?.[2];
+  if (iptv) {
+    const available = plans.flatMap(plan => {
+      const offer = offerOf(plan);
+      if (!offer) return [];
+      const trial = trialOfferOf(plan, offer);
+      return [{
+        ...plan,
+        id: keyOf(plan),
+        name: plan.includes_16_plus ? 'Com adulto' : 'Sem adulto',
+        is_adult: plan.includes_16_plus,
+        price: Number(phasesOf(offer)[0].priceAmountMicros) / 1000000,
+        offer,
+        trial,
+        trialLabel: trial && trialLabel(phasesOf(trial)[0].billingPeriod),
+      }];
+    });
+    return <IptvPlayPlans plans={available} loaded={loaded} connected={connected} busy={busy}
+      onClose={onClose} onBuy={buy} onRestore={restore} />;
+  }
 
-  if (!iptv && loaded && !plans.some(offerOf)) return children;
+  const periodOf = p => p.base_plan_id === 'trimestral5' ? 'trimestral' : p.base_plan_id;
+  const shown = plans.filter(p => periodOf(p) === period && offerOf(p)).sort((a, b) => a.max_streams - b.max_streams);
+  const unit = PERIODS.find(x => x[0] === period)?.[2];
+
+  if (loaded && !plans.some(offerOf)) return children;
 
   return (
     <View style={s.root}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32, gap: 12 }}>
         <TouchableOpacity accessibilityLabel="Fechar" onPress={onClose} style={s.close}><Ionicons name="close" size={22} color="#fff" /></TouchableOpacity>
-        <Text style={s.title}>{iptv ? 'Assine os canais ao vivo' : 'Assine o Flix Home'}</Text>
+        <Text style={s.title}>Assine o Flix Home</Text>
         <View style={s.tabs}>
-          {periods.filter(([key]) => !iptv || plans.some(p => periodOf(p) === key)).map(([key, label]) => (
+          {PERIODS.map(([key, label]) => (
             <TouchableOpacity key={key} style={[s.tab, period === key && s.tabOn]} onPress={() => setPeriod(key)}>
               <Text style={[s.tabTxt, period === key && { color: '#141317' }]}>{label}</Text>
             </TouchableOpacity>
           ))}
         </View>
         {!loaded && <ActivityIndicator color="#C81D2C" style={{ marginTop: 30 }} />}
-        {iptv && loaded && shown.length === 0 && <Text style={s.note}>{connected
-          ? 'Nenhum plano disponível neste período pela Google Play.' : 'Não foi possível se conectar à Google Play.'}</Text>}
-        {shown.map(p => {
-          const trial = iptv ? trialOfferOf(p) : null;
-          const price = offerOf(p).displayPrice;
-          return (
+        {shown.map(p => (
           <View key={keyOf(p)} style={s.card}>
-            <Text style={s.name}>
-              {iptv && (p.includes_16_plus ? 'Com filmes 16+ · ' : 'Sem filmes 16+ · ')}
-              {p.max_streams} {p.max_streams === 1 ? 'tela' : 'telas'}
-            </Text>
-            <Text style={s.price}>{price} <Text style={s.unit}>{iptv && !p.auto_renewing ? 'pré-pago' : unit}</Text></Text>
-            {iptv && <Text style={s.note}>{p.auto_renewing ? 'Renovação automática. Cancele pela Google Play.' : `Acesso por ${p.duration_months} ${p.duration_months === 1 ? 'mês' : 'meses'}.`}</Text>}
+            <Text style={s.name}>{p.max_streams} {p.max_streams === 1 ? 'tela' : 'telas'}</Text>
+            <Text style={s.price}>{offerOf(p).displayPrice} <Text style={s.unit}>{unit}</Text></Text>
             <TouchableOpacity style={s.btn} onPress={() => buy(p)} disabled={!!busy}>
               {busy === keyOf(p) ? <ActivityIndicator color="#fff" /> : <Text style={s.btnTxt}>Assinar</Text>}
             </TouchableOpacity>
-            {trial && <TouchableOpacity style={s.link} onPress={() => buy(p, trial)} disabled={!!busy}>
-              <Text style={s.linkTxt}>{trialLabel(phasesOf(trial)[0].billingPeriod)} grátis. Depois, {price} {unit}.</Text>
-            </TouchableOpacity>}
           </View>
-          );
-        })}
+        ))}
         {loaded && <>
-          {!iptv && <Text style={s.note}>A assinatura renova automaticamente no fim de cada período. Cancele quando quiser na Google Play.</Text>}
-          {iptv && <Text style={s.note}>Acompanhe a ativação na aba IPTV após confirmar a compra.</Text>}
+          <Text style={s.note}>A assinatura renova automaticamente no fim de cada per?odo. Cancele quando quiser na Google Play.</Text>
           <TouchableOpacity style={s.link} onPress={restore} disabled={!!busy || !connected}><Text style={s.linkTxt}>Restaurar compra</Text></TouchableOpacity>
           <TouchableOpacity style={s.link} onPress={() => Linking.openURL(MANAGE_URL)}><Text style={s.linkTxt}>Gerenciar assinatura</Text></TouchableOpacity>
         </>}

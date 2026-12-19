@@ -26,6 +26,7 @@ export default function MonetizacaoPage() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [sim, setSim] = useState(null);
+  const [markingAll, setMarkingAll] = useState(false);
 
   const fail = e => setErr(e.response?.data?.error || 'Não deu certo. Tente de novo.');
   const loadTitles = () => api.get('/ads/admin/titles', { params: { type, q } }).then(r => setTitles(r.data)).catch(fail);
@@ -54,13 +55,16 @@ export default function MonetizacaoPage() {
     try { await api.put(`/ads/admin/titles/${type}/${t.id}`, { ads_allowed: !t.ads_allowed }); setTitles(titles.map(x => (x.id === t.id ? { ...x, ads_allowed: !t.ads_allowed } : x))); } catch (e) { fail(e); }
   }
   async function markAll(on) {
-    if (!confirm(on ? 'Marcar todos os filmes e séries que você enviou (sem identificação no TMDB)? Marque só o que é seu.' : 'Tirar os anúncios de todos os títulos?')) return;
+    if (!confirm(on ? 'Ativar anúncios em todos os filmes e séries do catálogo? Confirme que você tem autorização para monetizar todos os títulos.' : 'Tirar os anúncios de todos os títulos?')) return;
     setErr(''); setMsg('');
+    setMarkingAll(true);
     try {
       const { data } = await api.put('/ads/admin/titles-all', { ads_allowed: on });
-      setMsg(`${data.changed} título(s) ${on ? 'marcado(s)' : 'desmarcado(s)'}${data.skipped ? `. ${data.skipped} identificado(s) no TMDB ficaram de fora` : ''}`);
-      loadTitles();
-    } catch (e) { fail(e); }
+      setMsg(`${data.changed} título(s) ${on ? 'marcado(s)' : 'desmarcado(s)'}`);
+    } catch (e) { fail(e); } finally {
+      await loadTitles();
+      setMarkingAll(false);
+    }
   }
 
   const advice = [];
@@ -125,8 +129,8 @@ export default function MonetizacaoPage() {
         <h2>Meus títulos (só estes podem ter anúncio)</h2>
         <p className={s.hint}>Marque apenas o que você mesmo fez ou tem autorização para monetizar. Sem plano, a pessoa assiste estes com anúncio. O IPTV nunca tem anúncio.</p>
         <div className={s.row}>
-          <button className={s.btn} onClick={() => markAll(true)}>Marcar todos os meus</button>
-          <button className={s.btn2} onClick={() => markAll(false)}>Desmarcar todos</button>
+          <button className={s.btn} disabled={markingAll} onClick={() => markAll(true)}>Ativar anúncios em todos</button>
+          <button className={s.btn2} disabled={markingAll} onClick={() => markAll(false)}>Desmarcar todos</button>
         </div>
         <div className={s.chips}>
           {[['movie', 'Filmes'], ['series', 'Séries']].map(([k, label]) => <button key={k} className={`${s.chip} ${type === k ? s.chipOn : ''}`} onClick={() => setType(k)}>{label}</button>)}

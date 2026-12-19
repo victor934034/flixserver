@@ -145,20 +145,19 @@ router.get('/admin/titles', adminMiddleware, async (req, res) => {
   if (error) return res.status(500).json({ error: 'Rodou o SQL 20261217_ads.sql no Supabase?' });
   res.json(data);
 });
-// Marcar (ou desmarcar) tudo de uma vez. Ao marcar, pula o que está identificado no TMDB:
-// é filme de cinema, não vídeo feito pelo dono. Esses só um por um.
+// A confirmação no painel se aplica aos filmes e séries do catálogo local.
 router.put('/admin/titles-all', adminMiddleware, async (req, res) => {
-  const on = req.body?.ads_allowed === true;
-  const out = { changed: 0, skipped: 0 };
-  for (const table of Object.values(TABLES)) {
-    let q = supabase.from(table).update({ ads_allowed: on }, { count: 'exact' }).eq('ads_allowed', !on);
-    if (on) q = q.is('tmdb_id', null);
-    const { error, count } = await q;
-    if (error) return res.status(500).json({ error: 'Rodou o SQL 20261217_ads.sql no Supabase?' });
-    out.changed += count || 0;
-    if (on) out.skipped += (await supabase.from(table).select('id', { count: 'exact', head: true }).eq('ads_allowed', false)).count || 0;
+  const on = req.body?.ads_allowed;
+  if (typeof on !== 'boolean') return res.status(400).json({ error: 'Informe se os anúncios devem ser ativados.' });
+
+  const results = await Promise.all(Object.values(TABLES).map(table =>
+    supabase.from(table).update({ ads_allowed: on }, { count: 'exact' }).eq('ads_allowed', !on)
+  ));
+  const changed = results.reduce((total, result) => total + (result.count || 0), 0);
+  if (results.some(result => result.error)) {
+    return res.status(500).json({ error: 'A alteração não foi concluída para todo o catálogo. Repita a operação.', changed });
   }
-  res.json(out);
+  res.json({ changed });
 });
 
 router.put('/admin/titles/:type/:id', adminMiddleware, async (req, res) => {

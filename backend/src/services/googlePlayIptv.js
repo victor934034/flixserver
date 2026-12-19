@@ -1,6 +1,11 @@
 const PERIODS = { P1M: 1, P3M: 3, P6M: 6, P1Y: 12, P12M: 12 };
 const PRODUCTS = { flixhome_1canal: 1, flix_home_canais_trimestral: 3, flix_home_canais_semestral: 6, flix_home_canais_anual: 12 };
 
+const QUARTERLY_VARIANTS = {
+  'flix-home-1-canal-trial': 'COM',
+  'flix-home-1-canal-trial-sem': 'SEM',
+};
+
 function isIptvProduct(id) {
   return Object.hasOwn(PRODUCTS, id);
 }
@@ -19,10 +24,14 @@ function matchPlans(products, plans) {
       const months = PERIODS[(base.autoRenewingBasePlanType || base.prepaidBasePlanType)?.billingPeriodDuration];
       const price = cents(base.regionalConfigs?.find(r => r.regionCode === 'BR' && r.newSubscriberAvailability)?.price);
       if (months !== PRODUCTS[product.productId] || !price) continue;
+      const quarterlyVariant = product.productId === 'flix_home_canais_trimestral'
+        && QUARTERLY_VARIANTS[base.basePlanId];
       const candidates = plans.filter(p => {
         const variant = /^\[ONE X\].*\b(SEM|COM) ADULTO\b/.exec(p.name)?.[1];
         return variant && p.is_adult === (variant === 'COM') && p.duration_months === months
-          && Math.round(Number(p.price) * 100) === price;
+          && (quarterlyVariant
+            ? variant === quarterlyVariant && p.max_streams === 1
+            : Math.round(Number(p.price) * 100) === price);
       });
       if (candidates.length !== 1) continue;
       const plan = candidates[0];
