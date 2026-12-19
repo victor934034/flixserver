@@ -504,26 +504,26 @@ function SearchPanel({ onSelect, onBack, typeFilter }) {
   }, [typeFilter]);
 
   useEffect(() => {
-    clearTimeout(debRef.current);
-    if (!query.trim()) { setResults({ movies: [], series: [] }); return; }
+    if (!query.trim()) {
+      setResults({ movies: [], series: [] });
+      setLoading(false);
+      return undefined;
+    }
+    let active = true;
+    setLoading(true);
     debRef.current = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const [mv, sr] = await Promise.all([
-          typeFilter !== 'series' ? moviesAPI.search(query).then(r => (r.data || []).slice(0, 18)) : Promise.resolve([]),
-          typeFilter !== 'movie'  ? seriesAPI.search(query).then(r => (r.data || []).slice(0, 18)) : Promise.resolve([]),
-        ]);
-        setResults({ movies: mv, series: sr });
-        // o IPTV chega depois, sem atrasar o resultado do nosso catálogo
-        const asked = query;
-        const types = typeFilter === 'movie' ? ['movies'] : typeFilter === 'series' ? ['series'] : ['movies', 'series'];
-        searchIptv(asked, types).then(extra => {
-          if (stRef.current.query !== asked) return;
-          setResults({ movies: mv.concat(extra.movies), series: sr.concat(extra.series) });
-        });
-      } catch { setResults({ movies: [], series: [] }); }
-      finally { setLoading(false); }
+      const [movies, series] = await Promise.all([
+        typeFilter !== 'series' ? moviesAPI.search(query.trim()).then(r => r.data || []).catch(() => []) : [],
+        typeFilter !== 'movie' ? seriesAPI.search(query.trim()).then(r => r.data || []).catch(() => []) : [],
+      ]);
+      if (!active) return;
+      setResults({ movies, series });
+      setLoading(false);
+      const types = typeFilter === 'movie' ? ['movies'] : typeFilter === 'series' ? ['series'] : ['movies', 'series'];
+      const extra = await searchIptv(query, types);
+      if (active) setResults({ movies: movies.concat(extra.movies), series: series.concat(extra.series) });
     }, 250);
+    return () => { active = false; clearTimeout(debRef.current); };
   }, [query, typeFilter]);
 
   useEffect(() => { setGridIdx(0); setSugIdx(0); }, [query]);

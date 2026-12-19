@@ -45,7 +45,7 @@ router.get('/search', async (req, res) => {
   const { q = '' } = req.query;
   if (!q.trim()) return res.json([]);
   try {
-    const ids = await searchIds('movies', q, 20);
+    const ids = await searchIds('movies', q, 20, req.query.max_age === '14');
     if (!ids.length) return res.json([]);
     const { data, error } = await supabase
       .from('movies')

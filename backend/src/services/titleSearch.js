@@ -1,4 +1,5 @@
 const { supabase } = require('./supabase');
+const { availableUnder14 } = require('./catalogAge');
 
 // Busca por titulo tolerante a acento, hifen e pontuacao:
 // "homem aranha" acha "Homem-Aranha", "hercules" acha "Hércules",
@@ -8,8 +9,8 @@ const { supabase } = require('./supabase');
 
 const TTL_MS = 60_000;
 const TABLES = {
-  movies:   { cols: 'id, title, original_title, views', filter: q => q.eq('is_active', true) },
-  series:   { cols: 'id, title, original_title, views', filter: q => q.eq('is_active', true) },
+  movies:   { cols: 'id, title, original_title, views, age_rating', filter: q => q.eq('is_active', true) },
+  series:   { cols: 'id, title, original_title, views, age_rating', filter: q => q.eq('is_active', true) },
   episodes: { cols: 'id, title',                         filter: q => q },
 };
 const cache = {}; // table -> { at, rows, loading }
@@ -32,6 +33,7 @@ async function loadTable(table) {
       rows.push({
         id: r.id,
         views: r.views || 0,
+        ageRating: r.age_rating,
         t: normalizeTitle(r.title),
         o: normalizeTitle(r.original_title),
       });
@@ -59,13 +61,14 @@ async function getRows(table) {
 
 // Devolve ids ordenados por relevancia: titulo comeca com a busca > palavra
 // comeca com a busca > contem; empate desempata por views.
-async function searchIds(table, rawQuery, limit = 20) {
+async function searchIds(table, rawQuery, limit = 20, under14 = false) {
   const q = normalizeTitle(rawQuery);
   if (!q) return [];
   const tokens = q.split(' ');
   const rows = await getRows(table);
   const scored = [];
   for (const r of rows) {
+    if (under14 && !availableUnder14(r.ageRating)) continue;
     const hay = r.t + (r.o && r.o !== r.t ? ' ' + r.o : '');
     if (!tokens.every(tok => hay.includes(tok))) continue;
     let score = 1;

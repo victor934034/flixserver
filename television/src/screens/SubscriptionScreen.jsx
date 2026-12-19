@@ -117,6 +117,7 @@ function PlanCard({ plan, onFocus, onBlur, onPress, hasTVPreferredFocus, isIPTV,
 export default function SubscriptionScreen({ navigation, route }) {
   const { logout, refreshUser } = useAuth();
   const initialTab = route?.params?.tab === 'iptv' ? 1 : 0;
+  const pendingPlayback = route?.params?.playback;
 
   const [tab,         setTab]         = useState(initialTab);
   const [basicPlans,  setBasicPlans]  = useState([]);
@@ -160,11 +161,26 @@ export default function SubscriptionScreen({ navigation, route }) {
       try {
         const { data } = await api.get('/auth/me');
         const exp = data?.plan_expires_at ? new Date(data.plan_expires_at).getTime() : 0;
-        if (exp > Date.now() && exp > baseline) { await refreshUser?.(); navigation.replace('Home'); }
+        if (exp > Date.now() && exp > baseline) { await refreshUser?.();
+          if (pendingPlayback) navigation.replace('Player', pendingPlayback);
+          else navigation.replace('Home'); }
       } catch {}
     }, 4000);
     return () => clearInterval(t);
   }, [qrUrl]);
+
+  useEffect(() => {
+    if (!pendingPlayback) return;
+    let active = true;
+    const check = () => api.get('/auth/me').then(({ data }) => {
+      if (!active || !(data?.is_admin || (data?.plan && data.plan !== 'free' && Date.parse(data.plan_expires_at) > Date.now()))) return;
+      active = false;
+      navigation.replace('Player', pendingPlayback);
+    }).catch(() => {});
+    check();
+    const interval = setInterval(check, 5000);
+    return () => { active = false; clearInterval(interval); };
+  }, [navigation, pendingPlayback]);
 
   const allPlans = tab === 0 ? basicPlans : iptvPlans;
   const periods = [...new Set(allPlans.map(monthsOf))].sort((a, b) => a - b);

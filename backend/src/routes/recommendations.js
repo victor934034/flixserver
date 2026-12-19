@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const { supabase, fetchAll } = require('../services/supabase');
 const { authMiddleware } = require('../middleware/auth');
+const { availableUnder14 } = require('../services/catalogAge');
 
 router.use(authMiddleware);
 
@@ -81,11 +82,12 @@ async function fetchTmdbSimilar(tmdbId, type) {
 // Os mais assistidos dos últimos 7 dias, contando CONTAS diferentes (a mesma
 // pessoa vendo vários episódios conta uma vez). Filmes e séries juntos.
 const TOP_TTL_MS = 30 * 60 * 1000;
-let topCache = { at: 0, data: null };
+let topCache = { at: 0, full: [], under14: [] };
 
 router.get('/top10', async (req, res) => {
   try {
-    if (topCache.data && Date.now() - topCache.at < TOP_TTL_MS) return res.json(topCache.data);
+    const audience = req.query.max_age === '14' ? 'under14' : 'full';
+    if (Date.now() - topCache.at < TOP_TTL_MS) return res.json(topCache[audience]);
 
     const since = new Date(Date.now() - 7 * 86400000).toISOString();
     const { data: rows, error } = await fetchAll(() => supabase
@@ -105,34 +107,38 @@ router.get('/top10', async (req, res) => {
       viewers.get(key).add(r.user_id);
     }
 
-    // Pega folga (30) porque alguns títulos podem ter sido desativados
     const ranked = [...viewers.entries()]
       .sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]))
-      .slice(0, 30)
       .map(([key]) => { const [content_type, id] = key.split(':'); return { content_type, id }; });
 
-    const idsOf = type => ranked.filter(r => r.content_type === type).map(r => r.id);
-    const [movies, series] = await Promise.all([
-      idsOf('movie').length
-        ? supabase.from('movies').select('id, title, synopsis, year, rating, genres, poster_url, backdrop_url, age_rating').eq('is_active', true).in('id', idsOf('movie'))
-        : { data: [] },
-      idsOf('series').length
-        ? supabase.from('series').select('id, title, synopsis, year_start, rating, genres, poster_url, backdrop_url, age_rating, total_seasons').eq('is_active', true).in('id', idsOf('series'))
-        : { data: [] },
-    ]);
-    const detail = new Map([
-      ...(movies.data || []).map(m => [`movie:${m.id}`, { ...m, content_type: 'movie' }]),
-      ...(series.data || []).map(s => [`series:${s.id}`, { ...s, content_type: 'series' }]),
-    ]);
-
-    const top = ranked
-      .map(r => detail.get(`${r.content_type}:${r.id}`))
-      .filter(Boolean)
-      .slice(0, 10)
-      .map((item, i) => ({ ...item, rank: i + 1 }));
-
-    topCache = { at: Date.now(), data: top };
-    res.json(top);
+    const full = [];
+    const under14 = [];
+    for (let offset = 0; offset < ranked.length && (full.length < 10 || under14.length < 10); offset += 40) {
+      const batch = ranked.slice(offset, offset + 40);
+      const idsOf = type => batch.filter(r => r.content_type === type).map(r => r.id);
+      const [movies, series] = await Promise.all([
+        idsOf('movie').length
+          ? supabase.from('movies').select('id, title, synopsis, year, rating, genres, poster_url, backdrop_url, age_rating').eq('is_active', true).in('id', idsOf('movie'))
+          : { data: [] },
+        idsOf('series').length
+          ? supabase.from('series').select('id, title, synopsis, year_start, rating, genres, poster_url, backdrop_url, age_rating, total_seasons').eq('is_active', true).in('id', idsOf('series'))
+          : { data: [] },
+      ]);
+      if (movies.error || series.error) throw movies.error || series.error;
+      const detail = new Map([
+        ...movies.data.map(m => ['movie:' + m.id, m]),
+        ...series.data.map(s => ['series:' + s.id, s]),
+      ]);
+      for (const item of batch) {
+        const title = detail.get(item.content_type + ':' + item.id);
+        if (!title) continue;
+        const info = { ...title, content_type: item.content_type };
+        if (full.length < 10) full.push({ ...info, rank: full.length + 1 });
+        if (under14.length < 10 && availableUnder14(title.age_rating)) under14.push({ ...info, rank: under14.length + 1 });
+      }
+    }
+    topCache = { at: Date.now(), full, under14 };
+    res.json(topCache[audience]);
   } catch (err) {
     console.error('[top10] error:', err.message);
     res.status(500).json({ error: err.message });

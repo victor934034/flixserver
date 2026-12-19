@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -13,7 +13,7 @@ import RecadoAssinatura from './src/components/RecadoAssinatura';
 import IntroAnimation from './src/components/IntroAnimation';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { ProfileProvider, useProfile } from './src/contexts/ProfileContext';
-import { planAllows } from './src/lib/plan';
+import { playbackAccess } from './src/lib/plan';
 
 // Exibe notificações mesmo com o app em primeiro plano
 Notifications.setNotificationHandler({
@@ -41,12 +41,30 @@ const navTheme = {
 
 // Sem plano, o vídeo não abre: no lugar dele entra a tela de assinatura.
 function PlayerGate(props) {
-  const { user } = useAuth();
   const [allowed, setAllowed] = React.useState(false);
+  const [error, setError] = React.useState(false);
+  const [attempt, setAttempt] = React.useState(0);
+  const { navigation, route } = props;
   React.useEffect(() => {
-    planAllows(user).then(ok => (ok ? setAllowed(true) : props.navigation.replace('Subscription')));
-  }, []);
-  return allowed ? <PlayerScreen {...props} /> : <View style={{ flex: 1, backgroundColor: '#000' }} />;
+    let active = true;
+    setError(false);
+    playbackAccess().then(ok => {
+      if (!active) return;
+      if (ok) setAllowed(true);
+      else navigation.replace('Subscription', { playback: route.params });
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [attempt, navigation, route.params]);
+  if (allowed) return <PlayerScreen {...props} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
+      {error ? (
+        <Pressable hasTVPreferredFocus onPress={() => setAttempt(n => n + 1)} style={{ padding: 20 }}>
+          <Text style={{ color: '#fff', fontSize: 22 }}>Não foi possível verificar a assinatura. Tentar novamente</Text>
+        </Pressable>
+      ) : <ActivityIndicator color="#C81D2C" />}
+    </View>
+  );
 }
 
 // Garante que, uma vez logado, sempre exista um perfil ativo antes de

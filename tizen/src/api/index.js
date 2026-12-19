@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { ageFilter } from '../lib/ageGate.js';
+import { ageFilter, MAX_AGE } from '../lib/ageGate.js';
 
 const BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) || ((typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV) ? '' : 'https://movies0-movie.mgf7wb.easypanel.host');
 export { BASE_URL };
@@ -49,7 +49,7 @@ export const authAPI = {
 // ── Movies ────────────────────────────────────────────────────────────────────
 export const moviesAPI = {
   list:        (params)  => api.get('/api/movies', { params }),
-  search:      (q)       => api.get('/api/movies/search', { params: { q } }),
+  search:      (q)       => api.get('/api/movies/search', { params: { q, max_age: MAX_AGE } }),
   get:         (id)      => api.get('/api/movies/' + id),
   popular:     ()        => api.get('/api/movies/section/popular'),
   newReleases: ()        => api.get('/api/movies/section/new'),
@@ -59,7 +59,7 @@ export const moviesAPI = {
 // ── Series ────────────────────────────────────────────────────────────────────
 export const seriesAPI = {
   list:        (params)  => api.get('/api/series', { params }),
-  search:      (q)       => api.get('/api/series/search', { params: { q } }),
+  search:      (q)       => api.get('/api/series/search', { params: { q, max_age: MAX_AGE } }),
   get:         (id)      => api.get('/api/series/' + id),
   popular:     ()        => api.get('/api/series/section/popular'),
   newReleases: ()        => api.get('/api/series/section/new'),

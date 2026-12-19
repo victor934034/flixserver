@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authAPI } from '../api/index.js';
 import api from '../api/index.js';
 
@@ -50,7 +50,7 @@ export function AuthProvider({ children }) {
 
     const fetchSettings = () => {
       api.get('/api/settings').then(r => {
-        setSubscriptionEnabled(r.data && r.data.subscription_enabled === 'true');
+        setSubscriptionEnabled(r.data && [true, 'true'].includes(r.data.subscription_enabled));
       }).catch(() => {});
     };
     fetchSettings();
@@ -58,20 +58,39 @@ export function AuthProvider({ children }) {
     return () => clearInterval(iv);
   }, []);
 
-  const hasValidSubscription = () => {
-    if (!subscriptionEnabled) return true;
-    if (!user) return false;
-    // Accept any of these fields indicating active subscription
-    if (user.is_admin) return true;
-    if (user.plan && user.plan_expires_at) {
-      return new Date(user.plan_expires_at).getTime() > Date.now();
-    }
-    // Some backends return subscription_active or active_until
-    if (user.subscription_active) return true;
-    if (user.active_until) {
-      return new Date(user.active_until).getTime() > Date.now();
-    }
-    return false;
+  const refreshUser = useCallback(async () => {
+    const token = localStorage.getItem('token');
+    if (!token) return null;
+    const { data } = await authAPI.me();
+    const account = data?.user || data;
+    if (token !== localStorage.getItem('token')) return null;
+    if (!account?.id) throw new Error('Conta indisponível');
+    setUser(account);
+    localStorage.setItem('user', JSON.stringify(account));
+    return account;
+  }, []);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const refresh = () => {
+      if (!document.hidden) refreshUser().catch(() => {});
+    };
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [user?.id, refreshUser]);
+
+  const hasValidSubscription = (account = user, enabled = subscriptionEnabled) => {
+    if (!enabled) return true;
+    if (!account) return false;
+    return Boolean(account.is_admin || (
+      (account.plan && account.plan !== 'free' && Date.parse(account.plan_expires_at) > Date.now())
+      || account.subscription_active === true
+      || Date.parse(account.active_until) > Date.now()
+    ));
   };
 
   const login = async (email, password) => {
@@ -109,7 +128,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{
       user, loading,
-      login, loginWithToken, logout,
+      login, loginWithToken, logout, refreshUser,
       activeProfile, setActiveProfile,
       subscriptionEnabled, hasValidSubscription,
     }}>

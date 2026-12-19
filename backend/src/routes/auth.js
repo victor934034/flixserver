@@ -2,6 +2,7 @@ const router = require('express').Router();
 const jwt = require('jsonwebtoken');
 const { supabase, supabaseAnon } = require('../services/supabase');
 const { authMiddleware } = require('../middleware/auth');
+const { withAppAccess } = require('../services/appAccess');
 
 // TV device code store: code → { status, token, user, expiresAt }
 const tvCodes = new Map();
@@ -339,7 +340,7 @@ router.get('/me', authMiddleware, async (req, res) => {
     }
 
     if (error || !data) return res.status(404).json({ error: 'Usuário não encontrado' });
-    res.json(data);
+    res.json(await withAppAccess(data));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -445,7 +446,8 @@ router.post('/tv/code/:code/confirm', async (req, res) => {
 
   entry.status = 'authorized';
   entry.token = signToken(user);
-  entry.user = { id: user.id, email: user.email, name: user.name };
+  entry.user = { id: user.id, email: user.email, name: user.name,
+    plan: user.plan, plan_expires_at: user.plan_expires_at, is_admin: user.is_admin };
 
   res.json({ success: true });
 });

@@ -3,7 +3,7 @@
     "name": "FlixHome TV",
     "slug": "flixhome-tv",
     "owner": "victor57898",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "landscape",
     "userInterfaceStyle": "dark",
     "icon": "./assets/icon.png",
@@ -20,7 +20,7 @@
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.VIBRATE"
       ],
-      "versionCode": 10
+      "versionCode": 11
     },
     "plugins": [
       "expo-video",

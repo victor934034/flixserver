@@ -29,7 +29,7 @@ export default function RecadoAssinatura({ atHome, onPlans, children }) {
     let alive = true;
     (async () => {
       const seen = await AsyncStorage.getItem(key).catch(() => '1');
-      const show = !seen && !(await planAllows(user));
+      const show = !seen && (await planAllows(user)) === false;
       if (alive) setState(show ? 'show' : 'done');
     })();
     return () => { alive = false; };

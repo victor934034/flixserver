@@ -3,6 +3,7 @@ const { authMiddleware } = require('../middleware/auth');
 const { adminMiddleware } = require('../middleware/admin');
 const { supabase, fetchAll } = require('../services/supabase');
 const ads = require('../services/ads');
+const { validAppPlan, googleIptvAccess } = require('../services/appAccess');
 
 const DAY = 86400000;
 const since = days => new Date(Date.now() - days * DAY).toISOString();
@@ -17,7 +18,7 @@ async function currentConfig() {
 
 async function account(id) {
   const { data } = await supabase.from('users').select('email, plan, plan_expires_at, is_admin').eq('id', id).single();
-  const premium = !!(data?.is_admin || (data?.plan && data?.plan_expires_at && new Date(data.plan_expires_at) > new Date()));
+  const premium = !!(data && (data.is_admin || validAppPlan(data) || await googleIptvAccess(id)));
   return { email: String(data?.email || '').toLowerCase(), premium, known: !!data };
 }
 

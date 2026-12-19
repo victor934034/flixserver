@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const { supabase } = require('../services/supabase');
 const { authMiddleware } = require('../middleware/auth');
+const { validAppPlan, googleIptvAccess } = require('../services/appAccess');
 
 const HEARTBEAT_TIMEOUT_SEC = 60; // sessão expira se sem heartbeat por 60s
 const FREE_MAX_STREAMS = 1;       // padrão para planos não mapeados
@@ -53,11 +54,10 @@ router.post('/start', authMiddleware, async (req, res) => {
         .single();
 
       const now = new Date();
-      const validPlan = userRow?.plan && userRow?.plan_expires_at
-        && new Date(userRow.plan_expires_at).getTime() > now.getTime();
-
-      const plan = validPlan ? userRow.plan : null;
-      const maxStreams = await getMaxStreams(plan);
+      const plan = validAppPlan(userRow, now.getTime()) ? userRow.plan : null;
+      const iptv = await googleIptvAccess(userId, now).catch(() => null);
+      const iptvPlan = iptv && (await supabase.from('iptv_plans').select('max_streams').eq('id', iptv.plan_id).maybeSingle()).data;
+      const maxStreams = Math.max(await getMaxStreams(plan), iptvPlan?.max_streams || 1);
 
       // Conta streams ativos (heartbeat nos últimos 60s, excluindo a própria sessão)
       const cutoff = new Date(now.getTime() - HEARTBEAT_TIMEOUT_SEC * 1000).toISOString();

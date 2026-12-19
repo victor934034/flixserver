@@ -608,7 +608,6 @@ export default function HomeScreen({ navigation }) {
   const sidebarVisited = useRef(false);
   const blurTimer = useRef(null);
   const searchTimer = useRef(null);
-  const latestSearch = useRef('');
 
   // Refs da barra lateral — cadeia de foco explicita (nextFocusUp/Down/Right).
   // Sem isso o algoritmo automatico do Android TV se perde nessa lista vertical
@@ -677,36 +676,33 @@ export default function HomeScreen({ navigation }) {
   // Search debounce
   useEffect(() => {
     if (activeNav !== 4) return;
-    clearTimeout(searchTimer.current);
-    latestSearch.current = ''; // descarta o IPTV de uma busca anterior
-    if (!searchQuery.trim()) {
+    const asked = searchQuery.trim();
+    if (asked.length < 2) {
       setSearchResults({ movies: [], series: [] });
       setSearchLoading(false);
       return;
     }
+    let active = true;
     setSearchLoading(true);
     searchTimer.current = setTimeout(async () => {
-      try {
-        const q = encodeURIComponent(searchQuery.trim());
-        // Se aberta pelo botão de busca do Filmes/Series, busca só naquele tipo.
-        const [mr, sr] = await Promise.all([
-          searchTypeFilter === 'series' ? { data: [] } : api.get(`/movies/search?q=${q}`).catch(() => ({ data: [] })),
-          searchTypeFilter === 'movie' ? { data: [] } : api.get(`/series/search?q=${q}`).catch(() => ({ data: [] })),
-        ]);
-        const own = { movies: Array.isArray(mr.data) ? mr.data : [], series: Array.isArray(sr.data) ? sr.data : [] };
-        setSearchResults(own);
-        const asked = searchQuery;
-        latestSearch.current = asked;
-        searchIptv(asked, searchTypeFilter === 'movie' ? ['movies'] : searchTypeFilter === 'series' ? ['series'] : ['movies', 'series'])
-          .then(extra => {
-            if (latestSearch.current !== asked) return;
-            setSearchResults({ movies: own.movies.concat(extra.movies), series: own.series.concat(extra.series) });
-          });
-      } finally {
-        setSearchLoading(false);
+      const params = { q: asked, ...(searchTypeFilter && { type: searchTypeFilter }) };
+      const { data } = await api.get('/search', { params }).catch(() => ({ data: {} }));
+      if (!active) return;
+      const movies = data.movies || [];
+      const series = [...(data.series || [])];
+      const seen = new Set(series.map(item => item.id));
+      for (const episode of data.episodes || []) {
+        if (!episode.series?.id || seen.has(episode.series.id)) continue;
+        seen.add(episode.series.id);
+        series.push({ ...episode.series, content_type: 'series', season_number: episode.season_number });
       }
+      setSearchResults({ movies, series });
+      setSearchLoading(false);
+      const types = searchTypeFilter === 'movie' ? ['movies'] : searchTypeFilter === 'series' ? ['series'] : ['movies', 'series'];
+      const extra = await searchIptv(asked, types);
+      if (active) setSearchResults({ movies: movies.concat(extra.movies), series: series.concat(extra.series) });
     }, 500);
-    return () => clearTimeout(searchTimer.current);
+    return () => { active = false; clearTimeout(searchTimer.current); };
   }, [searchQuery, activeNav, searchTypeFilter]);
 
   // Load watchlist when tab selected
@@ -837,7 +833,7 @@ export default function HomeScreen({ navigation }) {
       setSections([
         ...(continuing.length > 0 ? [{ title: 'Continuar Assistindo', data: continuing, type: 'mixed' }] : []),
         // com menos de 3 a lista não diz nada
-        ...(top10.length >= 3 ? [{ title: 'Top 10 da semana', data: top10, type: 'mixed' }] : []),
+        ...(top10.length > 0 ? [{ title: 'Top 10 da semana', data: top10, type: 'mixed' }] : []),
         ...(released2.length > 0 ? [{ title: 'Recém lançados', data: released2, type: 'mixed' }] : []),
         ...(recs2.length > 0 ? [{ title: 'Recomendados pra você', data: recs2, type: 'mixed' }] : []),
         { title: 'Lançamentos — Filmes', data: nm2, type: 'movie'  },

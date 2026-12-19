@@ -2,6 +2,7 @@
 import api, { moviesAPI, seriesAPI, recommendationsAPI } from '../api/index.js';
 import { mergeReleased, mapRecentEpisodes } from './released.js';
 import { onePerTitle } from './skipRules.js';
+import { MAX_AGE } from './ageGate.js';
 
 const list = (p) => p.then(r => r.data || []).catch(() => []);
 
@@ -23,7 +24,7 @@ export async function fetchHomeProfile(profileId, hasUser) {
   const [hist, recs, top10] = await Promise.all([
     hasUser ? list(api.get('/api/history?iptv=1' + (profileId ? '&profile_id=' + profileId : ''))) : Promise.resolve([]),
     list(recommendationsAPI.get(profileId)),
-    hasUser ? list(api.get('/api/recommendations/top10')) : Promise.resolve([]),
+    hasUser ? list(api.get('/api/recommendations/top10', { params: { max_age: MAX_AGE } })) : Promise.resolve([]),
   ]);
   // Do IPTV: sem série nossa abre a tela do título do IPTV; com série nossa abre a série no episódio
   const mapped = hist.map(h => {
@@ -39,8 +40,7 @@ export function assembleHome(base, prof) {
   const p = prof || { history: [], recs: [] };
   const sections = [
     { key: 'history', title: 'Continue Assistindo', data: p.history },
-    // com menos de 3 a lista não diz nada
-    { key: 'top10',   title: 'Top 10 da semana',    data: p.top10 && p.top10.length >= 3 ? p.top10 : [] },
+    { key: 'top10',   title: 'Top 10 da semana',    data: (p.top10 || []).map((item, index) => ({ ...item, rank: index + 1 })) },
     { key: 'rel',     title: 'Recém lançados',      data: base.rel },
     { key: 'recs',    title: 'Recomendados pra você', data: p.recs },
     { key: 'pm',      title: 'Filmes em Alta',      data: base.pm },

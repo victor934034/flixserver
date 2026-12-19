@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { HashRouter, Routes, Route, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { fetchHomeBase, fetchHomeProfile, fetchCatalog, assembleHome, preloadImages, posterOf } from './lib/homeData.js';
 import { AuthProvider, useAuth }    from './contexts/AuthContext.jsx';
 import LoginScreen                  from './screens/LoginScreen.jsx';
@@ -59,8 +59,29 @@ function Guard({ children }) {
 
 // A assinatura só é cobrada na hora de assistir; o catálogo é livre
 function PlayGuard({ children }) {
-  const { hasValidSubscription } = useAuth();
-  return <Guard>{hasValidSubscription() ? children : <Navigate to="/subscription" replace />}</Guard>;
+  return <Guard><VerifiedPlayback>{children}</VerifiedPlayback></Guard>;
+}
+
+function VerifiedPlayback({ children }) {
+  const { refreshUser, hasValidSubscription } = useAuth();
+  const location = useLocation();
+  const [access, setAccess] = useState(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setError(false);
+    api.get('/api/settings').then(async ({ data }) => {
+      const enabled = [true, 'true'].includes(data?.subscription_enabled);
+      const account = enabled ? await refreshUser() : null;
+      if (active) setAccess({ account, enabled });
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [attempt, refreshUser]);
+  if (error) return <button type="button" autoFocus onClick={() => setAttempt(n => n + 1)}>Não foi possível verificar a assinatura. Tentar novamente</button>;
+  if (!access) return <Blank />;
+  return hasValidSubscription(access.account, access.enabled) ? children
+    : <Navigate to="/subscription" replace state={{ playback: location.state }} />;
 }
 
 // IPTV abre mesmo sem plano do app (teste de 4h): o servidor só libera canais para quem tem acesso
@@ -75,10 +96,14 @@ function IptvGuard({ children }) {
 function SubscriptionGate() {
   const { user, loading, hasValidSubscription, activeProfile } = useAuth();
   const [params] = useSearchParams();
+  const { state } = useLocation();
   if (loading) return <Blank />;
   if (!user) return <Navigate to="/login" replace />;
   // "Ver planos IPTV" abre /subscription?tab=iptv mesmo com plano ativo (antes voltava pra Home)
-  if (hasValidSubscription() && params.get('tab') !== 'iptv') return activeProfile ? <Navigate to="/" replace /> : <Navigate to="/profile-select" replace />;
+  if (hasValidSubscription() && params.get('tab') !== 'iptv') {
+    if (state?.playback && activeProfile) return <Navigate to="/player" replace state={state.playback} />;
+    return activeProfile ? <Navigate to="/" replace /> : <Navigate to="/profile-select" replace />;
+  }
   return <SubscriptionScreen />;
 }
 
