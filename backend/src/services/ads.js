@@ -3,6 +3,8 @@ const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 const FORMATS = ['interstitial', 'rewarded', 'banner'];
 
 const DEFAULTS = {
+  autoNewTitles: false, // todo título adicionado depois de ligar já entra com anúncio
+  autoSince: null,
   enabled: false, // só liga depois de marcar os títulos próprios e criar os blocos no AdMob
   formats: { interstitial: true, rewarded: true, banner: true },
   maxPerHour: 1,
@@ -24,6 +26,8 @@ const reward = (v, fallback) => ([30, 60, 120].includes(Number(v)) ? Number(v) :
 // Aceita só o que existe, dentro de limites que não deixam encher a pessoa de anúncio
 function sanitize(input = {}) {
   const c = { ...DEFAULTS, enabled: input.enabled === true };
+  c.autoNewTitles = input.autoNewTitles === true;
+  c.autoSince = c.autoNewTitles && !Number.isNaN(Date.parse(input.autoSince)) ? new Date(input.autoSince).toISOString() : null;
   c.formats = Object.fromEntries(FORMATS.map(f => [f, input.formats?.[f] !== false]));
   for (const k of Object.keys(LIMITS)) c[k] = clamp(input[k], LIMITS[k], DEFAULTS[k]);
   c.rewardMinutes = reward(input.rewardMinutes, DEFAULTS.rewardMinutes);

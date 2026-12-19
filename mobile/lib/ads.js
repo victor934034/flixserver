@@ -7,7 +7,8 @@ import { useProfile } from '../contexts/ProfileContext';
 import api from './api';
 import { planAllows } from './plan';
 
-const TIMEOUT = 6000;
+const TIMEOUT = 4000; // espera pelo anúncio
+const DECISION_TIMEOUT = 8000; // resposta do servidor: se falhar, o título cai na trava de assinatura
 let sdk;
 let ready;
 
@@ -30,26 +31,59 @@ export function loadSdk() {
   return ready;
 }
 
-// sem o bloco real configurado, usa os blocos de teste do Google
+// Blocos reais do AdMob. Ficam aqui (e não só no eas.json) porque as atualizações OTA não levam
+// as variáveis do build: sem isso o app atualizado caía nos blocos de teste do Google.
+// Teste só em desenvolvimento; em produção, sem bloco, fica sem anúncio.
+const UNITS = {
+  banner: 'ca-app-pub-8700039766797156/2605447490',
+  interstitial: 'ca-app-pub-8700039766797156/3814587387',
+  rewarded: 'ca-app-pub-8700039766797156/6618357468',
+};
 export const unitId = (format) => {
   const own = {
     interstitial: process.env.EXPO_PUBLIC_ADMOB_INTERSTITIAL,
     rewarded: process.env.EXPO_PUBLIC_ADMOB_REWARDED,
     banner: process.env.EXPO_PUBLIC_ADMOB_BANNER,
-  }[format];
-  return own || sdk.TestIds[{ interstitial: 'INTERSTITIAL', rewarded: 'REWARDED', banner: 'ADAPTIVE_BANNER' }[format]];
+  }[format] || UNITS[format];
+  if (own) return own;
+  return __DEV__ ? sdk.TestIds[{ interstitial: 'INTERSTITIAL', rewarded: 'REWARDED', banner: 'ADAPTIVE_BANNER' }[format]] : null;
 };
 
 export const adEvent = (kind, format, extra) => api.post('/ads/events', { kind, format, ...extra }).catch(() => {});
 
+// diagnóstico temporário: o que o servidor respondeu da última vez
+export const adsDebug = { text: 'sem consulta ainda' };
+
 export async function adDecision(type, id, format, { peek, kids } = {}) {
+  const supported = adsSupported();
   try {
     const { data } = await api.get('/ads/decision', {
-      timeout: TIMEOUT,
-      params: { type, id, format, platform: adsSupported() ? 'android' : 'none', ...(peek ? { peek: 1 } : {}), ...(kids ? { kids: 1 } : {}) },
+      timeout: DECISION_TIMEOUT,
+      params: { type, id, format, platform: supported ? 'android' : 'none', ...(peek ? { peek: 1 } : {}), ...(kids ? { kids: 1 } : {}) },
     });
+    adsDebug.text = `${format} sdk=${supported ? 'sim' : 'nao'} free=${data.free} show=${data.show} motivo=${data.reason || '-'} tipo=${type}`;
     return data;
-  } catch { return { free: false, show: false }; }
+  } catch (e) {
+    adsDebug.text = `${format} sdk=${supported ? 'sim' : 'nao'} erro=${e.response?.status || e.message}`;
+    return { free: false, show: false };
+  }
+}
+
+// Carrega o anúncio de tela cheia enquanto o servidor ainda decide, para o vídeo não esperar por ele.
+let pre = null;
+export function prefetchInterstitial() {
+  if (pre || !adsSupported()) return;
+  (async () => {
+    const ads = await loadSdk();
+    const id = ads && unitId('interstitial');
+    if (!id || pre) return;
+    try {
+      const ad = ads.InterstitialAd.createForAdRequest(id);
+      const drop = ad.addAdEventListener(ads.AdEventType.ERROR, () => { if (pre === ad) pre = null; drop(); });
+      pre = ad;
+      ad.load();
+    } catch { pre = null; }
+  })();
 }
 
 // Tela cheia (interstitial ou recompensado). Diz se o anúncio apareceu e se a recompensa foi ganha.
@@ -71,16 +105,21 @@ export async function showFullScreen(format) {
     };
     try {
       const rewarded = format === 'rewarded';
-      const ad = (rewarded ? ads.RewardedAd : ads.InterstitialAd).createForAdRequest(unitId(format));
+      const id = unitId(format);
+      if (!id) return finish();
+      const reuse = !rewarded && pre;
+      if (reuse) pre = null;
+      const ad = reuse || (rewarded ? ads.RewardedAd : ads.InterstitialAd).createForAdRequest(id);
       const on = (event, fn) => off.push(ad.addAdEventListener(event, fn));
-      on(rewarded ? ads.RewardedAdEventType.LOADED : ads.AdEventType.LOADED, () => { clearTimeout(timer); ad.show().catch(finish); });
+      const go = () => { clearTimeout(timer); ad.show().catch(finish); };
+      on(rewarded ? ads.RewardedAdEventType.LOADED : ads.AdEventType.LOADED, go);
       on(ads.AdEventType.OPENED, () => { shown = true; adEvent('impression', format); });
       on(ads.AdEventType.PAID, p => adEvent('paid', format, { value: p?.value, currency: p?.currency }));
       on(ads.AdEventType.CLOSED, finish);
       on(ads.AdEventType.ERROR, finish);
       if (rewarded) on(ads.RewardedAdEventType.EARNED_REWARD, () => { earned = true; });
       timer = setTimeout(finish, TIMEOUT); // sem inventário ou rede lenta: segue sem anúncio
-      ad.load();
+      if (reuse && ad.loaded) go(); else if (!reuse) ad.load();
     } catch { finish(); }
   });
 }
@@ -94,6 +133,7 @@ export function useWatchGate() {
   return async (type, id) => {
     const hasPlan = !!(user?.plan && new Date(user.plan_expires_at).getTime() > Date.now());
     if (!hasPlan) {
+      prefetchInterstitial();
       const d = await adDecision(type, id, 'interstitial', { kids });
       if (d.free) {
         if (d.show) {

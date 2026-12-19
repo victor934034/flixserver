@@ -30,10 +30,13 @@ async function history(userId) {
 
 const save = row => supabase.from('ad_events').insert(row).then(() => {}, () => {});
 
-async function ownTitle(type, id) {
+async function ownTitle(type, id, config) {
   if (!TABLES[type] || !id) return false;
-  const { data, error } = await supabase.from(TABLES[type]).select('ads_allowed').eq('id', id).single();
-  return !error && data?.ads_allowed === true;
+  const { data, error } = await supabase.from(TABLES[type]).select('ads_allowed, created_at').eq('id', id).single();
+  if (error || !data) return false;
+  if (data.ads_allowed === true) return true;
+  // modo automático: o que foi adicionado depois de ligar já vale
+  return !!(config?.autoNewTitles && config.autoSince && data.created_at && new Date(data.created_at) >= new Date(config.autoSince));
 }
 
 // GET /api/ads/decision?type=movie&id=…&format=interstitial&platform=android[&peek=1]
@@ -49,7 +52,7 @@ router.get('/decision', authMiddleware, async (req, res) => {
     if (platform !== 'android' || !me.known) return res.json({ ...nothing, reason: 'platform' });
     const config = await currentConfig();
     if (!config.enabled) return res.json({ ...nothing, reason: 'disabled' });
-    if (!(await ownTitle(type, id))) return res.json({ ...nothing, reason: 'not_eligible' });
+    if (!(await ownTitle(type, id, config))) return res.json({ ...nothing, reason: 'not_eligible' });
 
     const events = await history(req.user.id);
     const d = ads.decide({
@@ -97,6 +100,10 @@ router.post('/reward', authMiddleware, async (req, res) => {
 router.get('/admin/config', adminMiddleware, async (req, res) => res.json(await currentConfig()));
 
 async function publish(config, userId, res) {
+  // a data de partida do modo automático é o momento em que ele foi ligado
+  const prev = await currentConfig();
+  if (config.autoNewTitles) config.autoSince = prev.autoNewTitles && prev.autoSince ? prev.autoSince : new Date().toISOString();
+  else config.autoSince = null;
   const { error } = await supabase.from('ad_config').insert({ config, created_by: userId });
   if (error) return res.status(500).json({ error: 'Não foi possível salvar. Rodou o SQL 20261217_ads.sql no Supabase?' });
   res.json(config);

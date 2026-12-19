@@ -39,8 +39,17 @@ router.get('/', async (req, res) => {
     const moviesMap = Object.fromEntries((moviesRes.data || []).map(m => [m.id, m]));
     const seriesMap = Object.fromEntries((seriesRes.data || []).map(s => [s.id, s]));
 
-    const enriched = items.map(item => {
-      const meta = item.content_type === 'movie' ? moviesMap[item.content_id] : seriesMap[item.content_id];
+    // título apagado do catálogo: não há o que mostrar (aparecia "Sem título" e sem cartaz).
+    // Só limpa quando as duas buscas deram certo, para um erro passageiro não apagar a lista.
+    const lookupOk = !moviesRes.error && !seriesRes.error;
+    const metaOf = (item) => (item.content_type === 'movie' ? moviesMap[item.content_id] : seriesMap[item.content_id]);
+    const orphans = lookupOk ? items.filter(i => !metaOf(i)) : [];
+    if (orphans.length) {
+      supabase.from('watchlist').delete().in('id', orphans.map(o => o.id)).then(() => {}, () => {});
+    }
+
+    const enriched = items.filter(i => !lookupOk || metaOf(i)).map(item => {
+      const meta = metaOf(item);
       // `id` continua sendo o ID do conteúdo (as TVs navegam com ele), e o ID
       // da linha da lista vai em `watchlist_id` — antes o spread do meta
       // sobrescrevia o id da linha com o do filme, e o DELETE não apagava nada.

@@ -101,6 +101,8 @@ export default function MonetizacaoPage() {
       <div className={s.panel}>
         <h2>Configuração</h2>
         <Toggle label="Publicidade ligada" on={cfg.enabled} onChange={v => set({ enabled: v })} />
+        <Toggle label="Todo título novo já entra com anúncio" on={!!cfg.autoNewTitles} onChange={v => set({ autoNewTitles: v })} />
+        {cfg.autoNewTitles && <p className={s.hint}>Vale para filmes e séries adicionados a partir de quando você salvar. Os que já existem continuam como estão (marque em "Títulos com anúncio").</p>}
         {Object.entries(FORMATS).map(([k, label]) => <Toggle key={k} label={label} on={cfg.formats[k]} onChange={v => set({ formats: { ...cfg.formats, [k]: v } })} />)}
         {LIMITS.map(([k, label]) => (
           <div key={k} className={s.row}><label>{label}</label><input className={s.input} type="number" value={cfg[k]} onChange={e => set({ [k]: e.target.value })} /></div>
