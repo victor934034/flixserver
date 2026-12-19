@@ -83,7 +83,7 @@ export default function MinhaAssinatura() {
           )}
           {billingAvailable && (
             <>
-              <TouchableOpacity style={s.btn} onPress={() => router.push('/subscription')}><Text style={s.btnTxt}>Ver planos</Text></TouchableOpacity>
+              <TouchableOpacity style={s.btn} onPress={() => router.push('/subscription')}><Text style={s.btnTxt}>{active && !isTrial ? 'Mudar de plano' : 'Ver planos'}</Text></TouchableOpacity>
               <TouchableOpacity style={s.ghost} onPress={() => Linking.openURL(MANAGE_URL)}><Text style={s.ghostTxt}>Gerenciar na Google Play</Text></TouchableOpacity>
             </>
           )}

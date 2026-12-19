@@ -22,6 +22,7 @@ export default function PlayPlans({ plans, onClose, onDone, children, iptv = fal
   const { user, refreshUser } = useAuth();
   const [period, setPeriod] = useState('mensal');
   const [busy, setBusy] = useState('');
+  const hasPlan = !iptv && !!(user?.plan && user.plan !== 'trial' && new Date(user.plan_expires_at).getTime() > Date.now());
 
   const confirm = useCallback(async (purchase, finish) => {
     if (!purchase.purchaseToken || !matchesProduct(purchase, iptv)) return false;
@@ -101,7 +102,11 @@ export default function PlayPlans({ plans, onClose, onDone, children, iptv = fal
           skus: [p.product_id],
           subscriptionOffers: [{ sku: p.product_id, offerToken: offer.offerTokenAndroid }],
           obfuscatedAccountId: String(user.id),
-          ...(!iptv && owned ? { purchaseToken: owned.purchaseToken } : {}),
+          // troca de plano: a Google Play exige dizer qual assinatura sai e como cobrar a diferença
+          ...(!iptv && owned ? {
+            purchaseToken: owned.purchaseToken,
+            subscriptionProductReplacementParams: { oldProductId: owned.productId, replacementMode: 'with-time-proration' },
+          } : {}),
         } },
       });
     } catch { setBusy(''); }
@@ -149,7 +154,8 @@ export default function PlayPlans({ plans, onClose, onDone, children, iptv = fal
     <View style={s.root}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32, gap: 12 }}>
         <TouchableOpacity accessibilityLabel="Fechar" onPress={onClose} style={s.close}><Ionicons name="close" size={22} color="#fff" /></TouchableOpacity>
-        <Text style={s.title}>Assine o Flix Home</Text>
+        <Text style={s.title}>{hasPlan ? 'Mudar de plano' : 'Assine o Flix Home'}</Text>
+        {hasPlan && <Text style={s.note}>Você já assina. Escolha outro plano e a Google Play desconta o que você ainda não usou do atual.</Text>}
         <View style={s.tabs}>
           {PERIODS.map(([key, label]) => (
             <TouchableOpacity key={key} style={[s.tab, period === key && s.tabOn]} onPress={() => setPeriod(key)}>

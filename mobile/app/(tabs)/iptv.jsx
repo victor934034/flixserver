@@ -363,7 +363,11 @@ export default function IptvScreen() {
               Teste até {new Date(trial.expires_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{showPlayPlans ? ' · Planos' : ''}
             </Text>
           </TouchableOpacity>
-        ) : <View style={styles.activeBadge}><Text style={styles.activeTxt}>IPTV ativo</Text></View>}
+        ) : (
+          <TouchableOpacity style={styles.activeBadge} disabled={!showPlayPlans} onPress={() => router.push('/iptv-plans')}>
+            <Text style={styles.activeTxt}>IPTV ativo{showPlayPlans ? ' · Planos' : ''}</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <Text style={styles.label}>Buscar canal</Text>
